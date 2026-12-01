@@ -32,7 +32,7 @@ jobs:
 
           # Full Quran search across all 114 surahs.
           a = s.index("  void run(String q) {", s.index("class _SearchPageState"))
-          b = s.index("\\n  @override\\n  Widget build(BuildContext context)", a)
+          b = s.index("\n  @override\n  Widget build(BuildContext context)", a)
           replacement = """  void run(String q) {
             final query = qcf.removeDiacritics(q.trim());
             if (query.isEmpty) return;
@@ -54,8 +54,8 @@ jobs:
           s = s[:a] + replacement + s[b:]
 
           s = s.replace(
-              "  late int page = widget.start;\\n  late (int, int)? selected = widget.focus;",
-              "  late int page = widget.start;\\n  late int sliderPage = widget.start;\\n  late int pageViewKey = widget.start;\\n  late (int, int)? selected = widget.focus;", 1)
+              "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
+              "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;", 1)
 
           old_appbar = """        actions: [
           IconButton(
@@ -94,9 +94,9 @@ jobs:
           assert old_appbar in s, "Home app bar not found"
           s = s.replace(old_appbar, new_appbar, 1)
 
-          s = s.replace("          _tile(Icons.search, 'بحث في القرآن',\\n              () => push(context, SearchPage(open: open)), cs),\\n", "", 1)
-          s = s.replace("          _tile(Icons.menu_book, 'الفهرس: السور والأجزاء والعلامات',\\n              () => push(context, IndexPage(open: open)), cs),\\n", "", 1)
-          s = s.replace("          _tile(Icons.record_voice_over, 'أحكام التلاوة والتجويد',\\n              () => push(context, const TajweedPage()), cs),\\n", "", 1)
+          s = s.replace("          _tile(Icons.search, 'بحث في القرآن',\n              () => push(context, SearchPage(open: open)), cs),\n", "", 1)
+          s = s.replace("          _tile(Icons.menu_book, 'الفهرس: السور والأجزاء والعلامات',\n              () => push(context, IndexPage(open: open)), cs),\n", "", 1)
+          s = s.replace("          _tile(Icons.record_voice_over, 'أحكام التلاوة والتجويد',\n              () => push(context, const TajweedPage()), cs),\n", "", 1)
 
           old_reader = """      body: SafeArea(
         child: qcf.PageviewQuran(
@@ -125,8 +125,8 @@ jobs:
           idx = s.index(reader_end, pos)
           s = s[:idx] + s[idx:].replace(reader_end, reader_end_new, 1)
 
-          s = s.replace("              page = p;\\n              revealed.clear();",
-                        "              page = p;\\n              sliderPage = p;\\n              revealed.clear();", 1)
+          s = s.replace("              page = p;\n              revealed.clear();",
+                        "              page = p;\n              sliderPage = p;\n              revealed.clear();", 1)
 
           old_bottom = """          child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (memo)"""
