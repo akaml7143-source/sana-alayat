@@ -397,4 +397,19 @@ tajweed_path.write_text("""const tajweed = <(String, List<String>)>[
   ])
 ];
 """)
+
+# Make the Quran page viewport occupy the full available screen area.
+# The bottom navigation remains outside the viewport, so it cannot cover Quran lines.
+full_screen_layout = """body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: qcf.PageviewQuran("""
+full_screen_layout_new = """body: SafeArea(
+        child: SizedBox.expand(
+          child: qcf.PageviewQuran("""
+if full_screen_layout not in s:
+    raise SystemExit("Could not locate Quran viewport wrapper for full-screen sizing")
+s = s.replace(full_screen_layout, full_screen_layout_new, 1)
+
+
 p.write_text(s)
