@@ -154,4 +154,173 @@ if tap not in s:
     raise SystemExit("Verse tap handler did not match")
 s = s.replace(tap, tap_new, 1)
 
+
+# ---------- Refinements requested after build 46 ----------
+s = s.replace(
+    "const totalPages = 604;",
+    """const totalPages = 604;
+
+String arabicDigits(int value) => value.toString().replaceAllMapped(
+    RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+""", 1)
+s = s.replace(
+    "padding: const EdgeInsets.all(18),\n        decoration: BoxDecoration(\n            color: teal, borderRadius: BorderRadius.circular(20)),",
+    "padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),\n        decoration: BoxDecoration(\n            color: teal, borderRadius: BorderRadius.circular(18)),", 1)
+s = s.replace("fontSize: 20,\n                    fontWeight: FontWeight.bold)),",
+              "fontSize: 16,\n                    fontWeight: FontWeight.bold)),", 1)
+s = s.replace(
+    "if (subtitle != null)\n              Text(subtitle, style: const TextStyle(color: Colors.white)),",
+    "if (subtitle != null)\n              Text(subtitle, style: const TextStyle(color: Colors.white, fontSize: 12)),", 1)
+s = s.replace(
+    "const SizedBox(height: 12),\n            SizedBox(\n              width: double.infinity,\n              height: 48,",
+    "const SizedBox(height: 8),\n            SizedBox(\n              width: double.infinity,\n              height: 38,", 1)
+s = s.replace("icon: const Icon(Icons.palette),",
+              "icon: const Icon(Icons.more_vert),", 1)
+old_actions = """        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'القائمة',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              switch (value) {
+                case 'index': push(context, IndexPage(open: open)); break;
+                case 'tajweed': push(context, const TajweedPage()); break;
+                case 'khatma': push(context, const KhatmaPage()); break;
+                case 'page': goToPage(); break;
+                case 'search': push(context, SearchPage(open: open)); break;
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'index', child: Text('فهرس السور والأجزاء والعلامات')),
+              PopupMenuItem(value: 'tajweed', child: Text('أحكام التجويد')),
+              PopupMenuItem(value: 'khatma', child: Text('الختمات')),
+              PopupMenuItem(value: 'page', child: Text('الانتقال إلى صفحة')),
+              PopupMenuItem(value: 'search', child: Text('البحث في القرآن')),
+            ],
+          ),
+          themeButton(),
+        ],"""
+new_actions = """        actions: [
+          IconButton(
+            tooltip: 'الإعدادات',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => push(context, SettingsPage(open: open, goToPage: goToPage)),
+          ),
+          themeButton(),
+        ],"""
+if old_actions not in s:
+    raise SystemExit("Could not find previous top menu to replace with Settings")
+s = s.replace(old_actions, new_actions, 1)
+
+settings_marker = "// ---------- الفهرس: السور والأجزاء والعلامات ----------"
+settings_page = """// ---------- الإعدادات الموحدة ----------
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, required this.open, required this.goToPage});
+  final OpenFn open;
+  final VoidCallback goToPage;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <(IconData, String, VoidCallback)>[
+      (Icons.menu_book, 'فهرس السور والأجزاء والعلامات',
+          () => push(context, IndexPage(open: open))),
+      (Icons.rule, 'أحكام التجويد بالتفصيل',
+          () => push(context, const TajweedPage())),
+      (Icons.auto_stories, 'الختمات والإنجاز',
+          () => push(context, const KhatmaPage())),
+      (Icons.find_in_page, 'الانتقال إلى صفحة', goToPage),
+      (Icons.search, 'البحث في القرآن',
+          () => push(context, SearchPage(open: open))),
+      (Icons.tune, 'إعدادات القراءة', () {
+        showModalBottomSheet<void>(
+          context: context,
+          builder: (c) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('إعدادات القراءة',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: const Icon(Icons.text_fields),
+                  title: const Text('حجم الخط'),
+                  subtitle: const Text('يمكن ضبط الحجم من زر إعدادات القراءة داخل المصحف'),
+                  onTap: () => Navigator.pop(c),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('المظهر'),
+                  subtitle: const Text('فاتح وورقي وليلي من قائمة النقاط الثلاث أعلى الشاشة'),
+                  onTap: () => Navigator.pop(c),
+                ),
+              ]),
+            ),
+          ),
+        );
+      }),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('الإعدادات')),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(12),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 9,
+          mainAxisSpacing: 9,
+          childAspectRatio: 2.55,
+        ),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final item = items[index];
+          return Card(
+            color: cardColor(context),
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(13),
+              onTap: item.$3,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                child: Row(children: [
+                  Icon(item.$1,
+                      color: Theme.of(context).colorScheme.primary, size: 21),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(item.$2,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                  ),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+"""
+if settings_marker not in s:
+    raise SystemExit("Settings insertion point missing")
+s = s.replace(settings_marker, settings_page + settings_marker, 1)
+
+s = s.replace("title: Text('صفحة $page'),",
+              "title: Text('صفحة \${arabicDigits(page)}'),", 1)
+s = s.replace("sp: 1 / scale,",
+              "sp: 1.12 / scale,\n          h: 1.10,", 1)
+s = s.replace("              pageViewKey = p;\n", "", 1)
+s = s.replace("label: 'صفحة $sliderPage',",
+              "label: 'صفحة \${arabicDigits(sliderPage)}',", 1)
+s = s.replace("Text('صفحة $page من ٦٠٤',",
+              "Text('صفحة \${arabicDigits(page)} من ٦٠٤',", 1)
+s = s.replace(
+    "body: SafeArea(\n        child: qcf.PageviewQuran(",
+    "body: SafeArea(\n        child: Padding(\n          padding: const EdgeInsets.only(bottom: 4),\n          child: qcf.PageviewQuran(", 1)
+s = s.replace(
+    "        ),\n      ),\n      bottomNavigationBar: SafeArea(",
+    "          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(", 1)
+
 p.write_text(s)
