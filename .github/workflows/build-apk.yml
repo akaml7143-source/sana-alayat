@@ -96,6 +96,9 @@ jobs:
           }
           '''
           s = s.replace("// ---------- المصحف ----------", frame + "\n// ---------- المصحف ----------")
+          s = s.replace(
+              "              sp: 1 / scale,",
+              "              sp: 0.60 / scale,\n              h: 0.85,")
           p.write_text(s)
           PY
           rm -rf /tmp/sana-source /tmp/sana_alayat.zip source
