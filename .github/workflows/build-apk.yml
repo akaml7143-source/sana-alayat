@@ -144,7 +144,7 @@ jobs:
               "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
               "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;")
           s = s.replace(
-              "      body: SafeArea(\n        child: qcf.PageviewQuran(\n          initialPageNumber: widget.start,\n          sp: 1 / scale,",
+              "            child: qcf.PageviewQuran(\n              initialPageNumber: widget.start,\n              sp: 0.60 / scale,\n              h: 0.85,",
               """      body: SafeArea(
         child: Padding(
           // مساحة محجوزة لشريط اختيار الصفحة وزر إتمام القراءة حتى لا يختفي السطر الأخير.
@@ -158,7 +158,7 @@ jobs:
               "            setState(() {\n              page = p;",
               "            setState(() {\n              page = p;\n              sliderPage = p;")
           s = s.replace(
-              "          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(",
+              "            ),\n          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(",
               "          ),\n          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(")
           s = s.replace(
               "          Column(mainAxisSize: MainAxisSize.min, children: [\n            if (memo)",
