@@ -18,10 +18,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore Flutter project
+      - name: Restore and patch Flutter project
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           base64 -d source/sana_alayat.zip.b64 > /tmp/sana_alayat.zip
+          mkdir -p /tmp/sana-source
           unzip -q /tmp/sana_alayat.zip -d /tmp/sana-source
           cp -a /tmp/sana-source/sana_alayat/. .
           python3 - <<'PY'
@@ -30,10 +32,10 @@ jobs:
           p = Path("lib/main.dart")
           s = p.read_text()
 
-          # Search every verse in the complete Quran.
-          a = s.index("  void run(String q) {", s.index("class _SearchPageState"))
-          b = s.index("\\n  @override\\n  Widget build(BuildContext context)", a)
-          replacement = """  void run(String q) {
+          # Search every verse in all 114 surahs, without a 50-result cap.
+          start = s.index("  void run(String q) {", s.index("class _SearchPageState"))
+          end = s.index("  @override", start)
+          search_method = """  void run(String q) {
             final query = qcf.removeDiacritics(q.trim());
             if (query.isEmpty) return;
             final list = <(int, int)>[];
@@ -50,14 +52,15 @@ jobs:
               searched = true;
             });
           }
+
           """
-          s = s[:a] + replacement + s[b:]
-
+          s = s[:start] + search_method + s[end:]
           s = s.replace(
-              "  late int page = widget.start;\\n  late (int, int)? selected = widget.focus;",
-              "  late int page = widget.start;\\n  late int sliderPage = widget.start;\\n  late int pageViewKey = widget.start;\\n  late (int, int)? selected = widget.focus;", 1)
+              "عدد المواضع: $total (يُعرض حتى ٥٠ نتيجة)",
+              "عدد المواضع: $total — جميع النتائج")
 
-          old_appbar = """        actions: [
+          # Put the Quran index, tajweed, khatma, page jump and search in one top menu.
+          old_actions = """        actions: [
           IconButton(
               tooltip: 'بحث',
               onPressed: () => push(context, SearchPage(open: open)),
@@ -67,13 +70,13 @@ jobs:
               onPressed: goToPage,
               icon: const Icon(Icons.find_in_page)),
           themeButton(),
-          ],"""
-          new_appbar = """        actions: [
+        ],"""
+          new_actions = """        actions: [
           PopupMenuButton<String>(
-            tooltip: 'القائمة الرئيسية',
+            tooltip: 'القائمة',
             icon: const Icon(Icons.more_vert),
-            onSelected: (v) {
-              switch (v) {
+            onSelected: (value) {
+              switch (value) {
                 case 'index': push(context, IndexPage(open: open)); break;
                 case 'tajweed': push(context, const TajweedPage()); break;
                 case 'khatma': push(context, const KhatmaPage()); break;
@@ -90,47 +93,34 @@ jobs:
             ],
           ),
           themeButton(),
-          ],"""
-          assert old_appbar in s, "Home app bar not found"
-          s = s.replace(old_appbar, new_appbar, 1)
+        ],"""
+          if old_actions not in s:
+              raise SystemExit("Could not locate the original home app bar actions")
+          s = s.replace(old_actions, new_actions, 1)
 
-          s = s.replace("          _tile(Icons.search, 'بحث في القرآن',\\n              () => push(context, SearchPage(open: open)), cs),\\n", "", 1)
-          s = s.replace("          _tile(Icons.menu_book, 'الفهرس: السور والأجزاء والعلامات',\\n              () => push(context, IndexPage(open: open)), cs),\\n", "", 1)
-          s = s.replace("          _tile(Icons.record_voice_over, 'أحكام التلاوة والتجويد',\\n              () => push(context, const TajweedPage()), cs),\\n", "", 1)
+          # Remove duplicate home shortcuts; these remain available in the top menu.
+          s = s.replace("""          _tile(Icons.search, 'بحث في القرآن',
+              () => push(context, SearchPage(open: open)), cs),
+""", "", 1)
+          s = s.replace("""          _tile(Icons.menu_book, 'الفهرس: السور والأجزاء والعلامات',
+              () => push(context, IndexPage(open: open)), cs),
+""", "", 1)
+          s = s.replace("""          _tile(Icons.record_voice_over, 'أحكام التلاوة والتجويد',
+              () => push(context, const TajweedPage()), cs),
+""", "", 1)
 
-          old_reader = """      body: SafeArea(
-          child: qcf.PageviewQuran(
-          initialPageNumber: widget.start,
-          sp: 1 / scale,"""
-          new_reader = """      body: SafeArea(
-          child: Padding(
-          padding: const EdgeInsets.only(bottom: 88),
-          child: qcf.PageviewQuran(
-          key: ValueKey(pageViewKey),
-          initialPageNumber: pageViewKey,
-          sp: 1 / scale,"""
-          assert old_reader in s, "Reader page view start not found"
-          s = s.replace(old_reader, new_reader, 1)
+          # The slider sits above the completion button; Scaffold reserves its height
+          # so it cannot cover the Quran's final line.
+          s = s.replace(
+              "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
+              "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;", 1)
 
-          reader_end = """          ),
-          ),
-          ),
-          bottomNavigationBar: SafeArea("""
-          reader_end_new = """          ),
-          ),
-          ),
-          ),
-          bottomNavigationBar: SafeArea("""
-          pos = s.index("class _ReaderState")
-          idx = s.index(reader_end, pos)
-          s = s[:idx] + s[idx:].replace(reader_end, reader_end_new, 1)
+          s = s.replace(
+              "              page = p;\n              revealed.clear();",
+              "              page = p;\n              sliderPage = p;\n              pageViewKey = p;\n              revealed.clear();", 1)
 
-          s = s.replace("              page = p;\\n              revealed.clear();",
-                        "              page = p;\\n              sliderPage = p;\\n              revealed.clear();", 1)
-
-          old_bottom = """          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (memo)"""
-          new_bottom = """          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          s = s.replace("""          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (memo)""", """          child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               const Text('١', style: TextStyle(fontSize: 11)),
               Expanded(child: Slider(
@@ -139,9 +129,9 @@ jobs:
                 max: 604,
                 divisions: 603,
                 label: 'صفحة $sliderPage',
-                onChanged: (v) => setState(() => sliderPage = v.round()),
-                onChangeEnd: (v) {
-                  final target = v.round().clamp(1, 604).toInt();
+                onChanged: (value) => setState(() => sliderPage = value.round()),
+                onChangeEnd: (value) {
+                  final target = value.round().clamp(1, 604).toInt();
                   prefs.setInt('last', target);
                   setState(() {
                     page = target;
@@ -154,21 +144,18 @@ jobs:
               )),
               const Text('٦٠٤', style: TextStyle(fontSize: 11)),
             ]),
-            if (memo)"""
-          assert old_bottom in s, "Reader bottom controls not found"
-          s = s.replace(old_bottom, new_bottom, 1)
+            if (memo)""", 1)
 
-          s = s.replace(
-              """          onTap: (s, v) {
+          # Tap an ayah to open copy/share; memorization mode keeps its reveal behavior.
+          s = s.replace("""          onTap: (s, v) {
             if (!memo) return;
-            setState(() {""",
-              """          onTap: (s, v) {
+            setState(() {""", """          onTap: (s, v) {
             if (!memo) { select(s, v); return; }
             setState(() {""", 1)
 
           p.write_text(s)
           PY
-
+          rm -rf /tmp/sana-source /tmp/sana_alayat.zip
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
