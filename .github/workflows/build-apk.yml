@@ -117,18 +117,18 @@ jobs:
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'index', child: Text('فهرس السور والأجزاء والعلامات')),
               PopupMenuItem(value: 'tajweed', child: Text('أحكام التلاوة والتجويد')),
-                    PopupMenuItem(value: 'khatma', child: Text('الختمات والمواظبة')),
-                    PopupMenuItem(value: 'page', child: Text('الانتقال إلى صفحة')),
-                    PopupMenuItem(value: 'search', child: Text('البحث في القرآن')),
-                  ],
-                ),
-                themeButton(),""")
-                s = s.replace(
-                    "          _tile(Icons.search, 'بحث في القرآن',\n              () => push(context, SearchPage(open: open)), cs),\n",
-                    "")
-                s = s.replace(
-                    "    final Map res = qcf.searchWords(query);\n    final list = <(int, int)>[];\n    for (final r in (res['result'] as List? ?? const [])) {\n      final m = r as Map;\n      final s = (m['suraNumber'] ?? m['sora']) as int;\n      final v = (m['verseNumber'] ?? m['aya_no']) as int;\n      list.add((s, v));\n    }",
-                    """    final list = <(int, int)>[];
+              PopupMenuItem(value: 'khatma', child: Text('الختمات والمواظبة')),
+              PopupMenuItem(value: 'page', child: Text('الانتقال إلى صفحة')),
+              PopupMenuItem(value: 'search', child: Text('البحث في القرآن')),
+            ],
+          ),
+          themeButton(),""")
+          s = s.replace(
+              "          _tile(Icons.search, 'بحث في القرآن',\n              () => push(context, SearchPage(open: open)), cs),\n",
+              "")
+          s = s.replace(
+              "    final Map res = qcf.searchWords(query);\n    final list = <(int, int)>[];\n    for (final r in (res['result'] as List? ?? const [])) {\n      final m = r as Map;\n      final s = (m['suraNumber'] ?? m['sora']) as int;\n      final v = (m['verseNumber'] ?? m['aya_no']) as int;\n      list.add((s, v));\n    }",
+              """    final list = <(int, int)>[];
           // بحث كامل في جميع آيات القرآن؛ لا نستخدم حدّ ٥٠ نتيجة الموجود في دالة الحزمة.
           for (var surah = 1; surah <= 114; surah++) {
             final count = quran.getVerseCount(surah);
@@ -137,17 +137,17 @@ jobs:
               if (text.contains(query)) list.add((surah, verse));
             }
           }""")
-                s = s.replace(
-                    "'عدد المواضع: $total (يُعرض حتى ٥٠ نتيجة)'",
-                    "'عدد المواضع: $total — جميع النتائج'")
-                s = s.replace(
-                    "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
-                    "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;")
-                s = s.replace(
-                    "            child: qcf.PageviewQuran(\n              initialPageNumber: widget.start,\n              sp: 0.60 / scale,\n              h: 0.85,",
-                    """            child: Padding(
-                    // مساحة محجوزة لشريط اختيار الصفحة وزر إتمام القراءة حتى لا يختفي السطر الأخير.
-                    padding: const EdgeInsets.only(bottom: 112),
+          s = s.replace(
+              "'عدد المواضع: $total (يُعرض حتى ٥٠ نتيجة)'",
+              "'عدد المواضع: $total — جميع النتائج'")
+          s = s.replace(
+              "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
+              "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;")
+          s = s.replace(
+              "            child: qcf.PageviewQuran(\n              initialPageNumber: widget.start,\n              sp: 0.60 / scale,\n              h: 0.85,",
+              """            child: Padding(
+              // مساحة محجوزة لشريط اختيار الصفحة وزر إتمام القراءة حتى لا يختفي السطر الأخير.
+              padding: const EdgeInsets.only(bottom: 112),
               child: qcf.PageviewQuran(
                 key: ValueKey(pageViewKey),
                 initialPageNumber: pageViewKey,
