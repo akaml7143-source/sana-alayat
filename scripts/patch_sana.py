@@ -205,7 +205,6 @@ new_actions = """        actions: [
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => push(context, SettingsPage(open: open, goToPage: goToPage)),
           ),
-          themeButton(),
         ],"""
 if old_actions not in s:
     raise SystemExit("Could not find previous top menu to replace with Settings")
@@ -230,30 +229,35 @@ class SettingsPage extends StatelessWidget {
       (Icons.find_in_page, 'الانتقال إلى صفحة', goToPage),
       (Icons.search, 'البحث في القرآن',
           () => push(context, SearchPage(open: open))),
-      (Icons.tune, 'إعدادات القراءة', () {
+      (Icons.palette_outlined, 'المظهر', () {
         showModalBottomSheet<void>(
           context: context,
           builder: (c) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('إعدادات القراءة',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-                const SizedBox(height: 8),
-                ListTile(
-                  leading: const Icon(Icons.text_fields),
-                  title: const Text('حجم الخط'),
-                  subtitle: const Text('يمكن ضبط الحجم من زر إعدادات القراءة داخل المصحف'),
-                  onTap: () => Navigator.pop(c),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.palette_outlined),
-                  title: const Text('المظهر'),
-                  subtitle: const Text('فاتح وورقي وليلي من قائمة النقاط الثلاث أعلى الشاشة'),
-                  onTap: () => Navigator.pop(c),
-                ),
-              ]),
-            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('اختيار المظهر',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.light_mode_outlined),
+                title: const Text('فاتح'),
+                trailing: mode.value == 'light' ? const Icon(Icons.check, color: teal) : null,
+                onTap: () { setMode('light'); Navigator.pop(c); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: const Text('ورقي'),
+                trailing: mode.value == 'paper' ? const Icon(Icons.check, color: teal) : null,
+                onTap: () { setMode('paper'); Navigator.pop(c); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.dark_mode_outlined),
+                title: const Text('ليلي'),
+                trailing: mode.value == 'dark' ? const Icon(Icons.check, color: teal) : null,
+                onTap: () { setMode('dark'); Navigator.pop(c); },
+              ),
+            ]),
           ),
         );
       }),
@@ -308,17 +312,21 @@ if settings_marker not in s:
 s = s.replace(settings_marker, settings_page + settings_marker, 1)
 
 s = s.replace("title: Text('صفحة $page'),",
-              "title: Text('صفحة \${arabicDigits(page)}'),", 1)
+              "title: Text('صفحة ${arabicDigits(page)}'),", 1)
 s = s.replace("sp: 1 / scale,",
-              "sp: 1.12 / scale,\n          h: 1.10,", 1)
+              "sp: 0.95 / scale,", 1)
 s = s.replace("              pageViewKey = p;\n", "", 1)
+s = s.replace(
+    "          themeButton(),\n        ],\n      ),\n      body: SafeArea(\n        child: qcf.PageviewQuran(",
+    "        ],\n      ),\n      body: SafeArea(\n        child: qcf.PageviewQuran(", 1)
+
 s = s.replace("label: 'صفحة $sliderPage',",
               "label: 'صفحة \${arabicDigits(sliderPage)}',", 1)
 s = s.replace(
     "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            if (memo)",
-    "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            Text('صفحة \${arabicDigits(page)} من ٦٠٤', style: const TextStyle(fontSize: 12)),\n            if (memo)", 1)
+    "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            Text('صفحة ${arabicDigits(page)} من ٦٠٤', style: const TextStyle(fontSize: 12)),\n            if (memo)", 1)
 s = s.replace("Text('صفحة $page من ٦٠٤',",
-              "Text('صفحة \${arabicDigits(page)} من ٦٠٤',", 1)
+              "Text('صفحة ${arabicDigits(page)} من ٦٠٤',", 1)
 s = s.replace(
     "body: SafeArea(\n        child: qcf.PageviewQuran(",
     "body: SafeArea(\n        child: Padding(\n          padding: const EdgeInsets.only(bottom: 4),\n          child: qcf.PageviewQuran(", 1)
