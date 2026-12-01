@@ -22,6 +22,82 @@ jobs:
           mkdir -p /tmp/sana-source
           unzip -q /tmp/sana_alayat.zip -d /tmp/sana-source
           cp -a /tmp/sana-source/sana_alayat/. .
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("lib/main.dart")
+          s = p.read_text()
+          s = s.replace(
+              "    super.initState();\n    prefs.setInt('last', page);",
+              "    super.initState();\n    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);\n    prefs.setInt('last', page);")
+          s = s.replace(
+              "    WakelockPlus.disable();\n    super.dispose();",
+              "    WakelockPlus.disable();\n    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);\n    super.dispose();")
+          s = s.replace(
+              "    return Scaffold(\n      appBar: AppBar(\n        title: Text('صفحة $page'),",
+              "    return Scaffold(\n      extendBodyBehindAppBar: true,\n      extendBody: true,\n      appBar: AppBar(\n        toolbarHeight: 46,\n        backgroundColor: Colors.transparent,\n        surfaceTintColor: Colors.transparent,\n        elevation: 0,\n        title: Text('صفحة $page'),")
+          s = s.replace(
+              "      body: SafeArea(\n        child: qcf.PageviewQuran(",
+              "      body: Stack(\n        fit: StackFit.expand,\n        children: [\n          qcf.PageviewQuran(")
+          s = s.replace(
+              "          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(",
+              "          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),\n        ],\n      ),\n      bottomNavigationBar: SafeArea(")
+          frame = r'''
+          // إطار رفيع خاص بصفحات المصحف، بزخارف هندسية صغيرة في الزوايا.
+          class QuranPageFramePainter extends CustomPainter {
+            const QuranPageFramePainter();
+            @override
+            void paint(Canvas canvas, Size size) {
+              const gold = Color(0xFFB88A36);
+              const teal = Color(0xFF147C76);
+              final line = Paint()..color = gold.withValues(alpha: .82)
+                ..style = PaintingStyle.stroke..strokeWidth = .65;
+              final detail = Paint()..color = teal.withValues(alpha: .9)
+                ..style = PaintingStyle.stroke..strokeWidth = .8;
+              final r = Rect.fromLTWH(5.5, 5.5, size.width - 11, size.height - 11);
+              canvas.drawRect(r, line);
+              canvas.drawRect(r.deflate(2.2), Paint()
+                ..color = gold.withValues(alpha: .3)..style = PaintingStyle.stroke
+                ..strokeWidth = .4);
+              void corner(double x, double y, double sx, double sy) {
+                canvas.save(); canvas.translate(x, y); canvas.scale(sx, sy);
+                final p = Path()..moveTo(0,0)..lineTo(35,0)
+                  ..quadraticBezierTo(25,5,22,13)
+                  ..quadraticBezierTo(13,17,0,35)..close();
+                canvas.drawPath(p, line);
+                final lattice = Path()..moveTo(3,3)..lineTo(29,3)
+                  ..lineTo(22,10)..lineTo(22,17)..lineTo(15,17)..lineTo(3,29)
+                  ..moveTo(3,13)..lineTo(13,3)..moveTo(3,23)..lineTo(23,3);
+                canvas.drawPath(lattice, detail);
+                final d = Path()..moveTo(13,7)..lineTo(19,13)
+                  ..lineTo(13,19)..lineTo(7,13)..close();
+                canvas.drawPath(d, line);
+                canvas.drawCircle(const Offset(13,13), 1.8, Paint()..color=gold);
+                canvas.restore();
+              }
+              corner(7,7,1,1); corner(size.width-7,7,-1,1);
+              corner(7,size.height-7,1,-1);
+              corner(size.width-7,size.height-7,-1,-1);
+              void jewel(Offset c, bool vertical) {
+                final d = Path();
+                if (vertical) { d.moveTo(c.dx,c.dy-7); d.lineTo(c.dx+3.5,c.dy);
+                  d.lineTo(c.dx,c.dy+7); d.lineTo(c.dx-3.5,c.dy); }
+                else { d.moveTo(c.dx-7,c.dy); d.lineTo(c.dx,c.dy+3.5);
+                  d.lineTo(c.dx+7,c.dy); d.lineTo(c.dx,c.dy-3.5); }
+                d.close(); canvas.drawPath(d,line);
+                canvas.drawCircle(c,1.3,Paint()..color=teal);
+              }
+              jewel(Offset(size.width/2,7),true);
+              jewel(Offset(size.width/2,size.height-7),true);
+              jewel(Offset(7,size.height/2),false);
+              jewel(Offset(size.width-7,size.height/2),false);
+            }
+            @override
+            bool shouldRepaint(covariant QuranPageFramePainter oldDelegate) => false;
+          }
+          '''
+          s = s.replace("// ---------- المصحف ----------", frame + "\n// ---------- المصحف ----------")
+          p.write_text(s)
+          PY
           rm -rf /tmp/sana-source /tmp/sana_alayat.zip source
 
       - name: Set up Java
