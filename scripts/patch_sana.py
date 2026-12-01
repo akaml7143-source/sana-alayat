@@ -310,7 +310,7 @@ if settings_marker not in s:
 s = s.replace(settings_marker, settings_page + settings_marker, 1)
 
 s = s.replace("title: Text('صفحة $page'),",
-              "title: Text('صفحة ' + arabicDigits(page))", 1)
+              "title: Text('صفحة ' + arabicDigits(page)),", 1)
 s = s.replace("sp: 1 / scale,",
               "sp: 0.95 / scale,", 1)
 s = s.replace("              pageViewKey = p;\n", "", 1)
