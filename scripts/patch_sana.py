@@ -500,7 +500,7 @@ s = s.replace(old_slider_row_start, new_slider_row_start, 1)
 old_slider_row_end = """              )),
               const Text('٦٠٤', style: TextStyle(fontSize: 11)),
             ]),"""
-new_slider_row_end = """              )),
+new_slider_row_end = """              ))),
             ]),"""
 if old_slider_row_end not in s:
     raise SystemExit("Slider endpoint labels did not match")
