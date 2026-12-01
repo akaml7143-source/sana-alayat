@@ -203,7 +203,7 @@ new_actions = """        actions: [
           IconButton(
             tooltip: 'الإعدادات',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => push(context, SettingsPage(open: open, goToPage: goToPage)),
+            onPressed: () => push(context, SettingsPage(open: open)),
           ),
         ],"""
 if old_actions not in s:
@@ -213,9 +213,8 @@ s = s.replace(old_actions, new_actions, 1)
 settings_marker = "// ---------- الفهرس: السور والأجزاء والعلامات ----------"
 settings_page = """// ---------- الإعدادات الموحدة ----------
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.open, required this.goToPage});
+  const SettingsPage({super.key, required this.open});
   final OpenFn open;
-  final VoidCallback goToPage;
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +225,6 @@ class SettingsPage extends StatelessWidget {
           () => push(context, const TajweedPage())),
       (Icons.auto_stories, 'الختمات والإنجاز',
           () => push(context, const KhatmaPage())),
-      (Icons.find_in_page, 'الانتقال إلى صفحة', goToPage),
       (Icons.search, 'البحث في القرآن',
           () => push(context, SearchPage(open: open))),
       (Icons.palette_outlined, 'المظهر', () {
@@ -235,9 +233,9 @@ class SettingsPage extends StatelessWidget {
           builder: (c) => SafeArea(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Padding(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.all(14),
                 child: Text('اختيار المظهر',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
               ListTile(
                 leading: const Icon(Icons.light_mode_outlined),
@@ -262,41 +260,41 @@ class SettingsPage extends StatelessWidget {
         );
       }),
     ];
+
     return Scaffold(
       appBar: AppBar(title: const Text('الإعدادات')),
-      body: GridView.builder(
-        padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 9,
-          mainAxisSpacing: 9,
-          childAspectRatio: 2.55,
-        ),
+      body: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 7),
         itemBuilder: (context, index) {
           final item = items[index];
-          return Card(
-            color: cardColor(context),
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(13),
-              onTap: item.$3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                child: Row(children: [
-                  Icon(item.$1,
-                      color: Theme.of(context).colorScheme.primary, size: 21),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(item.$2,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
-                  ),
-                ]),
+          return SizedBox(
+            height: 54,
+            child: Card(
+              color: cardColor(context),
+              margin: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(11),
+                onTap: item.$3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  child: Row(children: [
+                    Icon(item.$1,
+                        color: Theme.of(context).colorScheme.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(item.$2,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    ),
+                    const Icon(Icons.chevron_left, size: 18),
+                  ]),
+                ),
               ),
             ),
           );
@@ -312,7 +310,7 @@ if settings_marker not in s:
 s = s.replace(settings_marker, settings_page + settings_marker, 1)
 
 s = s.replace("title: Text('صفحة $page'),",
-              "title: Text('صفحة ${arabicDigits(page)}'),", 1)
+              "title: Text('صفحة ' + arabicDigits(page)), 1)
 s = s.replace("sp: 1 / scale,",
               "sp: 0.95 / scale,", 1)
 s = s.replace("              pageViewKey = p;\n", "", 1)
@@ -321,12 +319,12 @@ s = s.replace(
     "        ],\n      ),\n      body: SafeArea(\n        child: qcf.PageviewQuran(", 1)
 
 s = s.replace("label: 'صفحة $sliderPage',",
-              "label: 'صفحة ${arabicDigits(sliderPage)}',", 1)
+              "label: 'صفحة ' + arabicDigits(sliderPage), 1)
 s = s.replace(
     "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            if (memo)",
-    "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            Text('صفحة ${arabicDigits(page)} من ٦٠٤', style: const TextStyle(fontSize: 12)),\n            if (memo)", 1)
+    "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            Text('صفحة ' + arabicDigits(page) + ' من ٦٠٤', style: const TextStyle(fontSize: 12)),\n            if (memo)", 1)
 s = s.replace("Text('صفحة $page من ٦٠٤',",
-              "Text('صفحة ${arabicDigits(page)} من ٦٠٤',", 1)
+              "Text('صفحة ' + arabicDigits(page) + ' من ٦٠٤',", 1)
 s = s.replace(
     "body: SafeArea(\n        child: qcf.PageviewQuran(",
     "body: SafeArea(\n        child: Padding(\n          padding: const EdgeInsets.only(bottom: 4),\n          child: qcf.PageviewQuran(", 1)
