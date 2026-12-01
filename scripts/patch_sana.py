@@ -585,3 +585,143 @@ if old_button not in s:
 s = s.replace(old_button, new_button, 1)
 
 p.write_text(s)
+
+
+# ---------- Dedicated Mushaf page widget ----------
+# Keep QCF as the visual source so its page-specific fonts and line breaks
+# remain authoritative; place page navigation and completion below the page.
+s = p.read_text()
+widget_import = "import 'widgets/mushaf_page.dart';"
+if widget_import not in s:
+    s = s.replace("import 'tajweed.dart';", "import 'tajweed.dart';\\n" + widget_import, 1)
+
+s = s.replace("  late int sliderPage = widget.start;\\n", "", 1)
+s = s.replace("  late int pageViewKey = widget.start;\\n", "", 1)
+
+old_finish = """  void finishPageAndNext() {
+    final completedPage = page;
+    if (!done.value.contains(completedPage)) {
+      toggleDone(completedPage);
+    }
+
+    if (completedPage >= totalPages) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أتممت قراءة المصحف الشريف')),
+      );
+      return;
+    }
+
+    final nextPage = completedPage + 1;
+    prefs.setInt('last', nextPage);
+    setState(() {
+      page = nextPage;
+      sliderPage = nextPage;
+      pageViewKey = nextPage;
+      selected = null;
+      revealed.clear();
+    });
+  }
+"""
+new_finish = """  void finishPageAndNext() {
+    final completedPage = page;
+    if (!done.value.contains(completedPage)) {
+      toggleDone(completedPage);
+    }
+
+    if (completedPage >= totalPages) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أتممت قراءة المصحف الشريف')),
+      );
+      return;
+    }
+
+    final nextPage = completedPage + 1;
+    prefs.setInt('last', nextPage);
+    setState(() {
+      page = nextPage;
+      selected = null;
+      revealed.clear();
+    });
+  }
+"""
+if old_finish not in s:
+    raise SystemExit("Reader completion handler did not match")
+s = s.replace(old_finish, new_finish, 1)
+
+reader_state = s.index("class _ReaderState")
+build_start = s.index("  @override\\n  Widget build(BuildContext context) {", reader_state)
+class_end = s.rfind("\\n}\\n")
+if class_end < build_start:
+    raise SystemExit("Could not locate the end of Reader state")
+
+new_build = """  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: ValueListenableBuilder<Set<int>>(
+          valueListenable: done,
+          builder: (_, completedPages, __) => MushafPage(
+            lines: qcfPageLines(page),
+            page: page,
+            onPage: (newPage) {
+              if (!mounted || newPage == page) return;
+              prefs.setInt('last', newPage);
+              setState(() {
+                page = newPage;
+                selected = null;
+                revealed.clear();
+              });
+            },
+            onDone: finishPageAndNext,
+            isDone: completedPages.contains(page),
+            sp: 0.95 / scale,
+            frameColor: gold,
+            theme: qcf.QcfThemeData(
+              verseTextColor: colors.onSurface,
+              pageBackgroundColor: colors.surface,
+              verseBackgroundColor: (s, v) {
+                if (memo && !revealed.contains((s, v))) {
+                  return colors.onSurface;
+                }
+                return selected == (s, v)
+                    ? gold.withValues(alpha: 0.35)
+                    : null;
+              },
+            ),
+            onVerseTap: (s, v) {
+              if (!memo) {
+                select(s, v);
+                return;
+              }
+              setState(() {
+                revealed.contains((s, v))
+                    ? revealed.remove((s, v))
+                    : revealed.add((s, v));
+              });
+            },
+            onVerseLongPress: select,
+            extraControls: memo
+                ? Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'وضع الحفظ: اضغط على آية لإظهارها',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(revealed.clear),
+                        child: const Text('إخفاء الكل'),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
+  }"""
+
+s = s[:build_start] + new_build + s[class_end:]
+p.write_text(s)

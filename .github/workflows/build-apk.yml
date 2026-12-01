@@ -35,6 +35,7 @@ jobs:
           path: |
             lib/main.dart
             lib/tajweed.dart
+            lib/widgets/mushaf_page.dart
             pubspec.yaml
           if-no-files-found: error
           retention-days: 2
