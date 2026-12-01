@@ -24,6 +24,150 @@ jobs:
           base64 -d source/sana_alayat.zip.b64 > /tmp/sana_alayat.zip
           unzip -q /tmp/sana_alayat.zip -d /tmp/sana-source
           cp -a /tmp/sana-source/sana_alayat/. .
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("lib/main.dart")
+          s = p.read_text()
+
+          # Search every verse in the complete Quran.
+          a = s.index("  void run(String q) {", s.index("class _SearchPageState"))
+          b = s.index("\\n  @override\\n  Widget build(BuildContext context)", a)
+          replacement = """  void run(String q) {
+            final query = qcf.removeDiacritics(q.trim());
+            if (query.isEmpty) return;
+            final list = <(int, int)>[];
+            for (var surah = 1; surah <= 114; surah++) {
+              final count = quran.getVerseCount(surah);
+              for (var verseNo = 1; verseNo <= count; verseNo++) {
+                final verseText = qcf.removeDiacritics(quran.getVerse(surah, verseNo));
+                if (verseText.contains(query)) list.add((surah, verseNo));
+              }
+            }
+            setState(() {
+              hits = list;
+              total = list.length;
+              searched = true;
+            });
+          }
+          """
+          s = s[:a] + replacement + s[b:]
+
+          s = s.replace(
+              "  late int page = widget.start;\\n  late (int, int)? selected = widget.focus;",
+              "  late int page = widget.start;\\n  late int sliderPage = widget.start;\\n  late int pageViewKey = widget.start;\\n  late (int, int)? selected = widget.focus;", 1)
+
+          old_appbar = """        actions: [
+          IconButton(
+              tooltip: 'بحث',
+              onPressed: () => push(context, SearchPage(open: open)),
+              icon: const Icon(Icons.search)),
+          IconButton(
+              tooltip: 'انتقال إلى صفحة',
+              onPressed: goToPage,
+              icon: const Icon(Icons.find_in_page)),
+          themeButton(),
+        ],"""
+          new_appbar = """        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'القائمة الرئيسية',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (v) {
+              switch (v) {
+                case 'index': push(context, IndexPage(open: open)); break;
+                case 'tajweed': push(context, const TajweedPage()); break;
+                case 'khatma': push(context, const KhatmaPage()); break;
+                case 'page': goToPage(); break;
+                case 'search': push(context, SearchPage(open: open)); break;
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'index', child: Text('فهرس السور والأجزاء والعلامات')),
+              PopupMenuItem(value: 'tajweed', child: Text('أحكام التجويد')),
+              PopupMenuItem(value: 'khatma', child: Text('الختمات')),
+              PopupMenuItem(value: 'page', child: Text('الانتقال إلى صفحة')),
+              PopupMenuItem(value: 'search', child: Text('البحث في القرآن')),
+            ],
+          ),
+          themeButton(),
+        ],"""
+          assert old_appbar in s, "Home app bar not found"
+          s = s.replace(old_appbar, new_appbar, 1)
+
+          s = s.replace("          _tile(Icons.search, 'بحث في القرآن',\\n              () => push(context, SearchPage(open: open)), cs),\\n", "", 1)
+          s = s.replace("          _tile(Icons.menu_book, 'الفهرس: السور والأجزاء والعلامات',\\n              () => push(context, IndexPage(open: open)), cs),\\n", "", 1)
+          s = s.replace("          _tile(Icons.record_voice_over, 'أحكام التلاوة والتجويد',\\n              () => push(context, const TajweedPage()), cs),\\n", "", 1)
+
+          old_reader = """      body: SafeArea(
+        child: qcf.PageviewQuran(
+          initialPageNumber: widget.start,
+          sp: 1 / scale,"""
+          new_reader = """      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 88),
+          child: qcf.PageviewQuran(
+          key: ValueKey(pageViewKey),
+          initialPageNumber: pageViewKey,
+          sp: 1 / scale,"""
+          assert old_reader in s, "Reader page view start not found"
+          s = s.replace(old_reader, new_reader, 1)
+
+          reader_end = """          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea("""
+          reader_end_new = """          ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea("""
+          pos = s.index("class _ReaderState")
+          idx = s.index(reader_end, pos)
+          s = s[:idx] + s[idx:].replace(reader_end, reader_end_new, 1)
+
+          s = s.replace("              page = p;\\n              revealed.clear();",
+                        "              page = p;\\n              sliderPage = p;\\n              revealed.clear();", 1)
+
+          old_bottom = """          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (memo)"""
+          new_bottom = """          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              const Text('١', style: TextStyle(fontSize: 11)),
+              Expanded(child: Slider(
+                value: sliderPage.toDouble().clamp(1.0, 604.0).toDouble(),
+                min: 1,
+                max: 604,
+                divisions: 603,
+                label: 'صفحة $sliderPage',
+                onChanged: (v) => setState(() => sliderPage = v.round()),
+                onChangeEnd: (v) {
+                  final target = v.round().clamp(1, 604).toInt();
+                  prefs.setInt('last', target);
+                  setState(() {
+                    page = target;
+                    sliderPage = target;
+                    pageViewKey = target;
+                    selected = null;
+                    revealed.clear();
+                  });
+                },
+              )),
+              const Text('٦٠٤', style: TextStyle(fontSize: 11)),
+            ]),
+            if (memo)"""
+          assert old_bottom in s, "Reader bottom controls not found"
+          s = s.replace(old_bottom, new_bottom, 1)
+
+          s = s.replace(
+              """          onTap: (s, v) {
+            if (!memo) return;
+            setState(() {""",
+              """          onTap: (s, v) {
+            if (!memo) { select(s, v); return; }
+            setState(() {""", 1)
+
+          p.write_text(s)
+          PY
 
       - name: Set up Java
         uses: actions/setup-java@v4
