@@ -36,11 +36,11 @@ jobs:
               "    return Scaffold(\n      appBar: AppBar(\n        title: Text('صفحة $page'),",
               "    return Scaffold(\n      extendBodyBehindAppBar: true,\n      extendBody: true,\n      appBar: AppBar(\n        toolbarHeight: 46,\n        backgroundColor: Colors.transparent,\n        surfaceTintColor: Colors.transparent,\n        elevation: 0,\n        title: Text('صفحة $page'),")
           s = s.replace(
-              "      body: SafeArea(\\n        child: qcf.PageviewQuran(",
-              "      body: Stack(\\n        fit: StackFit.expand,\\n        children: [\\n          SafeArea(\\n            child: qcf.PageviewQuran(")
+              "      body: SafeArea(\n        child: qcf.PageviewQuran(",
+              "      body: Stack(\n        fit: StackFit.expand,\n        children: [\n          SafeArea(\n            child: qcf.PageviewQuran(")
           s = s.replace(
-              "        ),\\n      ),\\n      bottomNavigationBar: SafeArea(",
-              "            ),\\n          ),\\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),\\n        ],\\n      ),\\n      bottomNavigationBar: SafeArea(")
+              "        ),\n      ),\n      bottomNavigationBar: SafeArea(",
+              "            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),\n        ],\n      ),\n      bottomNavigationBar: SafeArea(")
           frame = r'''
           // إطار رفيع خاص بصفحات المصحف، بزخارف هندسية صغيرة في الزوايا.
           class QuranPageFramePainter extends CustomPainter {
