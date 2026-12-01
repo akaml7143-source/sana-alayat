@@ -310,7 +310,7 @@ if settings_marker not in s:
 s = s.replace(settings_marker, settings_page + settings_marker, 1)
 
 s = s.replace("title: Text('صفحة $page'),",
-              "title: Text('صفحة ' + arabicDigits(page)), 1)
+              "title: Text('صفحة ' + arabicDigits(page))", 1)
 s = s.replace("sp: 1 / scale,",
               "sp: 0.95 / scale,", 1)
 s = s.replace("              pageViewKey = p;\n", "", 1)
@@ -319,7 +319,7 @@ s = s.replace(
     "        ],\n      ),\n      body: SafeArea(\n        child: qcf.PageviewQuran(", 1)
 
 s = s.replace("label: 'صفحة $sliderPage',",
-              "label: 'صفحة ' + arabicDigits(sliderPage), 1)
+              "label: 'صفحة ' + arabicDigits(sliderPage),", 1)
 s = s.replace(
     "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            if (memo)",
     "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            Text('صفحة ' + arabicDigits(page) + ' من ٦٠٤', style: const TextStyle(fontSize: 12)),\n            if (memo)", 1)
