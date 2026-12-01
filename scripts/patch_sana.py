@@ -314,6 +314,9 @@ s = s.replace("sp: 1 / scale,",
 s = s.replace("              pageViewKey = p;\n", "", 1)
 s = s.replace("label: 'صفحة $sliderPage',",
               "label: 'صفحة \${arabicDigits(sliderPage)}',", 1)
+s = s.replace(
+    "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            if (memo)",
+    "              const Text('٦٠٤', style: TextStyle(fontSize: 11)),\n            ]),\n            Text('صفحة \${arabicDigits(page)} من ٦٠٤', style: const TextStyle(fontSize: 12)),\n            if (memo)", 1)
 s = s.replace("Text('صفحة $page من ٦٠٤',",
               "Text('صفحة \${arabicDigits(page)} من ٦٠٤',", 1)
 s = s.replace(
