@@ -593,10 +593,10 @@ p.write_text(s)
 s = p.read_text()
 widget_import = "import 'widgets/mushaf_page.dart';"
 if widget_import not in s:
-    s = s.replace("import 'tajweed.dart';", "import 'tajweed.dart';\\n" + widget_import, 1)
+    s = s.replace("import 'tajweed.dart';", "import 'tajweed.dart';\n" + widget_import, 1)
 
-s = s.replace("  late int sliderPage = widget.start;\\n", "", 1)
-s = s.replace("  late int pageViewKey = widget.start;\\n", "", 1)
+s = s.replace("  late int sliderPage = widget.start;\n", "", 1)
+s = s.replace("  late int pageViewKey = widget.start;\n", "", 1)
 
 old_finish = """  void finishPageAndNext() {
     final completedPage = page;
@@ -649,8 +649,8 @@ if old_finish not in s:
 s = s.replace(old_finish, new_finish, 1)
 
 reader_state = s.index("class _ReaderState")
-build_start = s.index("  @override\\n  Widget build(BuildContext context) {", reader_state)
-class_end = s.rfind("\\n}\\n")
+build_start = s.index("  @override\n  Widget build(BuildContext context) {", reader_state)
+class_end = s.rfind("\n}\n")
 if class_end < build_start:
     raise SystemExit("Could not locate the end of Reader state")
 
