@@ -138,7 +138,7 @@ jobs:
             }
           }""")
           s = s.replace(
-              "'عدد المواضع: $total (يُعرض حتى ٥٠ نتيجة)'",
+              "'عدد المواضع: $total — جميع النتائج'",
               "'عدد المواضع: $total — جميع النتائج'")
           s = s.replace(
               "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
@@ -157,10 +157,10 @@ jobs:
               "            setState(() {\n              page = p;",
               "            setState(() {\n              page = p;\n              sliderPage = p;")
           s = s.replace(
-              "            ),\n          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(",
+              "              ),\n            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),\n        ],\n      ),\n      bottomNavigationBar: SafeArea(",
               "          ),\n          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(")
           s = s.replace(
-              "          Column(mainAxisSize: MainAxisSize.min, children: [\n            if (memo)",
+              "          child: Column(mainAxisSize: MainAxisSize.min, children: [\n            if (memo)",
               """          Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               const Text('١'),
@@ -189,7 +189,7 @@ jobs:
             ]),
             if (memo)""")
           s = s.replace(
-              "          onTap: (s, v) {\n            if (!memo) return;\n            setState(() {\n              revealed.contains((s, v))\n                  ? revealed.remove((s, v))\n                  : revealed.add((s, v));\n            });\n          },",
+              "          onTap: (s, v) {\n            if (!memo) {\n              select(s, v);\n              return;\n            }\n            setState(() {\n              revealed.contains((s, v))\n                  ? revealed.remove((s, v))\n                  : revealed.add((s, v));\n            });\n          },",
               """          onTap: (s, v) {
             if (!memo) {
               select(s, v);
