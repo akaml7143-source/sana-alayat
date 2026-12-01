@@ -144,7 +144,7 @@ jobs:
               "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
               "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;")
           s = s.replace(
-              "            child: qcf.PageviewQuran(\n              initialPageNumber: widget.start,\n              sp: 0.60 / scale,\n              h: 0.85,",
+              "            child: qcf.PageviewQuran(\n          initialPageNumber: widget.start,\n          sp: 0.60 / scale,\n          h: 0.85,",
               """            child: Padding(
               // مساحة محجوزة لشريط اختيار الصفحة وزر إتمام القراءة حتى لا يختفي السطر الأخير.
               padding: const EdgeInsets.only(bottom: 112),
