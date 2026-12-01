@@ -157,11 +157,11 @@ jobs:
               "            setState(() {\n              page = p;",
               "            setState(() {\n              page = p;\n              sliderPage = p;")
           s = s.replace(
-              "              ),\n            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),\n        ],\n      ),\n      bottomNavigationBar: SafeArea(",
-              "          ),\n          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(")
+              "            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),",
+              "                ),\n              ),\n            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),")
           s = s.replace(
               "          child: Column(mainAxisSize: MainAxisSize.min, children: [\n            if (memo)",
-              """          Column(mainAxisSize: MainAxisSize.min, children: [
+              """          child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               const Text('١'),
               Expanded(
