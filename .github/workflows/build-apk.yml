@@ -67,7 +67,7 @@ jobs:
               onPressed: goToPage,
               icon: const Icon(Icons.find_in_page)),
           themeButton(),
-        ],"""
+          ],"""
           new_appbar = """        actions: [
           PopupMenuButton<String>(
             tooltip: 'القائمة الرئيسية',
@@ -90,7 +90,7 @@ jobs:
             ],
           ),
           themeButton(),
-        ],"""
+          ],"""
           assert old_appbar in s, "Home app bar not found"
           s = s.replace(old_appbar, new_appbar, 1)
 
@@ -99,11 +99,11 @@ jobs:
           s = s.replace("          _tile(Icons.record_voice_over, 'أحكام التلاوة والتجويد',\\n              () => push(context, const TajweedPage()), cs),\\n", "", 1)
 
           old_reader = """      body: SafeArea(
-        child: qcf.PageviewQuran(
+          child: qcf.PageviewQuran(
           initialPageNumber: widget.start,
           sp: 1 / scale,"""
           new_reader = """      body: SafeArea(
-        child: Padding(
+          child: Padding(
           padding: const EdgeInsets.only(bottom: 88),
           child: qcf.PageviewQuran(
           key: ValueKey(pageViewKey),
@@ -113,14 +113,14 @@ jobs:
           s = s.replace(old_reader, new_reader, 1)
 
           reader_end = """          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea("""
+          ),
+          ),
+          bottomNavigationBar: SafeArea("""
           reader_end_new = """          ),
           ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea("""
+          ),
+          ),
+          bottomNavigationBar: SafeArea("""
           pos = s.index("class _ReaderState")
           idx = s.index(reader_end, pos)
           s = s[:idx] + s[idx:].replace(reader_end, reader_end_new, 1)
