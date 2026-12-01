@@ -412,4 +412,176 @@ if full_screen_layout not in s:
 s = s.replace(full_screen_layout, full_screen_layout_new, 1)
 
 
+
+# ---------- Final Quran reader layout and navigation fixes ----------
+reader_toolbar = """      appBar: AppBar(
+        title: Text('صفحة ' + arabicDigits(page)),
+        actions: [
+          IconButton(
+              tooltip: 'إعدادات القراءة',
+              onPressed: openSettings,
+              icon: const Icon(Icons.text_fields)),
+          IconButton(
+              tooltip: 'وضع الحفظ',
+              onPressed: toggleMemo,
+              icon: Icon(memo ? Icons.visibility : Icons.visibility_off)),
+          IconButton(
+              tooltip: 'علامة',
+              onPressed: toggleMark,
+              icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border)),
+        ],
+      ),
+"""
+if reader_toolbar not in s:
+    raise SystemExit("Reader top toolbar did not match; refusing partial UI edit")
+s = s.replace(reader_toolbar, "", 1)
+s = s.replace("    final marked = (prefs.getStringList('marks') ?? []).contains('$page');\n", "", 1)
+
+# Keep the authentic 604-page QCF layout, with a quiet gold frame drawn in the page margins.
+pageview_start = """        child: SizedBox.expand(
+          child: qcf.PageviewQuran("""
+pageview_start_new = """        child: SizedBox.expand(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              qcf.PageviewQuran("""
+if pageview_start not in s:
+    raise SystemExit("Reader page view start did not match")
+s = s.replace(pageview_start, pageview_start_new, 1)
+
+pageview_end = """          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea("""
+pageview_end_new = """              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: gold.withValues(alpha: 0.48),
+                          width: 1.1,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea("""
+if pageview_end not in s:
+    raise SystemExit("Reader page view end did not match")
+s = s.replace(pageview_end, pageview_end_new, 1)
+
+# The bottom slider has no endpoint numbers; the moving value label is Arabic,
+# and the fixed page number remains below the slider.
+old_slider_row_start = """            Row(children: [
+              const Text('١', style: TextStyle(fontSize: 11)),
+              Expanded(child: Slider("""
+new_slider_row_start = """            Row(children: [
+              Expanded(child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 2.2,
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                  showValueIndicator: ShowValueIndicator.onlyForDiscrete,
+                ),
+                child: Slider("""
+if old_slider_row_start not in s:
+    raise SystemExit("Slider row did not match")
+s = s.replace(old_slider_row_start, new_slider_row_start, 1)
+
+old_slider_row_end = """              )),
+              const Text('٦٠٤', style: TextStyle(fontSize: 11)),
+            ]),"""
+new_slider_row_end = """              )),
+            ]),"""
+if old_slider_row_end not in s:
+    raise SystemExit("Slider endpoint labels did not match")
+s = s.replace(old_slider_row_end, new_slider_row_end, 1)
+
+# Slightly tighten the control strip so it stays clearly below the 15-line page.
+s = s.replace(
+    "padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),",
+    "padding: const EdgeInsets.fromLTRB(12, 1, 12, 4),",
+    1,
+)
+s = s.replace(
+    "Text('صفحة ' + arabicDigits(page) + ' من ٦٠٤', style: const TextStyle(fontSize: 12)),",
+    "Text('صفحة ' + arabicDigits(page) + ' من ٦٠٤', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onSurface)),",
+    1,
+)
+
+# Mark the current page exactly once, then open the next Quran page.
+finish_method = """  void finishPageAndNext() {
+    final completedPage = page;
+    if (!done.value.contains(completedPage)) {
+      toggleDone(completedPage);
+    }
+
+    if (completedPage >= totalPages) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أتممت قراءة المصحف الشريف')),
+      );
+      return;
+    }
+
+    final nextPage = completedPage + 1;
+    prefs.setInt('last', nextPage);
+    setState(() {
+      page = nextPage;
+      sliderPage = nextPage;
+      pageViewKey = nextPage;
+      selected = null;
+      revealed.clear();
+    });
+  }
+
+"""
+build_anchor = "  @override\n  Widget build(BuildContext context) {\n    final colors = Theme.of(context).colorScheme;\n    return Scaffold(\n"
+if build_anchor not in s:
+    raise SystemExit("Reader build method insertion point did not match")
+s = s.replace(build_anchor, finish_method + build_anchor, 1)
+
+old_button = """                return SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: isDone ? gold : teal,
+                        foregroundColor:
+                            isDone ? Colors.black : Colors.white),
+                    onPressed: () => toggleDone(page),
+                    child: Text(isDone
+                        ? 'مقروءة ✓ (اضغط للإلغاء)'
+                        : 'أتممت القراءة'),
+                  ),
+                );"""
+new_button = """                return SizedBox(
+                  width: double.infinity,
+                  height: 38,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: isDone ? gold : teal,
+                      foregroundColor: isDone ? Colors.black : Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: finishPageAndNext,
+                    child: Text(
+                      isDone ? 'مقروءة ✓' : 'أتممت القراءة',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                );"""
+if old_button not in s:
+    raise SystemExit("Completion button did not match")
+s = s.replace(old_button, new_button, 1)
+
 p.write_text(s)
