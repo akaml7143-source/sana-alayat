@@ -1,8 +1,8 @@
-name: Build Android APK
+name: Build Sana Alayat APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [main, replace-app-from-upload]
   workflow_dispatch:
 
 permissions:
@@ -11,39 +11,48 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: Prepare 604-page Quran and Tajweed data
+
+      - name: Restore uploaded Flutter project
         run: |
-          git clone --depth 1 --filter=blob:none --sparse --branch main https://github.com/ouryhamdalaye/madinah-mushaf-json.git /tmp/madinah-layout
-          git -C /tmp/madinah-layout checkout 507eada48f3ffe26a600acf5792a18ba86d6851e
-          git -C /tmp/madinah-layout sparse-checkout set pages
-          git clone --depth 1 --filter=blob:none --sparse --branch main https://github.com/TheAbubakrAbu/Quran-Tajweed-Engine.git /tmp/quran-tajweed
-          git -C /tmp/quran-tajweed checkout edd7afc0551d4bbbb14416a661534f595c97bb67
-          git -C /tmp/quran-tajweed sparse-checkout set --skip-checks data/quran.json data/tajweed data/tajweed-rules.json
+          base64 -d source/sana_alayat.zip.b64 > /tmp/sana_alayat.zip
+          mkdir -p /tmp/sana-source
+          unzip -q /tmp/sana_alayat.zip -d /tmp/sana-source
+          cp -a /tmp/sana-source/sana_alayat/. .
+          rm -rf /tmp/sana-source /tmp/sana_alayat.zip source
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
-          packages: 'platform-tools'
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        run: flutter create . --platforms=android --org com.kamel.sana
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-pub
+        continue-on-error: true
+
+      - name: Build release APK
+        run: flutter build apk --release
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: sana-alayat-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Sana-Alayat-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 14
