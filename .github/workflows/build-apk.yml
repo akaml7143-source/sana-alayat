@@ -24,141 +24,59 @@ jobs:
           cp -a /tmp/sana-source/sana_alayat/. .
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("lib/main.dart")
           s = p.read_text()
-          s = s.replace(
-              "    super.initState();\n    prefs.setInt('last', page);",
-              "    super.initState();\n    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);\n    prefs.setInt('last', page);")
-          s = s.replace(
-              "    WakelockPlus.disable();\n    super.dispose();",
-              "    WakelockPlus.disable();\n    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);\n    super.dispose();")
-          s = s.replace(
-              "    return Scaffold(\n      appBar: AppBar(\n        title: Text('صفحة $page'),",
-              "    return Scaffold(\n      extendBodyBehindAppBar: true,\n      extendBody: true,\n      appBar: AppBar(\n        toolbarHeight: 46,\n        backgroundColor: Colors.transparent,\n        surfaceTintColor: Colors.transparent,\n        elevation: 0,\n        title: Text('صفحة $page'),")
-          s = s.replace(
-              "      body: SafeArea(\n        child: qcf.PageviewQuran(",
-              "      body: Stack(\n        fit: StackFit.expand,\n        children: [\n          SafeArea(\n            child: qcf.PageviewQuran(")
-          s = s.replace(
-              "        ),\n      ),\n      bottomNavigationBar: SafeArea(",
-              "            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),\n        ],\n      ),\n      bottomNavigationBar: SafeArea(")
-          frame = r'''
-          // إطار رفيع خاص بصفحات المصحف، بزخارف هندسية صغيرة في الزوايا.
-          class QuranPageFramePainter extends CustomPainter {
-            const QuranPageFramePainter();
-            @override
-            void paint(Canvas canvas, Size size) {
-              const gold = Color(0xFFB88A36);
-              const teal = Color(0xFF147C76);
-              final line = Paint()..color = gold.withValues(alpha: .82)
-                ..style = PaintingStyle.stroke..strokeWidth = .65;
-              final detail = Paint()..color = teal.withValues(alpha: .9)
-                ..style = PaintingStyle.stroke..strokeWidth = .8;
-              final r = Rect.fromLTWH(5.5, 5.5, size.width - 11, size.height - 11);
-              canvas.drawRect(r, line);
-              canvas.drawRect(r.deflate(2.2), Paint()
-                ..color = gold.withValues(alpha: .3)..style = PaintingStyle.stroke
-                ..strokeWidth = .4);
-              void corner(double x, double y, double sx, double sy) {
-                canvas.save(); canvas.translate(x, y); canvas.scale(sx, sy);
-                final p = Path()..moveTo(0,0)..lineTo(35,0)
-                  ..quadraticBezierTo(25,5,22,13)
-                  ..quadraticBezierTo(13,17,0,35)..close();
-                canvas.drawPath(p, line);
-                final lattice = Path()..moveTo(3,3)..lineTo(29,3)
-                  ..lineTo(22,10)..lineTo(22,17)..lineTo(15,17)..lineTo(3,29)
-                  ..moveTo(3,13)..lineTo(13,3)..moveTo(3,23)..lineTo(23,3);
-                canvas.drawPath(lattice, detail);
-                final d = Path()..moveTo(13,7)..lineTo(19,13)
-                  ..lineTo(13,19)..lineTo(7,13)..close();
-                canvas.drawPath(d, line);
-                canvas.drawCircle(const Offset(13,13), 1.8, Paint()..color=gold);
-                canvas.restore();
+
+          # Full Quran search: scan every verse instead of relying on a capped package result.
+          start = s.index("  void run(String q) {", s.index("class _SearchPageState"))
+          end = s.index("\n  @override\n  Widget build(BuildContext context)", start)
+          run_method = r"""
+            void run(String q) {
+              final query = qcf.removeDiacritics(q.trim());
+              if (query.isEmpty) return;
+              final list = <(int, int)>[];
+              for (var surah = 1; surah <= 114; surah++) {
+                final count = quran.getVerseCount(surah);
+                for (var verse = 1; verse <= count; verse++) {
+                  final text = qcf.removeDiacritics(quran.getVerse(surah, verse));
+                  if (text.contains(query)) list.add((surah, verse));
+                }
               }
-              corner(7,7,1,1); corner(size.width-7,7,-1,1);
-              corner(7,size.height-7,1,-1);
-              corner(size.width-7,size.height-7,-1,-1);
-              void jewel(Offset c, bool vertical) {
-                final d = Path();
-                if (vertical) { d.moveTo(c.dx,c.dy-7); d.lineTo(c.dx+3.5,c.dy);
-                  d.lineTo(c.dx,c.dy+7); d.lineTo(c.dx-3.5,c.dy); }
-                else { d.moveTo(c.dx-7,c.dy); d.lineTo(c.dx,c.dy+3.5);
-                  d.lineTo(c.dx+7,c.dy); d.lineTo(c.dx,c.dy-3.5); }
-                d.close(); canvas.drawPath(d,line);
-                canvas.drawCircle(c,1.3,Paint()..color=teal);
-              }
-              jewel(Offset(size.width/2,7),true);
-              jewel(Offset(size.width/2,size.height-7),true);
-              jewel(Offset(7,size.height/2),false);
-              jewel(Offset(size.width-7,size.height/2),false);
+              setState(() {
+                hits = list;
+                total = list.length;
+                searched = true;
+              });
             }
-            @override
-            bool shouldRepaint(covariant QuranPageFramePainter oldDelegate) => false;
-          }
-          '''
-          s = s.replace("// ---------- المصحف ----------", frame + "\n// ---------- المصحف ----------")
-          s = s.replace(
-              "              sp: 1 / scale,",
-              "              sp: 0.60 / scale,\n              h: 0.85,")
-          s = s.replace(
-              "          IconButton(\n              tooltip: 'بحث',\n              onPressed: () => push(context, SearchPage(open: open)),\n              icon: const Icon(Icons.search)),\n          IconButton(\n              tooltip: 'انتقال إلى صفحة',\n              onPressed: goToPage,\n              icon: const Icon(Icons.find_in_page)),\n          themeButton(),",
-              """          PopupMenuButton<String>(
-            tooltip: 'القائمة الرئيسية',
-            icon: const Icon(Icons.menu),
-            onSelected: (v) {
-              switch (v) {
-                case 'index': push(context, IndexPage(open: open)); break;
-                case 'tajweed': push(context, const TajweedPage()); break;
-                case 'khatma': push(context, const KhatmaPage()); break;
-                case 'search': push(context, SearchPage(open: open)); break;
-                case 'page': goToPage(); break;
-                case 'theme': setMode(mode.value == 'dark' ? 'light' : 'dark'); break;
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'index', child: Text('فهرس السور والأجزاء والعلامات')),
-              PopupMenuItem(value: 'tajweed', child: Text('أحكام التلاوة والتجويد')),
-              PopupMenuItem(value: 'khatma', child: Text('الختمات والمواظبة')),
-              PopupMenuItem(value: 'page', child: Text('الانتقال إلى صفحة')),
-              PopupMenuItem(value: 'search', child: Text('البحث في القرآن')),
-            ],
-          ),
-          themeButton(),""")
-          s = s.replace(
-              "          _tile(Icons.search, 'بحث في القرآن',\n              () => push(context, SearchPage(open: open)), cs),\n",
-              "")
-          s = s.replace(
-              "    final Map res = qcf.searchWords(query);\n    final list = <(int, int)>[];\n    for (final r in (res['result'] as List? ?? const [])) {\n      final m = r as Map;\n      final s = (m['suraNumber'] ?? m['sora']) as int;\n      final v = (m['verseNumber'] ?? m['aya_no']) as int;\n      list.add((s, v));\n    }",
-              """    final list = <(int, int)>[];
-          // بحث كامل في جميع آيات القرآن؛ لا نستخدم حدّ ٥٠ نتيجة الموجود في دالة الحزمة.
-          for (var surah = 1; surah <= 114; surah++) {
-            final count = quran.getVerseCount(surah);
-            for (var verse = 1; verse <= count; verse++) {
-              final text = qcf.normalise(qcf.removeDiacritics(quran.getVerse(surah, verse)));
-              if (text.contains(query)) list.add((surah, verse));
-            }
-          }""")
-          s = s.replace(
-              "'عدد المواضع: $total — جميع النتائج'",
-              "'عدد المواضع: $total — جميع النتائج'")
+          """
+          s = s[:start] + run_method + s[end:]
+
+          # Reader page controls and a reserved bottom area prevent the last line
+          # from being covered by the completion button.
           s = s.replace(
               "  late int page = widget.start;\n  late (int, int)? selected = widget.focus;",
               "  late int page = widget.start;\n  late int sliderPage = widget.start;\n  late int pageViewKey = widget.start;\n  late (int, int)? selected = widget.focus;")
+
           s = s.replace(
-              "            child: qcf.PageviewQuran(",
-              """            child: Padding(
-              padding: const EdgeInsets.only(bottom: 112),
-              child: qcf.PageviewQuran(
-                key: ValueKey(pageViewKey),
-                initialPageNumber: pageViewKey,""")
+              "      body: SafeArea(\n        child: qcf.PageviewQuran(\n          initialPageNumber: widget.start,\n          sp: 1 / scale,",
+              """      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 76),
+          child: qcf.PageviewQuran(
+          key: ValueKey(pageViewKey),
+          initialPageNumber: pageViewKey,
+          sp: 0.60 / scale,
+          h: 0.85,""")
+
           s = s.replace(
-              "          sp: 1 / scale,",
-              "                sp: 1.05 / scale,\n                h: 1.05,")
+              "          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(",
+              "          ),\n          ),\n        ),\n      ),\n      bottomNavigationBar: SafeArea(")
+
           s = s.replace(
-              "            setState(() {\n              page = p;",
-              "            setState(() {\n              page = p;\n              sliderPage = p;")
-          s = s.replace(
-              "            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),",
-              "                ),\n              ),\n            ),\n          ),\n          const IgnorePointer(child: CustomPaint(painter: QuranPageFramePainter())),")
+              "              page = p;\n              revealed.clear();",
+              "              page = p;\n              sliderPage = p;\n              revealed.clear();")
+
           s = s.replace(
               "          child: Column(mainAxisSize: MainAxisSize.min, children: [\n            if (memo)",
               """          child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -173,10 +91,9 @@ jobs:
                   label: 'صفحة $sliderPage',
                   onChanged: (v) => setState(() => sliderPage = v.round()),
                   onChangeEnd: (v) {
-                    final target = v.round().clamp(1, 604).toInt();
+                    final target = v.round();
                     prefs.setInt('last', target);
                     setState(() {
-                      sliderPage = target;
                       pageViewKey = target;
                       page = target;
                       selected = null;
@@ -188,22 +105,41 @@ jobs:
               const Text('٦٠٤'),
             ]),
             if (memo)""")
+
+          # Add a single top menu for navigation, search, index, tajweed and khatma.
           s = s.replace(
-              "          onTap: (s, v) {\n            if (!memo) {\n              select(s, v);\n              return;\n            }\n            setState(() {\n              revealed.contains((s, v))\n                  ? revealed.remove((s, v))\n                  : revealed.add((s, v));\n            });\n          },",
-              """          onTap: (s, v) {
-            if (!memo) {
-              select(s, v);
-              return;
-            }
-            setState(() {
-              revealed.contains((s, v))
-                  ? revealed.remove((s, v))
-                  : revealed.add((s, v));
-            });
-          },""")
-          # Ensure the original page-view wrapper was expanded for the added bottom padding.
-          if "padding: const EdgeInsets.only(bottom: 112)" not in s:
-              raise SystemExit("Reader bottom-space patch did not apply")
+              "          themeButton(),",
+              """          PopupMenuButton<String>(
+            tooltip: 'القائمة الرئيسية',
+            icon: const Icon(Icons.menu),
+            onSelected: (v) {
+              switch (v) {
+                case 'index': push(context, IndexPage(open: open)); break;
+                case 'tajweed': push(context, const TajweedPage()); break;
+                case 'khatma': push(context, const KhatmaPage()); break;
+                case 'search': push(context, SearchPage(open: open)); break;
+                case 'page': goToPage(); break;
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'index', child: Text('فهرس السور')),
+              PopupMenuItem(value: 'tajweed', child: Text('أحكام التجويد')),
+              PopupMenuItem(value: 'khatma', child: Text('الختمات')),
+              PopupMenuItem(value: 'page', child: Text('الانتقال إلى صفحة')),
+              PopupMenuItem(value: 'search', child: Text('البحث في القرآن')),
+            ],
+          ),
+          themeButton(),""", 1)
+
+          # Remove the separate home-page search shortcut.
+          s = s.replace(
+              "          _tile(Icons.search, 'بحث في القرآن',\n              () => push(context, SearchPage(open: open)), cs),\n",
+              "")
+
+          # Verse tap opens copy/share actions; memorization mode still reveals verses.
+          s = s.replace(
+              "          onTap: (s, v) {\n            if (!memo) return;\n            setState(() {",
+              "          onTap: (s, v) {\n            if (!memo) { select(s, v); return; }\n            setState(() {")
 
           p.write_text(s)
           PY
