@@ -24,6 +24,7 @@ class MushafPage extends StatefulWidget {
     required this.onPage, required this.onDone, required this.onSettings,
     required this.theme, this.sp = 1.0, this.isDone = false,
     this.extraControls, this.onVerseTap, this.onVerseLongPress,
+    this.frameColor,
   }) : assert(page >= 1 && page <= 604);
 
   final List<String> lines;
@@ -32,6 +33,7 @@ class MushafPage extends StatefulWidget {
   final VoidCallback onDone;
   final VoidCallback onSettings;
   final qcf.QcfThemeData theme;
+  final Color? frameColor;
   final double sp;
   final bool isDone;
   final Widget? extraControls;
@@ -115,7 +117,7 @@ class _MushafPageState extends State<MushafPage> {
             onLongPress: widget.onVerseLongPress,
           ),
           Positioned.fill(child: IgnorePointer(child: CustomPaint(
-            painter: MushafFramePainter(primary: colors.primary, secondary: colors.secondary),
+            painter: MushafFramePainter(primary: colors.primary, secondary: widget.frameColor ?? colors.secondary),
           ))),
           Positioned(top: 5, left: 5, child: Material(
             color: Colors.black, shape: const CircleBorder(),
