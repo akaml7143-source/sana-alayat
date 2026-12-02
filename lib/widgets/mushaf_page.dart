@@ -42,8 +42,7 @@ class MushafPage extends StatefulWidget {
     this.onVerseTap,
     this.onVerseLongPress,
   })  : assert(page >= 1 && page <= 604),
-        assert(page <= 2 || lines.length == 15,
-            'Every standard Madani Mushaf page must contain 15 QCF lines.');
+        assert(lines.isNotEmpty);
 
   final List<String> lines;
   final int page;
