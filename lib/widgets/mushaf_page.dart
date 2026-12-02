@@ -1,21 +1,27 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:qcf_quran/qcf_quran.dart' as qcf;
 
-/// Returns the original QCF page text without editing Qur'anic content.
+/// Reconstructs the page's original QCF line records from its page-specific
+/// glyph data. It does not normalize, reword, or replace any Quran text.
 List<String> qcfPageLines(int page) {
   if (page < 1 || page > 604) {
     throw RangeError.range(page, 1, 604, 'page');
   }
+
   final buffer = StringBuffer();
   for (final rawRange in qcf.getPageData(page)) {
     final range = rawRange as Map;
     final surah = int.parse(range['surah'].toString());
-    final first = int.parse(range['start'].toString());
-    final last = int.parse(range['end'].toString());
-    for (var verse = first; verse <= last; verse++) {
+    final firstVerse = int.parse(range['start'].toString());
+    final lastVerse = int.parse(range['end'].toString());
+
+    for (var verse = firstVerse; verse <= lastVerse; verse++) {
       buffer.write(qcf.getVerseQCF(surah, verse, verseEndSymbol: true));
     }
   }
+
   return List<String>.unmodifiable(
     buffer.toString().split('\n').where((line) => line.isNotEmpty),
   );
@@ -30,12 +36,14 @@ class MushafPage extends StatefulWidget {
     required this.onDone,
     required this.onSettings,
     required this.theme,
-    this.sp = 0.84,
+    this.sp = 0.95,
     this.isDone = false,
     this.extraControls,
     this.onVerseTap,
     this.onVerseLongPress,
-  }) : assert(page >= 1 && page <= 604);
+  })  : assert(page >= 1 && page <= 604),
+        assert(page <= 2 || lines.length == 15,
+            'Every standard Madani Mushaf page must contain 15 QCF lines.');
 
   final List<String> lines;
   final int page;
@@ -85,8 +93,7 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   void _pageChanged(int page) {
-    if (!mounted) return;
-    if (page == _lastNotifiedPage) return;
+    if (!mounted || page == _lastNotifiedPage) return;
     _lastNotifiedPage = page;
     widget.onPage(page);
   }
@@ -102,50 +109,47 @@ class _MushafPageState extends State<MushafPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Keep the Uthmanic page readable on narrow phones while
-                // preventing oversized text on tablets and landscape screens.
-                final widthScale =
-                    (constraints.maxWidth / 390.0).clamp(0.82, 1.0).toDouble();
-                final heightScale =
-                    (constraints.maxHeight / 760.0).clamp(0.78, 1.0).toDouble();
-                final responsiveScale =
-                    widthScale < heightScale ? widthScale : heightScale;
+                // QCF internally sizes its page canvas from MediaQuery.size.
+                // Supply the true space above the footer, not full device height,
+                // so the bottom line cannot continue underneath the button.
+                final pageWidth = math.min(
+                  math.min(constraints.maxWidth, 599.0),
+                  constraints.maxHeight * 0.70,
+                );
+                final pageHeight = constraints.maxHeight;
 
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    qcf.PageviewQuran(
-                      controller: _pageController,
-                      initialPageNumber: widget.page,
-                      sp: widget.sp * responsiveScale,
-                      theme: widget.theme,
-                      onPageChanged: _pageChanged,
-                      onTap: widget.onVerseTap,
-                      onLongPress: widget.onVerseLongPress,
-                    ),
-                    Positioned(
-                      top: 5,
-                      left: 5,
-                      child: Material(
-                        color: colors.primary,
-                        shape: const CircleBorder(),
-                        elevation: 2,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: widget.onSettings,
-                          child: SizedBox(
-                            width: 38,
-                            height: 38,
-                            child: Icon(
-                              Icons.settings,
-                              color: colors.onPrimary,
-                              size: 20,
-                            ),
-                          ),
+                // Keep a portrait Mushaf canvas on tablets and landscape phones.
+                final widthScale =
+                    (pageWidth / 390.0).clamp(0.50, 1.18).toDouble();
+                final heightScale =
+                    (pageHeight / 760.0).clamp(0.50, 1.18).toDouble();
+                final fitScale = math.min(widthScale, heightScale);
+
+                final screen = MediaQuery.of(context);
+                final qcfMedia = screen.copyWith(
+                  size: Size(pageWidth, pageHeight),
+                );
+
+                return Center(
+                  child: SizedBox(
+                    width: pageWidth,
+                    height: pageHeight,
+                    child: ClipRect(
+                      child: MediaQuery(
+                        data: qcfMedia,
+                        child: qcf.PageviewQuran(
+                          controller: _pageController,
+                          initialPageNumber: widget.page,
+                          sp: widget.sp * fitScale,
+                          h: 1.0,
+                          theme: widget.theme,
+                          onPageChanged: _pageChanged,
+                          onTap: widget.onVerseTap,
+                          onLongPress: widget.onVerseLongPress,
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 );
               },
             ),

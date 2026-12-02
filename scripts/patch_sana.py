@@ -739,3 +739,14 @@ s = s.replace(
     1,
 )
 p.write_text(s)
+
+
+# Add Flutter's test SDK so the fixed 604-page QCF line data can be verified.
+pubspec_path = Path("pubspec.yaml")
+pubspec_text = pubspec_path.read_text()
+if "flutter_test:" not in pubspec_text:
+    if "dev_dependencies:" in pubspec_text:
+        pubspec_text += "\n  flutter_test:\n    sdk: flutter\n"
+    else:
+        pubspec_text += "\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n"
+    pubspec_path.write_text(pubspec_text)

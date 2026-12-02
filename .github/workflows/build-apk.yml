@@ -58,6 +58,9 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Verify all 604 QCF page line counts
+        run: flutter test --no-pub
+
       - name: Build release APK
         run: flutter build apk --release
 
