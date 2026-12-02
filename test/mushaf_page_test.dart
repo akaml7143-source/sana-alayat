@@ -43,14 +43,17 @@ int _renderedLineBands(RichText rich, RenderParagraph render) {
 
   // Surah headers are WidgetSpans, so include their actual laid-out positions
   // as rows as well as the selectable Arabic glyph boxes.
-  for (final child in render.getChildrenAsList()) {
+  RenderBox? child = render.firstChild;
+  while (child != null) {
     final parentData = child.parentData;
     if (parentData is TextParentData) {
-      final top = parentData.offset.dy;
-      if (!tops.any((existing) => (existing - top).abs() < 3.0)) {
-        tops.add(top);
+      final offset = parentData.offset;
+      if (offset != null &&
+          !tops.any((existing) => (existing - offset.dy).abs() < 3.0)) {
+        tops.add(offset.dy);
       }
     }
+    child = render.childAfter(child);
   }
   return tops.length;
 }
