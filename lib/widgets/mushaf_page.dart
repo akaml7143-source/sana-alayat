@@ -17,7 +17,7 @@ List<String> qcfPageLines(int page) {
     }
   }
   return List<String>.unmodifiable(
-    buffer.toString().split('\\n').where((line) => line.isNotEmpty),
+    buffer.toString().split('\n').where((line) => line.isNotEmpty),
   );
 }
 
