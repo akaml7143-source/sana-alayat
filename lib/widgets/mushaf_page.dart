@@ -85,8 +85,7 @@ class _MushafPageState extends State<MushafPage> {
     widget.onPage(page);
   }
 
-  void _pageChanged(int zeroBased) {
-    final page = zeroBased + 1;
+  void _pageChanged(int page) {
     if (!mounted) return;
     setState(() { _sliderPage = page; _dragging = false; });
     _notify(page);
