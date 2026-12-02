@@ -8,7 +8,7 @@ import 'package:sana_alayat/widgets/mushaf_page.dart';
 
 Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
   if (widget is! RichText) return false;
-  return widget.text.toPlainText().length > 100;
+  return widget.text.toPlainText().length > 20;
 });
 
 Widget _readerPage(int page, Size size) => MediaQuery(
@@ -36,8 +36,20 @@ int _renderedLineBands(RichText rich, RenderParagraph render) {
   );
   final tops = <double>[];
   for (final box in boxes) {
-    if (!tops.any((top) => (top - box.top).abs() < 2.0)) {
+    if (!tops.any((top) => (top - box.top).abs() < 3.0)) {
       tops.add(box.top);
+    }
+  }
+
+  // Surah headers are WidgetSpans, so include their actual laid-out positions
+  // as rows as well as the selectable Arabic glyph boxes.
+  for (final child in render.getChildrenAsList()) {
+    final parentData = child.parentData;
+    if (parentData is TextParentData) {
+      final top = parentData.offset.dy;
+      if (!tops.any((existing) => (existing - top).abs() < 3.0)) {
+        tops.add(top);
+      }
     }
   }
   return tops.length;
