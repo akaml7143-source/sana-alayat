@@ -311,7 +311,7 @@ s = s.replace(settings_marker, settings_page + settings_marker, 1)
 
 s = s.replace("title: Text('صفحة $page'),",
               "title: Text('صفحة ' + arabicDigits(page)),", 1)
-s = s.replace("sp: 1 / scale,",
+s = s.replace("sp: 0.82 / scale,",
               "sp: 0.82 / scale,", 1)
 s = s.replace("              pageViewKey = p;\n", "", 1)
 s = s.replace(
