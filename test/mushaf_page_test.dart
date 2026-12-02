@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,9 +7,8 @@ import 'package:qcf_quran/qcf_quran.dart' as qcf;
 import 'package:sana_alayat/widgets/mushaf_page.dart';
 
 Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
-  if (widget is! RichText || widget.text is! TextSpan) return false;
-  final style = (widget.text as TextSpan).style;
-  return style?.fontFamily?.startsWith('QCF_P') ?? false;
+  if (widget is! RichText) return false;
+  return widget.text.toPlainText().length > 100;
 });
 
 Widget _readerPage(int page, Size size) => MediaQuery(
@@ -31,10 +32,11 @@ int _renderedLineBands(RichText rich, RenderParagraph render) {
   if (plain.isEmpty) return 0;
   final boxes = render.getBoxesForSelection(
     TextSelection(baseOffset: 0, extentOffset: plain.length),
+    boxHeightStyle: ui.BoxHeightStyle.max,
   );
   final tops = <double>[];
   for (final box in boxes) {
-    if (!tops.any((top) => (top - box.top).abs() < 3.0)) {
+    if (!tops.any((top) => (top - box.top).abs() < 2.0)) {
       tops.add(box.top);
     }
   }
