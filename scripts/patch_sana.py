@@ -312,7 +312,7 @@ s = s.replace(settings_marker, settings_page + settings_marker, 1)
 s = s.replace("title: Text('صفحة $page'),",
               "title: Text('صفحة ' + arabicDigits(page)),", 1)
 s = s.replace("sp: 1 / scale,",
-              "sp: 0.95 / scale,", 1)
+              "sp: 0.82 / scale,", 1)
 s = s.replace("              pageViewKey = p;\n", "", 1)
 s = s.replace(
     "          themeButton(),\n        ],\n      ),\n      body: SafeArea(\n        child: qcf.PageviewQuran(",
@@ -676,7 +676,6 @@ new_build = """  @override
             onDone: finishPageAndNext,
             isDone: completedPages.contains(page),
             sp: 0.95 / scale,
-            frameColor: gold,
             theme: qcf.QcfThemeData(
               verseTextColor: colors.onSurface,
               pageBackgroundColor: colors.surface,
