@@ -724,4 +724,19 @@ new_build = """  @override
   }"""
 
 s = s[:build_start] + new_build + s[class_end:]
+s = s.replace(
+    "onDone: finishPageAndNext,",
+    """onDone: finishPageAndNext,
+            onSettings: () => push(
+              context,
+              SettingsPage(
+                open: (targetPage, {focus}) async {
+                  if (!mounted) return;
+                  Navigator.of(context).pop();
+                  push(context, Reader(targetPage, focus: focus));
+                },
+              ),
+            ),""",
+    1,
+)
 p.write_text(s)
