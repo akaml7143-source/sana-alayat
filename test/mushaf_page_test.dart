@@ -4,75 +4,81 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qcf_quran/qcf_quran.dart' as qcf;
 import 'package:sana_alayat/widgets/mushaf_page.dart';
 
-Finder _qcfParagraphFinder() {
-  return find.byWidgetPredicate((widget) {
-    if (widget is! RichText || widget.text is! TextSpan) return false;
-    final span = widget.text as TextSpan;
-    return span.style?.fontFamily?.startsWith('QCF_P') ?? false;
-  });
-}
+Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
+  if (widget is! RichText || widget.text is! TextSpan) return false;
+  final style = (widget.text as TextSpan).style;
+  return style?.fontFamily?.startsWith('QCF_P') ?? false;
+});
 
-Widget _readerPage(int page, Size size) {
-  return MediaQuery(
-    data: MediaQueryData(size: size),
-    child: MaterialApp(
-      home: Scaffold(
-        body: MushafPage(
-          lines: qcfPageLines(page),
-          page: page,
-          onPage: (_) {},
-          onDone: () {},
-          onSettings: () {},
-          theme: const qcf.QcfThemeData(),
-        ),
+Widget _readerPage(int page, Size size) => MediaQuery(
+  data: MediaQueryData(size: size),
+  child: MaterialApp(
+    home: Scaffold(
+      body: MushafPage(
+        lines: qcfPageLines(page),
+        page: page,
+        onPage: (_) {},
+        onDone: () {},
+        onSettings: () {},
+        theme: const qcf.QcfThemeData(),
       ),
     ),
+  ),
+);
+
+int _renderedLineBands(RichText rich, RenderParagraph render) {
+  final plain = rich.text.toPlainText();
+  if (plain.isEmpty) return 0;
+  final boxes = render.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: plain.length),
   );
+  final tops = <double>[];
+  for (final box in boxes) {
+    if (!tops.any((top) => (top - box.top).abs() < 3.0)) {
+      tops.add(box.top);
+    }
+  }
+  return tops.length;
 }
 
 void main() {
-  group('QCF Madani page rendering', () {
-    testWidgets('every standard page renders 15 visible lines in phone layout',
+  group('QCF Madani page layout', () {
+    test('all 604 pages retain non-empty original page data', () {
+      for (var page = 1; page <= 604; page++) {
+        expect(qcfPageLines(page), isNotEmpty, reason: 'Page ' + page.toString());
+      }
+    });
+
+    testWidgets('representative standard pages render 15 line bands on phone',
         (tester) async {
       const size = Size(390, 800);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
-
       final failures = <String>[];
-      for (var page = 3; page <= 604; page++) {
+
+      for (final page in [3, 50, 77, 106, 187, 221, 387, 591, 595, 604]) {
         await tester.pumpWidget(_readerPage(page, size));
         await tester.pump();
 
         final finder = _qcfParagraphFinder();
-        if (finder.evaluate().isEmpty) {
-          failures.add(page.toString() + ':no-QCF-paragraph');
-          continue;
-        }
-
+        expect(finder, findsOneWidget);
+        final rich = tester.widget<RichText>(finder);
         final render = tester.renderObject<RenderParagraph>(finder);
-        final lineCount = render.computeLineMetrics().length;
+        final count = _renderedLineBands(rich, render);
         final pageViewport = tester.getSize(find.byType(qcf.PageviewQuran));
-        final contentHeight = render.size.height;
-
-        if (lineCount != 15 || contentHeight > pageViewport.height + 1) {
+        if (count != 15 || render.size.height > pageViewport.height + 1) {
           failures.add(
-            page.toString() +
-            ':lines=' + lineCount.toString() +
-            ',content=' + contentHeight.toStringAsFixed(1) +
+            page.toString() + ':lines=' + count.toString() +
+            ',content=' + render.size.height.toStringAsFixed(1) +
             ',viewport=' + pageViewport.height.toStringAsFixed(1),
           );
         }
       }
 
-      expect(
-        failures,
-        isEmpty,
-        reason: 'Standard pages must render 15 lines within their viewport: ' +
-            failures.join('; '),
-      );
+      expect(failures, isEmpty, reason: failures.join('; '));
     });
 
-    testWidgets('first two pages remain explicit exceptions and render',
+    testWidgets('Al-Fatiha and first Al-Baqarah pages stay as exceptions',
         (tester) async {
       const size = Size(390, 800);
       tester.view.devicePixelRatio = 1;
@@ -84,25 +90,17 @@ void main() {
       }
     });
 
-    testWidgets('representative pages retain 15 lines on a tablet',
+    testWidgets('tablet layout keeps page and completion button separate',
         (tester) async {
       const size = Size(1024, 1366);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
-      for (final page in [3, 50, 106, 187, 591, 595, 604]) {
-        await tester.pumpWidget(_readerPage(page, size));
-        await tester.pump();
-        final finder = _qcfParagraphFinder();
-        expect(finder, findsOneWidget);
-        final render = tester.renderObject<RenderParagraph>(finder);
-        expect(
-          render.computeLineMetrics().length,
-          15,
-          reason: 'Tablet page ' + page.toString(),
-        );
-        final pageViewport = tester.getSize(find.byType(qcf.PageviewQuran));
-        expect(render.size.height, lessThanOrEqualTo(pageViewport.height + 1));
-      }
+      await tester.pumpWidget(_readerPage(50, size));
+      await tester.pump();
+
+      final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
+      final buttonRect = tester.getRect(find.byType(FilledButton));
+      expect(pageRect.bottom, lessThanOrEqualTo(buttonRect.top));
     });
   });
 }

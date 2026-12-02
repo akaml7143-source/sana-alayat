@@ -42,7 +42,7 @@ class MushafPage extends StatefulWidget {
     this.onVerseTap,
     this.onVerseLongPress,
   })  : assert(page >= 1 && page <= 604),
-        assert(lines.isNotEmpty);
+        assert(lines.length > 0);
 
   final List<String> lines;
   final int page;
