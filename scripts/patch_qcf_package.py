@@ -45,7 +45,7 @@ page_font_overrides = {
 # Remove the package's large-screen 15px override so tablets use the
 # same page-specific sizing curve as the responsive Mushaf canvas.
 source, removed_large_rule = re.subn(
-    r"else\\s+if\\s*\\(getScreenType\\(context\\)\\s*==\\s*ScreenType\\.large\\)\\s*\\{\\s*return\\s+15;\\s*\\}\\s*else\\s+if\\s*\\(getScreenType\\(context\\)\\s*==\\s*ScreenType\\.small\\)",
+    r"else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.large\)\s*\{\s*return\s+15;\s*\}\s*else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.small\)",
     "else if (getScreenType(context) == ScreenType.small)",
     source,
     count=1,
