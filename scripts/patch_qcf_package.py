@@ -25,30 +25,35 @@ if not font_file.is_file():
 
 source = font_file.read_text(encoding="utf-8")
 
-# Page 13 was measured at 14 visual lines at the standard phone viewport.
-# A slight page-specific increase restores the intended 15-line wrap without
-# changing Quran text, verse order, or the QCF page font assets.
+# The rendered-line test identifies page-specific wrapping differences at
+# the standard phone viewport. Tune only those page fonts; Quran text and
+# page glyph assets remain untouched.
+page_font_overrides = {
+    13: 24.0, 15: 24.0, 24: 24.0, 32: 24.0, 39: 24.0,
+    56: 24.0, 58: 24.0, 59: 24.0, 67: 24.0, 69: 24.5,
+    74: 24.0, 76: 24.0, 77: 22.5, 78: 24.0, 79: 24.0,
+    81: 24.0, 82: 24.0, 89: 24.0, 96: 24.0, 99: 24.0,
+    101: 24.0, 105: 24.0, 137: 24.0, 138: 24.0,
+    141: 24.0, 143: 24.0, 149: 24.0, 158: 24.0,
+    160: 24.0, 161: 24.0, 162: 24.0, 165: 24.0,
+    166: 24.0, 171: 24.0, 176: 24.0, 178: 24.0,
+    180: 24.0, 184: 24.0, 193: 24.0, 194: 24.5,
+    196: 24.0, 199: 24.0, 202: 24.0, 207: 24.0,
+    208: 22.5, 222: 24.5,
+}
 needle = "double getFontSize(int index, context,) {"
 override = """double getFontSize(int index, context,) {
-  if (index == 13 &&
+  final pageOverride = page_font_overrides[index];
+  if (pageOverride != null &&
       MediaQuery.of(context).orientation == Orientation.portrait &&
       getScreenType(context) != ScreenType.small) {
-    return 23.5;
+    return pageOverride;
   }
 """
 if needle in source:
     source = source.replace(needle, override, 1)
 elif override not in source:
-    raise SystemExit("Could not add the page 13 QCF font-size correction safely.")
-old = """ else if (getScreenType(context) == ScreenType.large) {
-      return 15;
-    } else if (getScreenType(context) == ScreenType.small) {"""
-new = """ else if (getScreenType(context) == ScreenType.small) {"""
-
-if old in source:
-    source = source.replace(old, new, 1)
-elif new not in source:
-    raise SystemExit("The QCF font-size code has changed; refusing an unsafe patch.")
+    raise SystemExit("Could not add page-specific QCF font-size corrections safely.")
 
 font_file.write_text(source, encoding="utf-8")
 print("QCF responsive font rule updated: large portrait screens now use page-specific 15-line font sizing.")
