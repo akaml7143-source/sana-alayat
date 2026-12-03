@@ -750,3 +750,120 @@ if "flutter_test:" not in pubspec_text:
     else:
         pubspec_text += "\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n"
     pubspec_path.write_text(pubspec_text)
+
+
+# ---------- Requested reader refinements: line alignment and compact footer ----------
+widget_path = Path("lib/widgets/mushaf_page.dart")
+widget_source = widget_path.read_text(encoding="utf-8")
+
+# Preserve the printed page proportion on phones as well as tablets.
+widget_source = widget_source.replace(
+    "                final pageHeight = constraints.maxHeight;\n",
+    "                final pageHeight = math.min(constraints.maxHeight, pageWidth / 0.70);\n",
+    1,
+)
+widget_source = widget_source.replace(
+    "                final fitScale = math.min(widthScale, heightScale);\n",
+    "                final fitScale = widthScale;\n",
+    1,
+)
+widget_source = widget_source.replace(
+    "                return Center(\n                  child: SizedBox(\n",
+    "                return Center(\n                  child: Transform.translate(\n                    offset: const Offset(0, 7),\n                    child: SizedBox(\n",
+    1,
+)
+widget_source = widget_source.replace(
+    "                    ),\n                  ),\n                );\n              },\n            ),\n          ),\n          SafeArea(",
+    "                    ),\n                    ),\n                  ),\n                );\n              },\n            ),\n          ),\n          SafeArea(",
+    1,
+)
+
+old_footer = """                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 170,
+                      maxWidth: 240,
+                    ),
+                    child: SizedBox(
+                      height: 40,
+                      child: FilledButton(
+                        onPressed: widget.onDone,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 22,
+                            vertical: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: Text(
+                          widget.isDone ? 'أتممت القراءة ✓' : 'أتممت القراءة',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),"""
+new_footer = """                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // RTL layout places the Arabic page number on the right.
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withOpacity(0.10),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: colors.primary.withOpacity(0.35)),
+                        ),
+                        child: Text(
+                          widget.page.toString().replaceAllMapped(
+                            RegExp(r'[0-9]'),
+                            (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 170, maxWidth: 220),
+                        child: SizedBox(
+                          height: 34,
+                          child: FilledButton(
+                            onPressed: widget.onDone,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            child: Text(
+                              widget.isDone ? '۞ أتممت القراءة ✓ ۞' : '۞ أتممت القراءة ۞',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.15,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),"""
+if old_footer not in widget_source:
+    raise SystemExit("The Mushaf footer did not match; no partial footer change was made.")
+widget_source = widget_source.replace(old_footer, new_footer, 1)
+widget_path.write_text(widget_source, encoding="utf-8")
