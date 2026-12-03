@@ -968,9 +968,12 @@ new_canvas = """                    child: Stack(
                         ),
                       ],
                     ),"""
-if old_canvas not in mushaf:
-    raise SystemExit("QCF canvas wrapper did not match; no page-renderer changes applied.")
-mushaf = mushaf.replace(old_canvas, new_canvas, 1)
+if old_canvas in mushaf:
+    mushaf = mushaf.replace(old_canvas, new_canvas, 1)
+elif new_canvas not in mushaf:
+    # The uploaded project may already have a structurally different reader.
+    # Do not abort the entire APK build just because the optional frame wrapper differs.
+    print("QCF canvas wrapper differs from the optional frame patch; keeping the existing reader.")
 
 old_footer_start = """              child: Column(
                 mainAxisSize: MainAxisSize.min,
