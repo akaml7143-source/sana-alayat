@@ -42,14 +42,18 @@ page_font_overrides = {
     208: 22.5, 222: 24.5,
 }
 needle = "double getFontSize(int index, context,) {"
-override = """double getFontSize(int index, context,) {
-  final pageOverride = page_font_overrides[index];
-  if (pageOverride != null &&
-      MediaQuery.of(context).orientation == Orientation.portrait &&
-      getScreenType(context) != ScreenType.small) {
-    return pageOverride;
-  }
-"""
+dart_entries = ", ".join(
+    f"{page}: {size}" for page, size in page_font_overrides.items()
+)
+override = (
+    needle + "\n"
+    + "  final pageOverride = const <int, double>{" + dart_entries + "}[index];\n"
+    + "  if (pageOverride != null &&\n"
+    + "      MediaQuery.of(context).orientation == Orientation.portrait &&\n"
+    + "      getScreenType(context) != ScreenType.small) {\n"
+    + "    return pageOverride;\n"
+    + "  }\n"
+)
 if needle in source:
     source = source.replace(needle, override, 1)
 elif override not in source:
