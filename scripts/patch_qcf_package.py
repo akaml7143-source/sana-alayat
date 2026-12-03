@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply the large-screen QCF font-size correction after flutter pub get."""
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -29,18 +30,29 @@ source = font_file.read_text(encoding="utf-8")
 # the standard phone viewport. Tune only those page fonts; Quran text and
 # page glyph assets remain untouched.
 page_font_overrides = {
-    13: 24.0, 15: 24.0, 24: 24.0, 32: 24.0, 39: 24.0,
-    56: 24.0, 58: 24.0, 59: 24.0, 67: 24.0, 69: 24.5,
-    74: 24.0, 76: 24.0, 77: 22.5, 78: 24.0, 79: 24.0,
-    81: 24.0, 82: 24.0, 89: 24.0, 96: 24.0, 99: 24.0,
-    101: 24.0, 105: 24.0, 137: 24.0, 138: 24.0,
-    141: 24.0, 143: 24.0, 149: 24.0, 158: 24.0,
-    160: 24.0, 161: 24.0, 162: 24.0, 165: 24.0,
-    166: 24.0, 171: 24.0, 176: 24.0, 178: 24.0,
-    180: 24.0, 184: 24.0, 193: 24.0, 194: 24.5,
-    196: 24.0, 199: 24.0, 202: 24.0, 207: 24.0,
-    208: 22.5, 222: 24.5,
+    13: 24.0, 15: 25.0, 24: 25.0, 32: 25.0, 39: 25.0,
+    56: 25.0, 58: 25.0, 59: 25.0, 67: 25.0, 69: 26.0,
+    74: 25.0, 76: 25.0, 77: 21.5, 78: 25.0, 79: 25.0,
+    81: 25.0, 82: 25.0, 89: 25.0, 96: 25.0, 99: 25.0,
+    101: 25.0, 105: 25.0, 137: 25.0, 138: 25.0,
+    141: 25.0, 143: 25.0, 149: 25.0, 158: 25.0,
+    160: 25.0, 161: 25.0, 162: 25.0, 165: 25.0,
+    166: 25.0, 171: 25.0, 176: 25.0, 178: 25.0,
+    180: 25.0, 184: 25.0, 193: 25.0, 194: 25.0,
+    196: 25.0, 199: 25.0, 202: 25.0, 207: 25.0,
+    208: 22.5, 222: 25.0,
 }
+# Remove the package's large-screen 15px override so tablets use the
+# same page-specific sizing curve as the responsive Mushaf canvas.
+source, removed_large_rule = re.subn(
+    r"else\\s+if\\s*\\(getScreenType\\(context\\)\\s*==\\s*ScreenType\\.large\\)\\s*\\{\\s*return\\s+15;\\s*\\}\\s*else\\s+if\\s*\\(getScreenType\\(context\\)\\s*==\\s*ScreenType\\.small\\)",
+    "else if (getScreenType(context) == ScreenType.small)",
+    source,
+    count=1,
+)
+if removed_large_rule == 0 and "ScreenType.large" in source and "return 15;" in source:
+    raise SystemExit("Could not safely remove the tablet 15px QCF font branch.")
+
 needle = "double getFontSize(int index, context,) {"
 dart_entries = ", ".join(
     f"{page}: {size}" for page, size in page_font_overrides.items()
