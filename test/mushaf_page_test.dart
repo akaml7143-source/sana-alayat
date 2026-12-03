@@ -10,22 +10,22 @@ Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
 });
 
 int _visualLineCount(RenderParagraph paragraph) {
-  // RenderParagraph exposes caret geometry but not its internal line list.
-  // Sample caret positions down the rendered paragraph and count distinct
-  // vertical positions to measure the actual laid-out visual lines.
-  final baselines = <double>[];
-  final sampleX = paragraph.size.width / 2;
-  for (double y = 0; y < paragraph.size.height; y += 1) {
-    final position = paragraph.getPositionForOffset(Offset(sampleX, y));
-    final caret = paragraph.getOffsetForCaret(
-      position,
-      const Rect.fromLTWH(0, 0, 1, 1),
-    );
-    if (!baselines.any((baseline) => (baseline - caret.dy).abs() < 1.5)) {
-      baselines.add(caret.dy);
+  // Get the actual laid-out text boxes. Arabic text may produce multiple
+  // boxes on a visual line, so group boxes by their top coordinate.
+  final plainText = paragraph.text.toPlainText();
+  if (plainText.isEmpty) return 0;
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: plainText.length),
+    boxHeightStyle: BoxHeightStyle.tight,
+    boxWidthStyle: BoxWidthStyle.tight,
+  );
+  final lineTops = <double>[];
+  for (final box in boxes) {
+    if (!lineTops.any((top) => (top - box.top).abs() < 1.5)) {
+      lineTops.add(box.top);
     }
   }
-  return baselines.length;
+  return lineTops.length;
 }
 
 Widget _readerPage(int page, Size size) => MediaQuery(
