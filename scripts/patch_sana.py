@@ -763,6 +763,11 @@ widget_source = widget_source.replace(
     1,
 )
 widget_source = widget_source.replace(
+    "                final heightScale =\n                    (pageHeight / 760.0).clamp(0.50, scaleLimit).toDouble();\n",
+    "",
+    1,
+)
+widget_source = widget_source.replace(
     "                final fitScale = math.min(widthScale, heightScale);\n",
     "                final fitScale = widthScale;\n",
     1,
