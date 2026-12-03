@@ -9,6 +9,25 @@ Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
   return widget.text.toPlainText().length > 20;
 });
 
+int _visualLineCount(RenderParagraph paragraph) {
+  // RenderParagraph exposes caret geometry but not its internal line list.
+  // Sample caret positions down the rendered paragraph and count distinct
+  // vertical positions to measure the actual laid-out visual lines.
+  final baselines = <double>[];
+  final sampleX = paragraph.size.width / 2;
+  for (double y = 0; y < paragraph.size.height; y += 1) {
+    final position = paragraph.getPositionForOffset(Offset(sampleX, y));
+    final caret = paragraph.getOffsetForCaret(
+      position,
+      const Rect.fromLTWH(0, 0, 1, 1),
+    );
+    if (!baselines.any((baseline) => (baseline - caret.dy).abs() < 1.5)) {
+      baselines.add(caret.dy);
+    }
+  }
+  return baselines.length;
+}
+
 Widget _readerPage(int page, Size size) => MediaQuery(
   data: MediaQueryData(size: size),
   child: MaterialApp(
@@ -63,7 +82,7 @@ void main() {
             reason: 'Missing rendered Mushaf text on page ' + page.toString());
 
         final paragraph = tester.renderObject<RenderParagraph>(finder);
-        final visualLineCount = paragraph.computeLineMetrics().length;
+        final visualLineCount = _visualLineCount(paragraph);
         expect(
           visualLineCount,
           15,
