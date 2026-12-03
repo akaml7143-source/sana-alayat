@@ -1023,3 +1023,212 @@ if old_footer_start not in mushaf:
 mushaf = mushaf.replace(old_footer_start, new_footer_start, 1)
 
 mushaf_file.write_text(mushaf, encoding="utf-8")
+
+
+# ---------- User-requested features: audio studio, reflection notebook, ayah challenge ----------
+# These edits affect app navigation and supporting screens only; Quran/QCF data is untouched.
+feature_marker = "// ---------- المصحف ----------"
+feature_code = r'''// ---------- الإضافات الجديدة ----------
+class AudioStudioPage extends StatelessWidget {
+  const AudioStudioPage({super.key, this.surah, this.verse});
+  final int? surah;
+  final int? verse;
+
+  @override
+  Widget build(BuildContext context) {
+    final linked = surah != null && verse != null;
+    return Scaffold(
+      appBar: AppBar(title: const Text('استوديو الاستماع القرآني')),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: cardColor(context), borderRadius: BorderRadius.circular(20)),
+          child: Column(children: [
+            Icon(Icons.headphones_rounded, size: 48, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(linked ? 'الآية المحددة: ${qcf.getSurahNameArabic(surah!)} — ${arabicDigits(verse!)}' : 'مكتبة الاستماع القرآني', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            const SizedBox(height: 8),
+            const Text('ستُضاف أسماء القراء والتلاوات بعد تزويدنا بالقائمة ومصادر الملفات المسموح بها.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(value: 0),
+            const SizedBox(height: 12),
+            const Text('لا توجد تلاوات مضافة حالياً', style: TextStyle(fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        const ListTile(leading: Icon(Icons.download_for_offline_outlined), title: Text('تحميل التلاوات للاستماع دون إنترنت'), subtitle: Text('سيظهر خيار التحميل لكل قارئ بعد إضافة مكتبته.')),
+        const ListTile(leading: Icon(Icons.repeat_rounded), title: Text('تكرار الآية أو المقطع'), subtitle: Text('سيكون التحكم بالتكرار متاحاً مع مشغل التلاوات.')),
+      ]),
+    );
+  }
+}
+
+class ReflectionNotebookPage extends StatefulWidget {
+  const ReflectionNotebookPage({super.key, this.surah, this.verse});
+  final int? surah;
+  final int? verse;
+  @override
+  State<ReflectionNotebookPage> createState() => _ReflectionNotebookPageState();
+}
+
+class _ReflectionNotebookPageState extends State<ReflectionNotebookPage> {
+  final titleController = TextEditingController();
+  final noteController = TextEditingController();
+  List<Map<String, dynamic>> notes = [];
+  String category = 'تدبر';
+  static const storageKey = 'reflection_notes_v1';
+
+  @override
+  void initState() { super.initState(); _load(); }
+  void _load() {
+    final raw = prefs.getString(storageKey);
+    if (raw == null) return;
+    try { notes = (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList(); } catch (_) { notes = []; }
+  }
+  Future<void> _save() async {
+    final body = noteController.text.trim();
+    if (body.isEmpty) return;
+    final title = titleController.text.trim();
+    setState(() {
+      notes.insert(0, {'title': title.isEmpty ? 'ملاحظة جديدة' : title, 'body': body, 'category': category, 'surah': widget.surah, 'verse': widget.verse, 'date': DateTime.now().toIso8601String()});
+      titleController.clear(); noteController.clear();
+    });
+    await prefs.setString(storageKey, jsonEncode(notes));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت الملاحظة على جهازك')));
+  }
+  Future<void> _delete(int index) async {
+    setState(() => notes.removeAt(index));
+    await prefs.setString(storageKey, jsonEncode(notes));
+  }
+  @override
+  void dispose() { titleController.dispose(); noteController.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    final linked = widget.surah != null && widget.verse != null;
+    return Scaffold(
+      appBar: AppBar(title: const Text('دفتر التدبر والملاحظات')),
+      body: ListView(padding: const EdgeInsets.all(14), children: [
+        if (linked) Card(child: Padding(padding: const EdgeInsets.all(12), child: Text('الآية المرتبطة: ${qcf.getSurahNameArabic(widget.surah!)} — ${arabicDigits(widget.verse!)}'))),
+        TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان الملاحظة', border: OutlineInputBorder())),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'نوع الملاحظة', border: OutlineInputBorder()), items: const [DropdownMenuItem(value: 'تدبر', child: Text('تدبر')), DropdownMenuItem(value: 'فائدة', child: Text('فائدة')), DropdownMenuItem(value: 'سؤال', child: Text('سؤال')), DropdownMenuItem(value: 'تطبيق عملي', child: Text('تطبيق عملي'))], onChanged: (v) => setState(() => category = v ?? 'تدبر')),
+        const SizedBox(height: 10),
+        TextField(controller: noteController, minLines: 4, maxLines: 8, decoration: const InputDecoration(labelText: 'اكتب تدبرك أو فائدتك...', alignLabelWithHint: true, border: OutlineInputBorder())),
+        const SizedBox(height: 10),
+        FilledButton.icon(onPressed: _save, icon: const Icon(Icons.save_outlined), label: const Text('حفظ الملاحظة')),
+        const SizedBox(height: 18),
+        Text('ملاحظاتي (${arabicDigits(notes.length)})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+        const SizedBox(height: 8),
+        if (notes.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(20), child: Text('دفترك فارغ حالياً. ابدأ بتدوين أول فائدة.'))),
+        for (var i = 0; i < notes.length; i++) Card(child: ListTile(title: Text(notes[i]['title']?.toString() ?? ''), subtitle: Text('${notes[i]['category'] ?? 'تدبر'}\\n${notes[i]['body'] ?? ''}'), isThreeLine: true, trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(i)))),
+      ]),
+    );
+  }
+}
+
+class AyahChallengePage extends StatefulWidget {
+  const AyahChallengePage({super.key});
+  @override
+  State<AyahChallengePage> createState() => _AyahChallengePageState();
+}
+
+class _AyahChallengePageState extends State<AyahChallengePage> {
+  int round = 0;
+  int score = 0;
+  int? chosen;
+  late int surah;
+  late int verse;
+  late List<int> options;
+  @override
+  void initState() { super.initState(); _newQuestion(); }
+  void _newQuestion() {
+    final seed = DateTime.now().millisecondsSinceEpoch + round * 7919;
+    surah = (seed % 114) + 1;
+    verse = ((seed ~/ 17) % quran.getVerseCount(surah)) + 1;
+    final candidates = <int>{surah};
+    var n = 1;
+    while (candidates.length < 4) { candidates.add(((surah + n * 13 - 1) % 114) + 1); n++; }
+    options = candidates.toList()..shuffle();
+    chosen = null;
+  }
+  void _answer(int value) { if (chosen != null) return; setState(() { chosen = value; if (value == surah) score++; }); }
+  @override
+  Widget build(BuildContext context) {
+    final correct = chosen == surah;
+    return Scaffold(appBar: AppBar(title: const Text('تحدي اكتشاف الآية')), body: ListView(padding: const EdgeInsets.all(18), children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('السؤال ${arabicDigits(round + 1)}'), Text('النقاط ${arabicDigits(score)}')]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [const Text('من أي سورة هذه الآية؟', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 18), Text('﴿${quran.getVerse(surah, verse)}﴾', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, height: 1.9)), const SizedBox(height: 8), Text('اختر اسم السورة الصحيحة', style: TextStyle(color: Theme.of(context).colorScheme.secondary))]))),
+      const SizedBox(height: 12),
+      for (final option in options) Padding(padding: const EdgeInsets.only(bottom: 8), child: OutlinedButton(onPressed: chosen == null ? () => _answer(option) : null, child: Padding(padding: const EdgeInsets.all(9), child: Text(qcf.getSurahNameArabic(option))))),
+      if (chosen != null) Card(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: Padding(padding: const EdgeInsets.all(12), child: Text(correct ? 'إجابة صحيحة، أحسنت!' : 'الإجابة الصحيحة: ${qcf.getSurahNameArabic(surah)}'))),
+      if (chosen != null) FilledButton(onPressed: () => setState(() { round++; _newQuestion(); }), child: const Text('السؤال التالي')),
+      const SizedBox(height: 10), const Text('التحدي تعليمي، ويعرض نص الآية كما هو في بيانات القرآن داخل التطبيق.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
+    ]));
+  }
+}
+
+'''
+if feature_marker not in s:
+    raise SystemExit("Feature insertion point missing")
+s = s.replace(feature_marker, feature_code + feature_marker, 1)
+
+home_anchor = """          _verseCard(cs),
+          const SizedBox(height: 12),"""
+home_new = """          _verseCard(cs),
+          const SizedBox(height: 12),
+          _tile(Icons.headphones_rounded, 'استوديو الاستماع القرآني',
+              () => push(context, const AudioStudioPage()), cs),
+          _tile(Icons.extension_rounded, 'تحدي اكتشاف الآية',
+              () => push(context, const AyahChallengePage()), cs),
+          const SizedBox(height: 2),"""
+if home_anchor not in s:
+    raise SystemExit("Home feature-card insertion point missing")
+s = s.replace(home_anchor, home_new, 1)
+
+settings_anchor = """      (Icons.search, 'البحث في القرآن',
+          () => push(context, SearchPage(open: open))),"""
+settings_new = """      (Icons.search, 'البحث في القرآن',
+          () => push(context, SearchPage(open: open))),
+      (Icons.edit_note_rounded, 'دفتر التدبر والملاحظات',
+          () => push(context, const ReflectionNotebookPage())),"""
+if settings_anchor not in s:
+    raise SystemExit("Settings notebook insertion point missing")
+s = s.replace(settings_anchor, settings_new, 1)
+
+select_anchor = """          ListTile(
+            leading: const Icon(Icons.copy),
+            title: const Text('نسخ الآية'),"""
+select_new = """          ListTile(
+            leading: const Icon(Icons.headphones_rounded),
+            title: const Text('استماع الآية'),
+            onTap: () {
+              Navigator.pop(c);
+              push(context, AudioStudioPage(surah: s, verse: v));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.copy),
+            title: const Text('نسخ الآية'),"""
+if select_anchor not in s:
+    raise SystemExit("Verse action menu insertion point missing")
+s = s.replace(select_anchor, select_new, 1)
+
+share_anchor = """          ListTile(
+            leading: const Icon(Icons.share),
+            title: const Text('مشاركة'),"""
+share_new = """          ListTile(
+            leading: const Icon(Icons.edit_note_rounded),
+            title: const Text('دفتر التدبر والملاحظات'),
+            onTap: () {
+              Navigator.pop(c);
+              push(context, ReflectionNotebookPage(surah: s, verse: v));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.share),
+            title: const Text('مشاركة'),"""
+if share_anchor not in s:
+    raise SystemExit("Verse notebook action insertion point missing")
+s = s.replace(share_anchor, share_new, 1)
+p.write_text(s)
