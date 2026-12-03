@@ -759,7 +759,7 @@ widget_source = widget_path.read_text(encoding="utf-8")
 # Preserve the printed page proportion on phones as well as tablets.
 widget_source = widget_source.replace(
     "                final pageHeight = constraints.maxHeight;\n",
-    "                final pageHeight = math.min(constraints.maxHeight, pageWidth / 0.70);\n",
+    "                final pageHeight = math.max(0.0, constraints.maxHeight - 8);\n",
     1,
 )
 widget_source = widget_source.replace(
@@ -774,7 +774,7 @@ widget_source = widget_source.replace(
 )
 widget_source = widget_source.replace(
     "                return Center(\n                  child: SizedBox(\n",
-    "                return Center(\n                  child: Transform.translate(\n                    offset: const Offset(0, 7),\n                    child: SizedBox(\n",
+    "                return Center(\n                  child: Transform.translate(\n                    offset: const Offset(0, 4),\n                    child: SizedBox(\n",
     1,
 )
 widget_source = widget_source.replace(
@@ -871,4 +871,9 @@ new_footer = """                  Row(
 if old_footer not in widget_source:
     raise SystemExit("The Mushaf footer did not match; no partial footer change was made.")
 widget_source = widget_source.replace(old_footer, new_footer, 1)
+widget_source = widget_source.replace(
+    "                          h: 1.0,",
+    "                          h: 0.98,",
+    1,
+)
 widget_path.write_text(widget_source, encoding="utf-8")
