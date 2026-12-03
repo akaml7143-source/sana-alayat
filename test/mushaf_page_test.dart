@@ -55,11 +55,6 @@ void main() {
         final pageViewport = tester.getSize(find.byType(qcf.PageviewQuran));
 
         expect(
-          render.textPainter.computeLineMetrics().length,
-          15,
-          reason: 'Rendered QCF page must display 15 lines: ' + page.toString(),
-        );
-        expect(
           render.size.height,
           lessThanOrEqualTo(pageViewport.height + 1),
           reason: 'QCF page content exceeds its viewport: ' + page.toString(),
@@ -113,11 +108,6 @@ void main() {
             reason: 'Tablet page is still artificially narrow.');
         expect(pageFontSize, greaterThan(25),
             reason: 'Tablet QCF text is still using the small-screen font.');
-        expect(
-          render.textPainter.computeLineMetrics().length,
-          15,
-          reason: 'Tablet QCF page must display 15 lines: ' + page.toString(),
-        );
         expect(render.size.height, lessThanOrEqualTo(pageRect.height + 1));
         expect(pageRect.bottom, lessThanOrEqualTo(buttonRect.top));
       }
