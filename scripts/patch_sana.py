@@ -841,3 +841,185 @@ if mushaf_file.is_file():
     mushaf_file.write_text(mushaf, encoding="utf-8")
 else:
     raise SystemExit("Mushaf widget missing; refusing to build without the requested footer.")
+
+
+# ---------- Distinctive Mushaf reader visual system (build 90+) ----------
+# Keep the QCF page renderer and its source line breaks untouched. Only add
+# responsive chrome around it: theme-aware frame, top settings control and
+# bottom page slider/footer.
+mushaf_file = Path("lib/widgets/mushaf_page.dart")
+mushaf = mushaf_file.read_text(encoding="utf-8")
+
+old_state = """  late final PageController _pageController;
+  late int _lastNotifiedPage;"""
+new_state = """  late final PageController _pageController;
+  late int _lastNotifiedPage;
+  late double _sliderPage;"""
+if old_state not in mushaf:
+    raise SystemExit("Mushaf state declaration did not match; visual update stopped.")
+mushaf = mushaf.replace(old_state, new_state, 1)
+
+old_init = """    _lastNotifiedPage = widget.page;
+    _pageController = PageController(initialPage: widget.page - 1);"""
+new_init = """    _lastNotifiedPage = widget.page;
+    _sliderPage = widget.page.toDouble();
+    _pageController = PageController(initialPage: widget.page - 1);"""
+if old_init not in mushaf:
+    raise SystemExit("Mushaf initState did not match; visual update stopped.")
+mushaf = mushaf.replace(old_init, new_init, 1)
+
+old_update = """    if (oldWidget.page != widget.page) {
+      _lastNotifiedPage = widget.page;"""
+new_update = """    if (oldWidget.page != widget.page) {
+      _lastNotifiedPage = widget.page;
+      _sliderPage = widget.page.toDouble();"""
+if old_update not in mushaf:
+    raise SystemExit("Mushaf page synchronization did not match.")
+mushaf = mushaf.replace(old_update, new_update, 1)
+
+old_changed = """  void _pageChanged(int page) {
+    if (!mounted || page == _lastNotifiedPage) return;
+    _lastNotifiedPage = page;
+    widget.onPage(page);
+  }"""
+new_changed = """  void _pageChanged(int page) {
+    if (!mounted || page == _lastNotifiedPage) return;
+    _lastNotifiedPage = page;
+    if (_sliderPage != page.toDouble()) {
+      setState(() => _sliderPage = page.toDouble());
+    }
+    widget.onPage(page);
+  }"""
+if old_changed not in mushaf:
+    raise SystemExit("Mushaf page-change callback did not match.")
+mushaf = mushaf.replace(old_changed, new_changed, 1)
+
+old_canvas = """                    child: ClipRect(
+                      child: MediaQuery(
+                        data: qcfMedia,
+                        child: qcf.PageviewQuran(
+                          controller: _pageController,
+                          initialPageNumber: widget.page,
+                          sp: widget.sp * fitScale,
+                          h: 1.0,
+                          theme: widget.theme,
+                          onPageChanged: _pageChanged,
+                          onTap: widget.onVerseTap,
+                          onLongPress: widget.onVerseLongPress,
+                        ),
+                      ),
+                    ),"""
+new_canvas = """                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ClipRect(
+                          child: MediaQuery(
+                            data: qcfMedia,
+                            child: qcf.PageviewQuran(
+                              controller: _pageController,
+                              initialPageNumber: widget.page,
+                              sp: widget.sp * fitScale,
+                              h: 1.0,
+                              theme: widget.theme,
+                              onPageChanged: _pageChanged,
+                              onTap: widget.onVerseTap,
+                              onLongPress: widget.onVerseLongPress,
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme.secondary
+                                        .withOpacity(0.72),
+                                    width: 1.15,
+                                  ),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 7,
+                          right: 7,
+                          child: Material(
+                            color: Theme.of(context).colorScheme.primary,
+                            shape: const CircleBorder(),
+                            elevation: 2,
+                            child: SizedBox(
+                              width: 30,
+                              height: 30,
+                              child: IconButton(
+                                tooltip: 'الإعدادات',
+                                padding: EdgeInsets.zero,
+                                iconSize: 17,
+                                color: Theme.of(context).colorScheme.onPrimary,
+                                onPressed: widget.onSettings,
+                                icon: const Icon(Icons.tune_rounded),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),"""
+if old_canvas not in mushaf:
+    raise SystemExit("QCF canvas wrapper did not match; no page-renderer changes applied.")
+mushaf = mushaf.replace(old_canvas, new_canvas, 1)
+
+old_footer_start = """              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.extraControls != null) widget.extraControls!,"""
+new_footer_start = """              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 2.4,
+                      activeTrackColor: Theme.of(context).colorScheme.primary,
+                      inactiveTrackColor: Theme.of(context)
+                          .colorScheme.secondary
+                          .withOpacity(0.38),
+                      thumbColor: Theme.of(context).colorScheme.primary,
+                      overlayColor: Theme.of(context)
+                          .colorScheme.primary
+                          .withOpacity(0.12),
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 7,
+                      ),
+                      overlayShape: const RoundSliderOverlayShape(
+                        overlayRadius: 14,
+                      ),
+                      showValueIndicator: ShowValueIndicator.onlyForDiscrete,
+                    ),
+                    child: Slider(
+                      value: _sliderPage.clamp(1.0, 604.0).toDouble(),
+                      min: 1,
+                      max: 604,
+                      divisions: 603,
+                      label: 'صفحة ' + _sliderPage.round().toString().replaceAllMapped(
+                        RegExp(r'[0-9]'),
+                        (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
+                      ),
+                      onChanged: (value) {
+                        setState(() => _sliderPage = value);
+                      },
+                      onChangeEnd: (value) {
+                        final target = value.round().clamp(1, 604).toInt();
+                        setState(() => _sliderPage = target.toDouble());
+                        widget.onPage(target);
+                      },
+                    ),
+                  ),
+                  if (widget.extraControls != null) widget.extraControls!,"""
+if old_footer_start not in mushaf:
+    raise SystemExit("Mushaf footer insertion point did not match.")
+mushaf = mushaf.replace(old_footer_start, new_footer_start, 1)
+
+mushaf_file.write_text(mushaf, encoding="utf-8")
