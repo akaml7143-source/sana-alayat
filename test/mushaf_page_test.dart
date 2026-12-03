@@ -74,23 +74,29 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
 
+      final failures = <String>[];
       for (final page in targetPages) {
         await tester.pumpWidget(_readerPage(page, size));
         await tester.pump();
 
         final finder = _qcfParagraphFinder();
-        expect(finder, findsOneWidget,
-            reason: 'Missing rendered Mushaf text on page ' + page.toString());
+        if (finder.evaluate().length != 1) {
+          failures.add('Page $page: rendered Mushaf text not found');
+          continue;
+        }
 
         final paragraph = tester.renderObject<RenderParagraph>(finder);
         final visualLineCount = _visualLineCount(paragraph);
-        expect(
-          visualLineCount,
-          15,
-          reason: 'Page ' + page.toString() +
-              ' must render 15 visual lines, counting surah headings and basmala.',
-        );
+        if (visualLineCount != 15) {
+          failures.add('Page $page: $visualLineCount visual lines (expected 15)');
+        }
       }
+      expect(
+        failures,
+        isEmpty,
+        reason: 'Requested pages must each render 15 visual lines. ' +
+            failures.join('; '),
+      );
     });
 
     testWidgets('standard QCF pages fit within the phone Mushaf viewport',
