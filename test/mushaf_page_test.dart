@@ -37,6 +37,24 @@ void main() {
       }
     });
 
+    test('every ordinary page has exactly 15 original QCF lines', () {
+      final exceptions = <int>{1, 2};
+      final mismatches = <String>[];
+      for (var page = 1; page <= 604; page++) {
+        final lines = qcfPageLines(page);
+        if (lines.isEmpty) {
+          mismatches.add('page $page: no lines');
+        } else if (!exceptions.contains(page) && lines.length != 15) {
+          mismatches.add('page $page: ${lines.length} lines');
+        }
+      }
+      expect(
+        mismatches,
+        isEmpty,
+        reason: 'QCF page line data must remain fixed; first mismatches: ${mismatches.take(20).join(', ')}',
+      );
+    });
+
     testWidgets('standard QCF pages fit within the phone Mushaf viewport',
         (tester) async {
       const size = Size(390, 800);
