@@ -37,6 +37,27 @@ void main() {
       }
     });
 
+
+    test('the user-listed pages each contain exactly 15 original QCF lines', () {
+      const targetPages = [
+        7, 8, 10, 11, 12, 13, 14, 15, 19, 21, 24, 26, 28, 29, 31, 32,
+        33, 35, 38, 39, 44, 45, 47, 56, 57, 58, 59, 62, 46, 65, 66, 67,
+        69, 71, 72, 74, 76, 77, 78, 79, 81, 82, 86, 89, 90, 91, 96, 99,
+        101, 103, 104, 105, 112, 113, 118, 129, 131, 133, 134, 137, 138,
+        140, 141, 142, 143, 149, 150, 151, 152, 153, 154, 155, 158, 159,
+        160, 161, 162, 163, 164, 165, 166, 171, 172, 175, 176, 178, 180,
+        184, 187, 189, 193, 194, 196, 198, 199, 200, 202, 203, 204, 206,
+        207, 208, 210, 211, 213, 214, 215, 217, 218, 219, 220, 222,
+      ];
+      for (final page in targetPages) {
+        expect(
+          qcfPageLines(page).length,
+          15,
+          reason: 'Page ' + page.toString() + ' must preserve the 15-line QCF layout.',
+        );
+      }
+    });
+
     testWidgets('standard QCF pages fit within the phone Mushaf viewport',
         (tester) async {
       const size = Size(390, 800);
