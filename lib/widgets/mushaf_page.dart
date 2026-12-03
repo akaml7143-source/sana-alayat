@@ -142,7 +142,7 @@ class _MushafPageState extends State<MushafPage> {
                           controller: _pageController,
                           initialPageNumber: widget.page,
                           sp: widget.sp * fitScale,
-                          h: 1.0,
+                          h: 0.88,
                           theme: widget.theme,
                           onPageChanged: _pageChanged,
                           onTap: widget.onVerseTap,
