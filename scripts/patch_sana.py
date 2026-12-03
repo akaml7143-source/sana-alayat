@@ -752,38 +752,12 @@ if "flutter_test:" not in pubspec_text:
     pubspec_path.write_text(pubspec_text)
 
 
-# ---------- Requested reader refinements: line alignment and compact footer ----------
-widget_path = Path("lib/widgets/mushaf_page.dart")
-widget_source = widget_path.read_text(encoding="utf-8")
-
-# Preserve the printed page proportion on phones as well as tablets.
-widget_source = widget_source.replace(
-    "                final pageHeight = constraints.maxHeight;\n",
-    "                final pageHeight = math.max(0.0, constraints.maxHeight - 8);\n",
-    1,
-)
-widget_source = widget_source.replace(
-    "                final heightScale =\n                    (pageHeight / 760.0).clamp(0.50, scaleLimit).toDouble();\n",
-    "",
-    1,
-)
-widget_source = widget_source.replace(
-    "                final fitScale = math.min(widthScale, heightScale);\n",
-    "                final fitScale = widthScale;\n",
-    1,
-)
-widget_source = widget_source.replace(
-    "                return Center(\n                  child: SizedBox(\n",
-    "                return Center(\n                  child: Transform.translate(\n                    offset: const Offset(0, 4),\n                    child: SizedBox(\n",
-    1,
-)
-widget_source = widget_source.replace(
-    "                    ),\n                  ),\n                );\n              },\n            ),\n          ),\n          SafeArea(",
-    "                    ),\n                    ),\n                  ),\n                );\n              },\n            ),\n          ),\n          SafeArea(",
-    1,
-)
-
-old_footer = """                  ConstrainedBox(
+# ---------- Safe reader footer update based on build 83 ----------
+# Do not modify QCF page data, Quran text, verse ordering, or line breaks.
+mushaf_file = Path("lib/widgets/mushaf_page.dart")
+if mushaf_file.is_file():
+    mushaf = mushaf_file.read_text(encoding="utf-8")
+    old_footer = """                  ConstrainedBox(
                     constraints: const BoxConstraints(
                       minWidth: 170,
                       maxWidth: 240,
@@ -815,32 +789,26 @@ old_footer = """                  ConstrainedBox(
                       ),
                     ),
                   ),"""
-new_footer = """                  Row(
+    new_footer = """                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // RTL layout places the Arabic page number on the right.
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withOpacity(0.10),
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: colors.primary.withOpacity(0.35)),
+                      Text(
+                        widget.page.toString().replaceAllMapped(
+                          RegExp(r'[0-9]'),
+                          (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
                         ),
-                        child: Text(
-                          widget.page.toString().replaceAllMapped(
-                            RegExp(r'[0-9]'),
-                            (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
-                          ),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: colors.primary,
-                          ),
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 12),
                       ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 170, maxWidth: 220),
+                        constraints: const BoxConstraints(
+                          minWidth: 160,
+                          maxWidth: 220,
+                        ),
                         child: SizedBox(
                           height: 34,
                           child: FilledButton(
@@ -848,9 +816,9 @@ new_footer = """                  Row(
                             style: FilledButton.styleFrom(
                               backgroundColor: colors.primary,
                               foregroundColor: colors.onPrimary,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(9),
                               ),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               visualDensity: VisualDensity.compact,
@@ -860,7 +828,6 @@ new_footer = """                  Row(
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.15,
                               ),
                             ),
                           ),
@@ -868,12 +835,9 @@ new_footer = """                  Row(
                       ),
                     ],
                   ),"""
-if old_footer not in widget_source:
-    raise SystemExit("The Mushaf footer did not match; no partial footer change was made.")
-widget_source = widget_source.replace(old_footer, new_footer, 1)
-widget_source = widget_source.replace(
-    "                          h: 1.0,",
-    "                          h: 0.98,",
-    1,
-)
-widget_path.write_text(widget_source, encoding="utf-8")
+    if old_footer not in mushaf:
+        raise SystemExit("Build-83 Mushaf footer did not match; refusing to alter page layout.")
+    mushaf = mushaf.replace(old_footer, new_footer, 1)
+    mushaf_file.write_text(mushaf, encoding="utf-8")
+else:
+    raise SystemExit("Mushaf widget missing; refusing to build without the requested footer.")
