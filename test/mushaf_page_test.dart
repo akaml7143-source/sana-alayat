@@ -38,7 +38,8 @@ void main() {
     });
 
 
-    test('the user-listed pages each contain exactly 15 original QCF lines', () {
+    testWidgets('all requested pages render 15 complete visual lines, including headings and basmala',
+        (tester) async {
       const targetPages = [
         7, 8, 10, 11, 12, 13, 14, 15, 19, 21, 24, 26, 28, 29, 31, 32,
         33, 35, 38, 39, 44, 45, 47, 56, 57, 58, 59, 62, 46, 65, 66, 67,
@@ -49,11 +50,25 @@ void main() {
         184, 187, 189, 193, 194, 196, 198, 199, 200, 202, 203, 204, 206,
         207, 208, 210, 211, 213, 214, 215, 217, 218, 219, 220, 222,
       ];
+      const size = Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+
       for (final page in targetPages) {
+        await tester.pumpWidget(_readerPage(page, size));
+        await tester.pump();
+
+        final finder = _qcfParagraphFinder();
+        expect(finder, findsOneWidget,
+            reason: 'Missing rendered Mushaf text on page ' + page.toString());
+
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        final visualLineCount = paragraph.computeLineMetrics().length;
         expect(
-          qcfPageLines(page).length,
+          visualLineCount,
           15,
-          reason: 'Page ' + page.toString() + ' must preserve the 15-line QCF layout.',
+          reason: 'Page ' + page.toString() +
+              ' must render 15 visual lines, counting surah headings and basmala.',
         );
       }
     });
