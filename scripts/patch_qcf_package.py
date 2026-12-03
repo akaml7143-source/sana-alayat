@@ -24,6 +24,22 @@ if not font_file.is_file():
     raise SystemExit("The expected QCF page font-size file was not found: " + str(font_file))
 
 source = font_file.read_text(encoding="utf-8")
+
+# Page 13 was measured at 14 visual lines at the standard phone viewport.
+# A slight page-specific increase restores the intended 15-line wrap without
+# changing Quran text, verse order, or the QCF page font assets.
+needle = "double getFontSize(int index, context,) {"
+override = """double getFontSize(int index, context,) {
+  if (index == 13 &&
+      MediaQuery.of(context).orientation == Orientation.portrait &&
+      getScreenType(context) != ScreenType.small) {
+    return 23.5;
+  }
+"""
+if needle in source:
+    source = source.replace(needle, override, 1)
+elif override not in source:
+    raise SystemExit("Could not add the page 13 QCF font-size correction safely.")
 old = """ else if (getScreenType(context) == ScreenType.large) {
       return 15;
     } else if (getScreenType(context) == ScreenType.small) {"""
