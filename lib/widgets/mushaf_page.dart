@@ -112,16 +112,17 @@ class _MushafPageState extends State<MushafPage> {
                 // Supply the true space above the footer, not full device height,
                 // so the bottom line cannot continue underneath the button.
                 final pageWidth = math.min(
-                  math.min(constraints.maxWidth, 599.0),
+                  constraints.maxWidth,
                   constraints.maxHeight * 0.70,
                 );
                 final pageHeight = constraints.maxHeight;
 
                 // Keep a portrait Mushaf canvas on tablets and landscape phones.
+                final scaleLimit = widget.page <= 2 ? 1.18 : 1.45;
                 final widthScale =
-                    (pageWidth / 390.0).clamp(0.50, 1.18).toDouble();
+                    (pageWidth / 390.0).clamp(0.50, scaleLimit).toDouble();
                 final heightScale =
-                    (pageHeight / 760.0).clamp(0.50, 1.18).toDouble();
+                    (pageHeight / 760.0).clamp(0.50, scaleLimit).toDouble();
                 final fitScale = math.min(widthScale, heightScale);
 
                 final screen = MediaQuery.of(context);

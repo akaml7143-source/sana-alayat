@@ -58,6 +58,9 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Apply responsive QCF font sizing
+        run: python3 scripts/patch_qcf_package.py
+
       - name: Verify all 604 QCF page line counts
         run: flutter test test/mushaf_page_test.dart --no-pub
 

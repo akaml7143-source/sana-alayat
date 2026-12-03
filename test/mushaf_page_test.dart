@@ -88,7 +88,7 @@ void main() {
       }
     });
 
-    testWidgets('tablet layout keeps page and completion button separate',
+    testWidgets('tablet uses the available page width and readable QCF font',
         (tester) async {
       const size = Size(1024, 1366);
       tester.view.devicePixelRatio = 1;
@@ -96,13 +96,20 @@ void main() {
       for (final page in [3, 50, 106, 591, 604]) {
         await tester.pumpWidget(_readerPage(page, size));
         await tester.pump();
-        final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
+
+        final pageFinder = find.byType(qcf.PageviewQuran);
+        final pageRect = tester.getRect(pageFinder);
         final buttonRect = tester.getRect(find.byType(FilledButton));
-        expect(
-          pageRect.bottom,
-          lessThanOrEqualTo(buttonRect.top),
-          reason: 'Tablet completion button overlaps page ' + page.toString(),
-        );
+        final render = tester.renderObject<RenderParagraph>(_qcfParagraphFinder());
+        final rich = tester.widget<RichText>(_qcfParagraphFinder());
+        final pageFontSize = (rich.text as TextSpan).style?.fontSize ?? 0;
+
+        expect(pageRect.width, greaterThan(600),
+            reason: 'Tablet page is still artificially narrow.');
+        expect(pageFontSize, greaterThan(25),
+            reason: 'Tablet QCF text is still using the small-screen font.');
+        expect(render.size.height, lessThanOrEqualTo(pageRect.height + 1));
+        expect(pageRect.bottom, lessThanOrEqualTo(buttonRect.top));
       }
     });
   });
