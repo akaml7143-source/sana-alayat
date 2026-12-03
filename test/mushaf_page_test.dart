@@ -100,8 +100,8 @@ void main() {
         final pageFinder = find.byType(qcf.PageviewQuran);
         final pageRect = tester.getRect(pageFinder);
         final buttonRect = tester.getRect(find.byType(FilledButton));
-        final render = tester.renderObject<RenderParagraph>(_qcfParagraphFinder());
-        final rich = tester.widget<RichText>(_qcfParagraphFinder());
+        final render = tester.renderObject<RenderParagraph>(_qcfParagraphFinder().first);
+        final rich = tester.widget<RichText>(_qcfParagraphFinder().first);
         final pageFontSize = (rich.text as TextSpan).style?.fontSize ?? 0;
 
         expect(pageRect.width, greaterThan(600),
