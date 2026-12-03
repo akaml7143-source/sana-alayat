@@ -36,3 +36,20 @@ elif new not in source:
 
 font_file.write_text(source, encoding="utf-8")
 print("QCF responsive font rule updated: large portrait screens now use page-specific 15-line font sizing.")
+
+# Keep the original QCF text and explicit line breaks, but align the
+# rendered Arabic lines across the available page width.
+page_file = package_root / "lib" / "src" / "qcf_page.dart"
+if not page_file.is_file():
+    raise SystemExit("The expected QCF page renderer was not found: " + str(page_file))
+page_source = page_file.read_text(encoding="utf-8")
+if "textAlign: TextAlign.center," in page_source:
+    page_source = page_source.replace(
+        "textAlign: TextAlign.center,",
+        "textAlign: TextAlign.justify,",
+        1,
+    )
+elif "textAlign: TextAlign.justify," not in page_source:
+    raise SystemExit("The QCF text alignment has changed; refusing an unsafe patch.")
+page_file.write_text(page_source, encoding="utf-8")
+print("QCF text alignment updated to justify existing line breaks without changing Quran text.")
