@@ -50,6 +50,18 @@ jobs:
           mkdir -p templates
           cp /tmp/plain-madinah/templates/*.dart templates/
           cp /tmp/plain-madinah/DATA_SOURCES.md DATA_SOURCES.md
+          # Tanzil appends a required copyright block after the final verse.
+          # Keep all 6,236 verse records verbatim and skip only comment lines.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/prepare_plain_madinah.py")
+          source = path.read_text(encoding="utf-8")
+          old = "        if not line.strip():\n            continue\n"
+          new = "        if not line.strip() or line.lstrip().startswith('#'):\n            continue\n"
+          if source.count(old) != 1:
+              raise SystemExit("Could not isolate the Tanzil record parser")
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          PY
 
       - name: Download independently licensed Quran text and Madinah layout
         run: |
