@@ -49,8 +49,7 @@ text_anchor = "                        TextSpan(children: verseSpans),"
 if text_anchor in page_source:
     page_source = page_source.replace(
         text_anchor,
-        text_anchor + "\n                        softWrap: false,
-                        textScaler: TextScaler.linear(responsiveScale),",
+        text_anchor + "\\n                        softWrap: false,\\n                        textScaler: TextScaler.linear(responsiveScale),",
         1,
     )
 elif "softWrap: false" not in page_source:
