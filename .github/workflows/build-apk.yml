@@ -1,5 +1,5 @@
 name: Build Sana Alayat APK
-# Validate rendered Mushaf rows and responsive layout before release packaging.
+# Verify the literal Quran text and all 604 responsive Madinah page layouts before release packaging.
 
 on:
   push:
@@ -40,14 +40,41 @@ jobs:
           cp -a /tmp/sana-build-scripts/. scripts/
           cp /tmp/mushaf_page_test.dart test/mushaf_page_test.dart
 
+      - name: Restore the reviewed plain-text Madinah renderer
+        run: |
+          set -euo pipefail
+          base64 -d source/plain_madinah_bundle.zip.b64 > /tmp/plain_madinah_bundle.zip
+          mkdir -p /tmp/plain-madinah
+          unzip -q /tmp/plain_madinah_bundle.zip -d /tmp/plain-madinah
+          cp /tmp/plain-madinah/scripts/*.py scripts/
+          mkdir -p templates
+          cp /tmp/plain-madinah/templates/*.dart templates/
+          cp /tmp/plain-madinah/DATA_SOURCES.md DATA_SOURCES.md
+
+      - name: Download independently licensed Quran text and Madinah layout
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/ouryhamdalaye/madinah-mushaf-json.git /tmp/madinah-mushaf-json
+          git -C /tmp/madinah-mushaf-json fetch --depth 1 origin 507eada48f3ffe26a600acf5792a18ba86d6851e
+          git -C /tmp/madinah-mushaf-json checkout --detach 507eada48f3ffe26a600acf5792a18ba86d6851e
+          git -C /tmp/madinah-mushaf-json sparse-checkout set pages
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/acfatah/tanzil.git /tmp/tanzil
+          git -C /tmp/tanzil fetch --depth 1 origin 052b515f3a24dfacbe4cafc3b89f0681a447f462
+          git -C /tmp/tanzil checkout --detach 052b515f3a24dfacbe4cafc3b89f0681a447f462
+          git -C /tmp/tanzil sparse-checkout set data
+
       - name: Apply reader and search updates
         run: python3 scripts/patch_sana.py
 
-      - name: Apply fixed portrait Mushaf page canvas
-        run: python3 scripts/patch_mushaf_widget.py
+      - name: Generate verbatim Tanzil text in the 604-page Madinah layout
+        run: |
+          python3 scripts/prepare_plain_madinah.py \
+            --layout /tmp/madinah-mushaf-json/pages \
+            --text /tmp/tanzil/data/quran-uthmani.txt \
+            --output assets/madinah_pages.json
 
-      - name: Verify test counts painted Mushaf rows
-        run: python3 scripts/patch_mushaf_test.py
+      - name: Replace QCF page renderer with responsive Arabic text renderer
+        run: python3 scripts/patch_plain_mushaf.py
 
       - name: Save patched source snapshot
         uses: actions/upload-artifact@v4
@@ -56,7 +83,11 @@ jobs:
           path: |
             lib/main.dart
             lib/tajweed.dart
+            lib/madinah_quran.dart
             lib/widgets/mushaf_page.dart
+            assets/madinah_pages.json
+            test/mushaf_page_test.dart
+            DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
           retention-days: 2
@@ -80,19 +111,12 @@ jobs:
         run: flutter pub get
 
       - name: Remove stale generated Flutter template test
-        run: |
-          # This default test references the unrelated material_ui package
-          # and a MyApp class that do not exist in Sana Alayat.
-          # The dedicated Mushaf suite below is the authoritative widget test.
-          rm -f test/widget_test.dart
-
-      - name: Patch native QCF page renderer
-        run: python3 scripts/patch_qcf_native.py
+        run: rm -f test/widget_test.dart
 
       - name: Analyze Flutter project
         run: flutter analyze --no-pub --no-fatal-infos
 
-      - name: Verify painted rows, text bounds and all 604 pages
+      - name: Verify text integrity, all 604 rows and responsive layouts
         run: flutter test test/mushaf_page_test.dart --no-pub
 
       - name: Build release APK
