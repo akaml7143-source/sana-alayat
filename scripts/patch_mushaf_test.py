@@ -35,8 +35,8 @@ helper = """int _visualLineCount(RenderParagraph paragraph) {
   RenderBox? child = paragraph.firstChild;
   while (child != null) {
     final data = child.parentData! as TextParentData;
-    final offset = data.offset;
-    addRow(offset.dy);
+    final dy = data.offset?.dy;
+    if (dy != null) addRow(dy);
     child = data.nextSibling;
   }
 
