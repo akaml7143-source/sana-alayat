@@ -1282,3 +1282,24 @@ if share_anchor not in s:
     raise SystemExit("Verse notebook action insertion point missing")
 s = s.replace(share_anchor, share_new, 1)
 p.write_text(s)
+
+
+# The source archive is restored after checkout, so apply the rendered-line
+# assertion update here rather than editing the test file in isolation.
+layout_test = Path("test/mushaf_page_test.dart")
+if layout_test.is_file():
+    test_source = layout_test.read_text(encoding="utf-8")
+    old_start = test_source.find("    // Count explicit QCF text rows with TextPainter")
+    old_end = test_source.find("\n    if (page > 2 && lines != 15)", old_start)
+    if old_start < 0 or old_end < 0:
+        raise SystemExit("Could not locate the old QCF source-row test calculation.")
+    test_source = (
+        test_source[:old_start]
+        + "    // Count the actual laid-out rows, including explicit line breaks, "
+          "wrapped rows, and inline surah headers.\n"
+          "    final lines = _visualLineCount(paragraph);\n"
+        + test_source[old_end:]
+    )
+    if "_visualLineCount(RenderParagraph paragraph)" not in test_source:
+        raise SystemExit("The visual-line measurement helper is missing from the Mushaf test.")
+    layout_test.write_text(test_source, encoding="utf-8")
