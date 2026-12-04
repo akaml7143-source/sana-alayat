@@ -103,7 +103,7 @@ span_new = r"""
             children: [
               TextSpan(text: textWithoutSymbol),
               verseNumberSpan,
-              if (hasTrailingNewline) const TextSpan(text: '\\n'),
+              if (hasTrailingNewline) const TextSpan(text: '\n'),
             ],
           ),
         );"""
