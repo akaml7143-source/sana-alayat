@@ -65,7 +65,7 @@ page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 # a local variable name such as textWithoutSymbol: qcf_quran releases have
 # used different names for the same QCF verse string.
 page_start_checks, checks_replaced = re.subn(
-    r"\bv\s*==\s*ranges\[0\]\s*\[\s*(['"])start\1\s*\]",
+    r"\bv\s*==\s*ranges\[0\]\s*\[\s*(['\"])start\1\s*\]",
     "rangeIndex == 0 && v == start",
     page_source,
 )
