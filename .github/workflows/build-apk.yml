@@ -70,6 +70,13 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Remove stale generated Flutter template test
+        run: |
+          # This default test references the unrelated material_ui package
+          # and a MyApp class that do not exist in Sana Alayat.
+          # The dedicated Mushaf suite below is the authoritative widget test.
+          rm -f test/widget_test.dart
+
       - name: Patch native QCF page renderer
         run: python3 scripts/patch_qcf_native.py
 
