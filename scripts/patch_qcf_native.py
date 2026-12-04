@@ -49,6 +49,28 @@ if "final ranges = getPageData(pageNumber);" not in page_source:
 if "qcfMushafLineLayout" in page_source or "final pageRows =" in page_source:
     raise SystemExit("Unexpected external glyph renderer detected in qcf_page.dart.")
 
+# Only the first verse of the first page range may discard a leading newline.
+# Comparing verse number alone also matches verse 1 in later surah ranges and
+# silently removes a genuine Madinah line break on multi-surah pages.
+range_loop_old = "    for (final r in ranges) {\\n"
+range_loop_new = (
+    "    for (var rangeIndex = 0; rangeIndex < ranges.length; rangeIndex++) {\\n"
+    "      final r = ranges[rangeIndex];\\n"
+)
+if page_source.count(range_loop_old) != 1:
+    raise SystemExit("Could not isolate native QCF page range loop.")
+page_source = page_source.replace(range_loop_old, range_loop_new, 1)
+
+leading_break_old = (
+    '        if (v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) {\\n'
+)
+leading_break_new = (
+    '        if (rangeIndex == 0 && v == start && textWithoutSymbol.startsWith("\\n")) {\\n'
+)
+if page_source.count(leading_break_old) != 1:
+    raise SystemExit("Could not isolate first-verse newline handling.")
+page_source = page_source.replace(leading_break_old, leading_break_new, 1)
+
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
     "",
