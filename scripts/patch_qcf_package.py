@@ -49,7 +49,8 @@ text_anchor = "                        TextSpan(children: verseSpans),"
 if text_anchor in page_source:
     page_source = page_source.replace(
         text_anchor,
-        text_anchor + "\n                        softWrap: false,",
+        text_anchor + "\n                        softWrap: false,
+                        textScaler: TextScaler.linear(responsiveScale),",
         1,
     )
 elif "softWrap: false" not in page_source:
@@ -76,7 +77,7 @@ measure_block = """
         : (pageNumber == 1 || pageNumber == 2)
             ? 20 * sp
             : baseFontSize - (17 * sp);
-    double responsiveFontSize = renderFontSize;
+    double responsiveScale = 1.0;
 """
 
 measure_anchor = "    final verseSpans = <InlineSpan>[];"
@@ -107,7 +108,7 @@ font_size_old = """fontSize:
                                   : (pageNumber == 1 || pageNumber == 2)
                                   ? 20 * sp
                                   : baseFontSize - (17 * sp),"""
-font_size_new = "fontSize: responsiveFontSize,"
+font_size_new = "fontSize: renderFontSize,"
 if font_size_old in page_source:
     page_source = page_source.replace(font_size_old, font_size_new, 1)
 elif font_size_new not in page_source:
@@ -166,28 +167,7 @@ fit_block = """
         final widthFit = (availableTextWidth / longestLineWidth)
             .clamp(0.20, 1.0)
             .toDouble();
-        responsiveFontSize = renderFontSize * widthFit;
-
-        // QCF verse spans carry their own font sizes. Changing only the
-        // enclosing RichText fontSize does not scale those explicit child
-        // styles, which is why long rows still overflowed on narrow phones.
-        InlineSpan scaleQcfSpan(InlineSpan span) {
-          if (span is! TextSpan) return span;
-          final originalStyle = span.style;
-          final scaledStyle = (originalStyle ?? const TextStyle()).copyWith(
-            fontSize: (originalStyle?.fontSize ?? renderFontSize) * widthFit,
-          );
-          return span.copyWith(
-            style: scaledStyle,
-            children: span.children
-                ?.map(scaleQcfSpan)
-                .toList(growable: false),
-          );
-        }
-
-        for (var spanIndex = 0; spanIndex < verseSpans.length; spanIndex++) {
-          verseSpans[spanIndex] = scaleQcfSpan(verseSpans[spanIndex]);
-        }
+        responsiveScale = widthFit;
       }
     }
 """
