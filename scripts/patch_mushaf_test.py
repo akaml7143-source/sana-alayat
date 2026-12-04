@@ -4,6 +4,13 @@ from pathlib import Path
 
 path = Path("test/mushaf_page_test.dart")
 s = path.read_text(encoding="utf-8")
+# Keep the patch idempotent and avoid analyzer failures from stale estimates.
+s = s.replace(
+    "  final segments = plainText.split('\\\\n');\\n"
+    "  final nonEmptySegments =\\n"
+    "      segments.where((line) => line.trim().isNotEmpty).length;\\n",
+    "",
+)
 
 old_helper = """  final wrappedRows = lineTops.length > nonEmptySegments
       ? lineTops.length - nonEmptySegments
