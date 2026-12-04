@@ -5,7 +5,12 @@ from pathlib import Path
 path = Path("test/mushaf_page_test.dart")
 s = path.read_text(encoding="utf-8")
 
-start = s.find("helper = """int _visualLineCount(RenderParagraph paragraph) {
+start = s.find("int _visualLineCount(RenderParagraph paragraph) {")
+end = s.find("Widget _readerPage", start)
+if start < 0 or end < 0:
+    raise SystemExit("Could not locate painted-row helper boundaries.")
+
+helper = """int _visualLineCount(RenderParagraph paragraph) {
   // Count visible text rows and inline WidgetSpan rows from the laid-out render tree.
   final plainText = paragraph.text.toPlainText(includePlaceholders: true);
   if (plainText.isEmpty) return 0;
@@ -32,18 +37,6 @@ start = s.find("helper = """int _visualLineCount(RenderParagraph paragraph) {
 }
 
 """
-
-Widget _readerPage", start)
-if start < 0 or end < 0:
-    raise SystemExit("Could not locate painted-row helper boundaries.")
-
-helper = """int _visualLineCount(RenderParagraph paragraph) {
-  // Paragraph line metrics are authoritative. Selection boxes can omit
-  // empty glyph rows and merge nearby rows on compact phone layouts.
-  return paragraph.computeLineMetrics().length;
-}
-
-"""
 s = s[:start] + helper + s[end:]
 
 old_assertions = """    if (page > 2 && lines != 15) {
@@ -65,7 +58,6 @@ if old_assertions in s:
 
 if "final expectedRows = page <= 2 ? 8 : 15;" not in s:
     raise SystemExit("Could not install explicit 8/15 Madani line assertions.")
-
 if "final lines = _visualLineCount(paragraph);" not in s:
     old_count = "    final lines = paragraph.computeLineMetrics().length;"
     if old_count in s:
@@ -73,8 +65,8 @@ if "final lines = _visualLineCount(paragraph);" not in s:
     else:
         raise SystemExit("Painted-row assertion is not using the layout helper.")
 
-if "computeLineMetrics().length" not in s:
-    raise SystemExit("Invalid painted-row helper was not replaced.")
+if "computeLineMetrics().length" in s:
+    raise SystemExit("Invalid RenderParagraph.computeLineMetrics call remains.")
 
 path.write_text(s, encoding="utf-8")
-print("Mushaf test counts paragraph line metrics, excludes the opening spacer, and checks 8/15 Madani rows.")
+print("Mushaf test counts laid-out text and inline rows, then checks 8/15 Madani rows.")
