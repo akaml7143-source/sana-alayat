@@ -59,15 +59,16 @@ elif "softWrap: false" not in page_source:
 # range as that range's start. Otherwise a leading newline is retained and
 # a spurious short row appears at the surah boundary.
 range_start_refs = page_source.count("ranges[0]['start']")
-if range_start_refs == 2:
+if range_start_refs in (1, 2):
     page_source = page_source.replace("ranges[0]['start']", "start")
-elif range_start_refs != 0:
+elif range_start_refs == 0:
+    if "v == start && textWithoutSymbol.startsWith" not in page_source:
+        raise SystemExit("QCF range-start handling did not match the expected source.")
+else:
     raise SystemExit(
         "Unexpected number of QCF range-start references: "
         + str(range_start_refs)
     )
-elif "v == start && textWithoutSymbol.startsWith" not in page_source:
-    raise SystemExit("QCF range-start handling did not match the expected source.")
 
 page_file.write_text(page_source, encoding="utf-8")
 print("QCF explicit line breaks and per-range newline handling enabled; native page fonts retained.")
