@@ -73,45 +73,32 @@ if checks_replaced < 1:
     raise SystemExit("Could not locate the native first-range page-start checks.")
 page_source = page_start_checks
 
-# Keep QCF text, the verse marker, and the final hard break as ordered
-# sibling spans. Nesting the main text in TextSpan.text with the marker/newline
-# in children can cause terminal line breaks to disappear at verse boundaries.
-span_old = (
-    "        verseSpans.add(\\n"
-    "          TextSpan(\\n"
-    "            text: textWithoutSymbol,\\n"
-    "            recognizer: recognizer,\\n"
-    "            style:\\n"
-    "                verseBgColor != null\\n"
-    "                    ? TextStyle(backgroundColor: verseBgColor)\\n"
-    "                    : null,\\n"
-    "            children: [\\n"
-    "              verseNumberSpan,\\n"
-    "              if (hasTrailingNewline) const TextSpan(text: '\\n'),\\n"
-    "            ],\\n"
-    "          ),\\n"
-    "        );"
+# Keep the verse body, verse marker, and hard break as ordered sibling spans.
+# This avoids dropping a verse-end newline when the body is stored in TextSpan.text
+# while the marker and newline are stored in the same span's children.
+text_line_pattern = re.compile(
+    r"(?m)^[ \t]*text:\s*textWithoutSymbol,\s*(?=recognizer:\s*recognizer,)"
 )
-span_new = r"""
-        verseSpans.add(
-          TextSpan(
-            recognizer: recognizer,
-            style:
-                verseBgColor != null
-                    ? TextStyle(backgroundColor: verseBgColor)
-                    : null,
-            children: [
-              TextSpan(text: textWithoutSymbol),
-              verseNumberSpan,
-              if (hasTrailingNewline) const TextSpan(text: '\n'),
-            ],
-          ),
-        );"""
-if page_source.count(span_old) == 1:
-    page_source = page_source.replace(span_old, span_new.lstrip("\n"), 1)
-elif page_source.count(span_new.lstrip("\n")) != 1:
-    raise SystemExit("Could not isolate the native QCF verse text/marker/newline span.")
+page_source, text_line_count = text_line_pattern.subn("", page_source, count=1)
+if text_line_count != 1:
+    raise SystemExit("Could not locate the native QCF verse body property.")
 
+children_pattern = re.compile(
+    r"(?m)^([ \t]*)children:\s*\[\s*\n([ \t]*)verseNumberSpan,"
+)
+def add_body_as_sibling(match: re.Match[str]) -> str:
+    outer_indent, child_indent = match.groups()
+    return (
+        f"{outer_indent}children: [\n"
+        f"{child_indent}TextSpan(text: textWithoutSymbol),\n"
+        f"{child_indent}verseNumberSpan,"
+    )
+
+page_source, children_count = children_pattern.subn(
+    add_body_as_sibling, page_source, count=1
+)
+if children_count != 1 or page_source.count("TextSpan(text: textWithoutSymbol)") != 1:
+    raise SystemExit("Could not place the native QCF verse body beside its marker span.")
 
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
