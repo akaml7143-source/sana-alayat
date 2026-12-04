@@ -55,11 +55,24 @@ new_assertions = """    // Pages 1-2 include a top-spacing WidgetSpan, not a pri
     final expectedRows = page <= 2 ? 8 : 15;
     final qcfText = paragraph.text.toPlainText(includePlaceholders: true);
     final hardBreakRows = qcfText.split(String.fromCharCode(10)).length;
-    final sourceRows = qcfPageLines(page).length;
+    final sourceLines = qcfPageLines(page);
+    final sourceRows = sourceLines.length;
+    final renderedLines = qcfText
+        .split(String.fromCharCode(10))
+        .where((line) => line.isNotEmpty && line != String.fromCharCode(0xfffc))
+        .map((line) => line.replaceAll(String.fromCharCode(0x200a), ''))
+        .toList();
+    var firstMismatch = -1;
+    for (var row = 0; row < sourceLines.length && row < renderedLines.length; row++) {
+      if (sourceLines[row] != renderedLines[row]) {
+        firstMismatch = row;
+        break;
+      }
+    }
     if (paintedRows != expectedRows) {
       failures.add(
         '$deviceName page $page: $paintedRows painted rows; expected $expectedRows; '
-        'hard-break rows=$hardBreakRows; source rows=$sourceRows; paragraphHeight=${paragraph.size.height.toStringAsFixed(1)}; '
+        'hard-break rows=$hardBreakRows; source rows=$sourceRows; rendered rows=${renderedLines.length}; mismatch=$firstMismatch; '
         'pageHeight=${tester.getRect(find.byType(qcf.PageviewQuran)).height.toStringAsFixed(1)}; '
         'textStart=${qcfText.substring(0, qcfText.length > 16 ? 16 : qcfText.length)}',
       );
