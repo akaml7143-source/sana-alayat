@@ -83,6 +83,7 @@ Future<List<String>> _verifyDevice(
 
     await tester.pumpWidget(_readerPage(page, size));
     await tester.pump();
+    await tester.pumpAndSettle();
 
     final paragraphFinder = _qcfParagraphFinder();
     if (paragraphFinder.evaluate().length != 1) {
@@ -145,8 +146,10 @@ Future<List<String>> _verifyDevice(
             bottomRight.dy > pageRect.bottom + 1) {
           final styleFont =
               (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
+          final paragraphRect = tester.getRect(paragraphFinder);
           failures.add(
             '$deviceName page $page: text outside frame '
+            'paragraph=[${paragraphRect.left.toStringAsFixed(1)},${paragraphRect.right.toStringAsFixed(1)}] '
             'x=[${topLeft.dx.toStringAsFixed(1)},${bottomRight.dx.toStringAsFixed(1)}] '
             'frameX=[${pageRect.left.toStringAsFixed(1)},${pageRect.right.toStringAsFixed(1)}] '
             'y=[${topLeft.dy.toStringAsFixed(1)},${bottomRight.dy.toStringAsFixed(1)}] '
