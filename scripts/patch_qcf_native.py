@@ -87,7 +87,7 @@ span_old = (
     "                    : null,\\n"
     "            children: [\\n"
     "              verseNumberSpan,\\n"
-    "              if (hasTrailingNewline) const TextSpan(text: '\\\\n'),\\n"
+    "              if (hasTrailingNewline) const TextSpan(text: '\n'),\\n"
     "            ],\\n"
     "          ),\\n"
     "        );"
@@ -108,8 +108,8 @@ span_new = r"""
           ),
         );"""
 if page_source.count(span_old) == 1:
-    page_source = page_source.replace(span_old, span_new.strip("\\n"), 1)
-elif page_source.count(span_new.strip("\\n")) != 1:
+    page_source = page_source.replace(span_old, span_new.lstrip("\n"), 1)
+elif page_source.count(span_new.lstrip("\n")) != 1:
     raise SystemExit("Could not isolate the native QCF verse text/marker/newline span.")
 
 
