@@ -1,4 +1,3 @@
-import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,22 +10,9 @@ Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
 });
 
 int _visualLineCount(RenderParagraph paragraph) {
-  // Get the actual laid-out text boxes. Arabic text may produce multiple
-  // boxes on a visual line, so group boxes by their top coordinate.
-  final plainText = paragraph.text.toPlainText();
-  if (plainText.isEmpty) return 0;
-  final boxes = paragraph.getBoxesForSelection(
-    TextSelection(baseOffset: 0, extentOffset: plainText.length),
-    boxHeightStyle: BoxHeightStyle.tight,
-    boxWidthStyle: BoxWidthStyle.tight,
-  );
-  final lineTops = <double>[];
-  for (final box in boxes) {
-    if (!lineTops.any((top) => (top - box.top).abs() < 1.5)) {
-      lineTops.add(box.top);
-    }
-  }
-  return lineTops.length;
+  // Paragraph line metrics count complete visual rows, including rows that
+  // contain only whitespace or a layout separator.
+  return paragraph.computeLineMetrics().length;
 }
 
 Widget _readerPage(int page, Size size, {double sp = 0.90}) => MediaQuery(
