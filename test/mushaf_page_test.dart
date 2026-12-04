@@ -41,6 +41,7 @@ Widget _readerPage(int page, Size size) => MediaQuery(
   child: MaterialApp(
     home: Scaffold(
       body: MushafPage(
+        key: ValueKey(page),
         lines: qcfPageLines(page),
         page: page,
         onPage: (_) {},
