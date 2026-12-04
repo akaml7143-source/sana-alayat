@@ -448,11 +448,11 @@ page_source = page_source.replace(
 # multiplies the height of explicit newline rows and pushes the last rows
 # under the footer. Keep the original special sizing only for pages 1 and 2.
 height_pattern = (
-    r"height:\\s*isPortrait\\s*\\?\\s*\\(pageNumber == 1 \\|\\| pageNumber == 2\\)"
-    r"\\s*\\?\\s*2\\.2 \\* h\\s*:\\s*theme\\.verseHeight \\* h"
-    r"\\s*:\\s*\\(pageNumber == 1 \\|\\| pageNumber == 2\\)"
-    r"\\s*\\?\\s*4 \\*\\s*h\\s*// simplified based on user's manual edit evaluation"
-    r"\\s*:\\s*4 \\*\\s*h,\\s*// simplified based on user's manual edit evaluation"
+    r"height:\s*isPortrait\s*\?\s*\(pageNumber == 1 \|\| pageNumber == 2\)"
+    r"\s*\?\s*2\.2 \* h\s*:\s*theme\.verseHeight \* h"
+    r"\s*:\s*\(pageNumber == 1 \|\| pageNumber == 2\)"
+    r"\s*\?\s*4 \*\s*h\s*// simplified based on user's manual edit evaluation"
+    r"\s*:\s*4 \*\s*h,\s*// simplified based on user's manual edit evaluation"
 )
 page_source, height_replacements = re.subn(
     height_pattern,
