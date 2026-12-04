@@ -70,5 +70,115 @@ else:
         + str(range_start_refs)
     )
 
+measure_block = """
+    final renderFontSize = isPortrait
+        ? baseFontSize
+        : (pageNumber == 1 || pageNumber == 2)
+            ? 20 * sp
+            : baseFontSize - (17 * sp);
+    double responsiveFontSize = renderFontSize;
+
+    if (pageNumber > 2) {
+      final pageTextBuffer = StringBuffer();
+      for (final rawRange in ranges) {
+        final range = rawRange as Map;
+        final surah = int.parse(range['surah'].toString());
+        final start = int.parse(range['start'].toString());
+        final end = int.parse(range['end'].toString());
+        for (var verse = start; verse <= end; verse++) {
+          var verseText = getVerseQCF(surah, verse, verseEndSymbol: true);
+          if (verse == start && verseText.startsWith(String.fromCharCode(10))) {
+            verseText = verseText.substring(1);
+          }
+          pageTextBuffer.write(verseText);
+        }
+      }
+
+      final pageTextPainter = TextPainter(
+        text: TextSpan(
+          text: pageTextBuffer.toString(),
+          style: TextStyle(
+            fontFamily: pageFont,
+            package: 'qcf_quran',
+            fontSize: renderFontSize,
+            letterSpacing: theme.letterSpacing,
+            wordSpacing: theme.wordSpacing,
+          ),
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        locale: const Locale('ar'),
+      )..layout(maxWidth: double.infinity);
+
+      var longestLineWidth = 0.0;
+      for (final line in pageTextPainter.computeLineMetrics()) {
+        if (line.width > longestLineWidth) {
+          longestLineWidth = line.width;
+        }
+      }
+      pageTextPainter.dispose();
+
+      final hasBasmala = theme.showBasmala &&
+          theme.basmalaBuilder == null &&
+          pageNumber != 187 &&
+          ranges.any((rawRange) {
+            final range = rawRange as Map;
+            return int.parse(range['start'].toString()) == 1;
+          });
+      if (hasBasmala) {
+        final basmalaFontSize =
+            getScreenType(context) == ScreenType.large
+                ? theme.basmalaFontSizeLarge * sp
+                : theme.basmalaFontSizeSmall * sp;
+        final basmalaPainter = TextPainter(
+          text: TextSpan(
+            text: ' ﱁ  ﱂﱃﱄ',
+            style: TextStyle(
+              fontFamily: 'QCF_P001',
+              package: 'qcf_quran',
+              fontSize: basmalaFontSize,
+            ),
+          ),
+          textDirection: TextDirection.rtl,
+          locale: const Locale('ar'),
+        )..layout(maxWidth: double.infinity);
+        if (basmalaPainter.width > longestLineWidth) {
+          longestLineWidth = basmalaPainter.width;
+        }
+        basmalaPainter.dispose();
+      }
+
+      final availableTextWidth =
+          (screenSize.width - 16.0).clamp(1.0, screenSize.width).toDouble();
+      if (longestLineWidth > availableTextWidth && longestLineWidth > 0) {
+        final widthFit =
+            (availableTextWidth / longestLineWidth).clamp(0.60, 1.0).toDouble();
+        responsiveFontSize = renderFontSize * widthFit;
+      }
+    }
+"""
+
+if "responsiveFontSize = renderFontSize * widthFit;" not in page_source:
+    measure_anchor = "    final verseSpans = <InlineSpan>[];"
+    if page_source.count(measure_anchor) != 1:
+        raise SystemExit("Could not locate the QCF page font measurement anchor.")
+    page_source = page_source.replace(
+        measure_anchor,
+        measure_block + "\\n" + measure_anchor,
+        1,
+    )
+
+font_size_old = """fontSize:
+                              isPortrait
+                                  ? baseFontSize
+                                  : (pageNumber == 1 || pageNumber == 2)
+                                  ? 20 * sp
+                                  : baseFontSize - (17 * sp),"""
+font_size_new = "fontSize: responsiveFontSize,"
+if font_size_old in page_source:
+    page_source = page_source.replace(font_size_old, font_size_new, 1)
+elif font_size_new not in page_source:
+    raise SystemExit("Could not safely apply the longest-row font size.")
+
 page_file.write_text(page_source, encoding="utf-8")
-print("QCF explicit line breaks and per-range newline handling enabled; native page fonts retained.")
+print("QCF line records preserved; per-range breaks fixed; longest-row font fitting enabled.")

@@ -94,12 +94,17 @@ Future<List<String>> _verifyDevice(
     // QCF page data is authored as explicit line records. Surah headings and
     // basmala rows are added as inline spans by QcfPage, not as QCF glyph data.
     var extraHeaderRows = 0;
-    for (final rawRange in qcf.getPageData(page)) {
-      final range = rawRange as Map;
-      if (int.parse(range['start'].toString()) == 1 &&
-          page != 1 &&
-          page != 187) {
-        extraHeaderRows += 2; // surah heading + basmala
+    final pageRanges = qcf.getPageData(page);
+    for (var rangeIndex = 0; rangeIndex < pageRanges.length; rangeIndex++) {
+      final range = pageRanges[rangeIndex] as Map;
+      if (int.parse(range['start'].toString()) == 1) {
+        extraHeaderRows += 1; // surah heading
+        if (page != 1 && page != 187) {
+          extraHeaderRows += 1; // basmala; Surah At-Tawbah has none
+        }
+        if (rangeIndex > 0) {
+          extraHeaderRows += 1; // separator before a new surah within a page
+        }
       }
     }
     final lines = qcfPageLines(page).length + extraHeaderRows;
