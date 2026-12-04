@@ -40,7 +40,8 @@ if "final lines = paragraph.computeLineMetrics().length;" not in s:
     if s.count(old_count) != 1:
         raise SystemExit("Could not locate the source-only newline-count assertion.")
     s = s.replace(old_count, new_count, 1)
-elif "final expectedRows = page <= 2 ? 8 : 15;" not in s:
+elif ("page > 2 && lines != 15" not in s
+      or "page <= 2 && lines != 8" not in s):
     raise SystemExit("Actual painted-row assertion is incomplete.")
 path.write_text(s, encoding="utf-8")
 print("Mushaf tests now verify painted rows on all device sizes.")
