@@ -81,7 +81,16 @@ text_line_pattern = re.compile(
 )
 page_source, text_line_count = text_line_pattern.subn("", page_source, count=1)
 if text_line_count != 1:
-    raise SystemExit("Could not locate the native QCF verse body property.")
+    marker_pos = page_source.find("verseSpans.add(")
+    diagnostic = (
+        page_source[max(0, marker_pos - 400):marker_pos + 2400]
+        if marker_pos >= 0
+        else page_source[:2800]
+    )
+    raise SystemExit(
+        "Could not locate the native QCF verse body property. Renderer excerpt:\\n"
+        + diagnostic
+    )
 
 children_pattern = re.compile(
     r"(?m)^([ \t]*)children:\s*\[\s*\n([ \t]*)verseNumberSpan,"
