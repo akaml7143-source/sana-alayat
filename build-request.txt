@@ -1,0 +1,1 @@
+Build request: rebuild the existing Sana Alayat Flutter project and run the configured 604-page QCF layout tests. The accepted HTML prototype requirements are the 15-line page layout, page navigation 1–604, surah/basmala line handling, and responsive page sizing; preserve the existing Flutter/QCF reader and app features.
