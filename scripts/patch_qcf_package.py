@@ -164,9 +164,30 @@ fit_block = """
           (screenSize.width - 16.0).clamp(1.0, screenSize.width).toDouble();
       if (longestLineWidth > availableTextWidth && longestLineWidth > 0) {
         final widthFit = (availableTextWidth / longestLineWidth)
-            .clamp(0.35, 1.0)
+            .clamp(0.20, 1.0)
             .toDouble();
         responsiveFontSize = renderFontSize * widthFit;
+
+        // QCF verse spans carry their own font sizes. Changing only the
+        // enclosing RichText fontSize does not scale those explicit child
+        // styles, which is why long rows still overflowed on narrow phones.
+        InlineSpan scaleQcfSpan(InlineSpan span) {
+          if (span is! TextSpan) return span;
+          final originalStyle = span.style;
+          final scaledStyle = (originalStyle ?? const TextStyle()).copyWith(
+            fontSize: (originalStyle?.fontSize ?? renderFontSize) * widthFit,
+          );
+          return span.copyWith(
+            style: scaledStyle,
+            children: span.children
+                ?.map(scaleQcfSpan)
+                .toList(growable: false),
+          );
+        }
+
+        for (var spanIndex = 0; spanIndex < verseSpans.length; spanIndex++) {
+          verseSpans[spanIndex] = scaleQcfSpan(verseSpans[spanIndex]);
+        }
       }
     }
 """
