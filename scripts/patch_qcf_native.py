@@ -62,8 +62,8 @@ if orientation_removed != 1:
 # inserts stray starts/newlines on pages that cross a surah boundary.
 old_range_test = "v == ranges[0]['start']"
 range_test_count = page_source.count(old_range_test)
-if range_test_count < 2:
-    raise SystemExit("Could not locate all native QCF range-start checks.")
+if range_test_count < 1:
+    raise SystemExit("Could not locate the native QCF range-start check.")
 page_source = page_source.replace(old_range_test, "v == start")
 
 # The surah banner must occupy its own Mushaf line.
@@ -136,13 +136,17 @@ measure_block = r'''
     }
     measurePainter.dispose();
 
-    final responsiveScale = longestLineWidth > 0
-        ? (availableTextWidth / longestLineWidth).clamp(0.35, 1.0).toDouble()
+    final widthFit = longestLineWidth > 0
+        ? availableTextWidth / longestLineWidth
         : 1.0;
-    final textRows = (targetRows - headerCount).clamp(1, targetRows);
-    final fittedFontSize = baseFontSize * responsiveScale;
-    final lineHeight = (availableTextHeight / (textRows * fittedFontSize))
-        .clamp(1.0, theme.verseHeight * h).toDouble();
+    final heightFit = measurePainter.height > 0
+        ? availableTextHeight / measurePainter.height
+        : 1.0;
+    // Scale glyphs uniformly to fit both page width and page height.
+    // Keep the native Madinah line-height ratio; never squeeze line spacing
+    // independently, which distorts the printed Mushaf proportions.
+    final responsiveScale = math.min(1.0, math.min(widthFit, heightFit))
+        .clamp(0.20, 1.0).toDouble();
 
 '''
 page_source = page_source.replace(measure_anchor, measure_block + measure_anchor, 1)
@@ -178,7 +182,7 @@ if font_count != 1:
 height_pos = style_block.find("height:")
 if height_pos < 0:
     raise SystemExit("Could not locate native QCF paragraph height.")
-style_block = style_block[:height_pos] + "height: lineHeight,\n                          "
+style_block = style_block[:height_pos] + "height: theme.verseHeight * h,\n                          "
 page_source = page_source[:style_start] + style_block + page_source[style_end:]
 page_file.write_text(page_source, encoding="utf-8")
 print("Patched native QCF renderer: original page glyphs and line breaks preserved.")
