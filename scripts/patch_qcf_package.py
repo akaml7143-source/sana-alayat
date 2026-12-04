@@ -408,6 +408,15 @@ renderer_block = r'''
 '''
 page_source = page_source[:render_start] + renderer_block + page_source[render_end:]
 
+# Make this patch idempotent: remove any earlier responsive flags before
+# inserting exactly one copy into Text.rich.
+page_source = re.sub(r"^\s*softWrap: false,\s*\n", "", page_source, flags=re.MULTILINE)
+page_source = re.sub(
+    r"^\s*textScaler: TextScaler\.linear\(responsiveScale\),\s*\n",
+    "",
+    page_source,
+    flags=re.MULTILINE,
+)
 text_anchor = "TextSpan(children: verseSpans),"
 if text_anchor not in page_source:
     raise SystemExit("Could not locate QCF Text.rich span anchor.")
