@@ -61,33 +61,17 @@ if page_source.count(range_loop_old) != 1:
     raise SystemExit("Could not isolate native QCF page range loop.")
 page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 
-# Locate the condition structurally instead of matching a particular escaped
-# spelling or whitespace layout. Dart source may spell the newline as either
-# "\\n" or '\\n', and formatting can vary between qcf_quran releases.
-newline_call = page_source.find("textWithoutSymbol.startsWith")
-if newline_call < 0:
-    raise SystemExit("Could not locate native textWithoutSymbol.startsWith call.")
-condition_start = page_source.rfind("if", 0, newline_call)
-open_paren = page_source.find("(", condition_start)
-if condition_start < 0 or open_paren < 0:
-    raise SystemExit("Could not locate native leading-newline if condition.")
-if page_source[condition_start + 2:open_paren].strip():
-    raise SystemExit("Unexpected token before native leading-newline condition.")
-depth = 0
-condition_end = -1
-for pos in range(open_paren, len(page_source)):
-    char = page_source[pos]
-    if char == "(":
-        depth += 1
-    elif char == ")":
-        depth -= 1
-        if depth == 0:
-            condition_end = pos + 1
-            break
-if condition_end < 0 or "textWithoutSymbol.startsWith" not in page_source[open_paren:condition_end]:
-    raise SystemExit("Could not isolate native leading-newline condition boundaries.")
-patched_condition = """if (rangeIndex == 0 && v == ranges[0]['start'] && textWithoutSymbol.startsWith("\\n"))"""
-page_source = page_source[:condition_start] + patched_condition + page_source[condition_end:]
+# Restrict page-start cleanup to the first range only. Do not depend on
+# a local variable name such as textWithoutSymbol: qcf_quran releases have
+# used different names for the same QCF verse string.
+page_start_checks, checks_replaced = re.subn(
+    r"""\\bv\\s*==\\s*ranges\\[0\\]\\s*\\[\\s*(['"])start\\1\\s*\\]""",
+    "rangeIndex == 0 and v == start",
+    page_source,
+)
+if checks_replaced < 1:
+    raise SystemExit("Could not locate the native first-range page-start checks.")
+page_source = page_start_checks
 
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
