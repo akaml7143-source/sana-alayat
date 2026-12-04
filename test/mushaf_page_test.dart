@@ -15,9 +15,6 @@ int _visualLineCount(RenderParagraph paragraph) {
   // headings. These are RenderBox children and can be omitted from selection boxes.
   final plainText = paragraph.text.toPlainText(includePlaceholders: true);
   if (plainText.isEmpty) return 0;
-  final segments = plainText.split('\n');
-  final nonEmptySegments =
-      segments.where((line) => line.trim().isNotEmpty).length;
   final boxes = paragraph.getBoxesForSelection(
     TextSelection(baseOffset: 0, extentOffset: plainText.length),
     boxHeightStyle: BoxHeightStyle.tight,
