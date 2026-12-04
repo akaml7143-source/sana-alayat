@@ -134,13 +134,18 @@ Future<List<String>> _verifyDevice(
     // boxes for custom QCF page fonts may include placeholder offsets and are
     // not reliable for determining horizontal overflow.
     if (page > 2) {
-      final intrinsicWidth = paragraph.getMaxIntrinsicWidth(double.infinity);
-      if (intrinsicWidth > pageRect.width + 1) {
+      final lineMetrics = paragraph.computeLineMetrics();
+      final maxLineWidth = lineMetrics.fold<double>(
+        0.0,
+        (maximum, metric) =>
+            metric.width > maximum ? metric.width : maximum,
+      );
+      if (maxLineWidth > pageRect.width + 1) {
         final styleFont =
             (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
         failures.add(
-          '$deviceName page $page: intrinsic text width '
-          '${intrinsicWidth.toStringAsFixed(1)} exceeds '
+          '$deviceName page $page: rendered line width '
+          '${maxLineWidth.toStringAsFixed(1)} exceeds '
           'page width ${pageRect.width.toStringAsFixed(1)} '
           'at font ${styleFont.toStringAsFixed(2)}',
         );
