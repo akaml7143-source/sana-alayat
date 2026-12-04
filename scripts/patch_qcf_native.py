@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Preserve native QCF page glyphs and fit their fixed Madinah line layout."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+config_path = Path(".dart_tool/package_config.json")
+if not config_path.is_file():
+    raise SystemExit("Flutter package configuration is missing; run flutter pub get first.")
+config = json.loads(config_path.read_text(encoding="utf-8"))
+entry = next((p for p in config["packages"] if p["name"] == "qcf_quran"), None)
+if entry is None:
+    raise SystemExit("qcf_quran was not found in package_config.json")
+parsed = urlparse(entry["rootUri"])
+package_root = (
+    Path(unquote(parsed.path))
+    if parsed.scheme == "file"
+    else (config_path.parent / unquote(entry["rootUri"])).resolve()
+)
+font_file = package_root / "lib/src/data/page_font_size.dart"
+page_file = package_root / "lib/src/qcf_page.dart"
+if not font_file.is_file() or not page_file.is_file():
+    raise SystemExit("Expected qcf_quran renderer files were not found.")
+
+# Do not force every large-screen page to 15px. The portrait canvas below is
+# capped, so the package's native per-page sizes remain valid on tablets.
+font_source = font_file.read_text(encoding="utf-8")
+font_source, removed = re.subn(
+    r"else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.large\)\s*"
+    r"\{\s*return\s+15\s*;\s*\}\s*else\s+if\s*"
+    r"\(getScreenType\(context\)\s*==\s*ScreenType\.small\)",
+    "else if (getScreenType(context) == ScreenType.small)",
+    font_source,
+    count=1,
+)
+if removed != 1:
+    raise SystemExit("Could not safely remove the fixed 15px tablet font rule.")
+font_file.write_text(font_source, encoding="utf-8")
+
+page_source = page_file.read_text(encoding="utf-8")
+# qcfData already contains the Madinah row breaks, and the page-specific
+# QCF_P001..QCF_P604 fonts are encoded for those exact native glyph strings.
+# Never inject external QPC2 glyph text into these QCF fonts.
+if "final ranges = getPageData(pageNumber);" not in page_source:
+    raise SystemExit("Native QCF renderer is missing; refusing to mix font encodings.")
+if "qcfMushafLineLayout" in page_source or "final pageRows =" in page_source:
+    raise SystemExit("Unexpected external glyph renderer detected in qcf_page.dart.")
+
+page_source, orientation_removed = re.subn(
+    r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
+    "",
+    page_source,
+    count=1,
+)
+if orientation_removed != 1:
+    raise SystemExit("Could not remove the device-orientation page-size branch.")
+
+# Each surah range has its own starting verse. Using ranges[0] for all ranges
+# inserts stray starts/newlines on pages that cross a surah boundary.
+old_range_test = "v == ranges[0]['start']"
+if page_source.count(old_range_test) == 2:
+    page_source = page_source.replace(old_range_test, "v == start")
+elif page_source.count(old_range_test) != 0:
+    raise SystemExit("Unexpected number of upstream range-start checks.")
+
+# The surah banner must occupy its own Mushaf line.
+header_old = (
+    "verseSpans.add(\n"
+    "              WidgetSpan(child: HeaderWidget(suraNumber: surah, theme: theme)),\n"
+    "            );"
+)
+header_new = (
+    "verseSpans.add(\n"
+    "              WidgetSpan(\n"
+    "                child: HeaderWidget(suraNumber: surah, theme: theme),\n"
+    "                alignment: PlaceholderAlignment.middle,\n"
+    "              ),\n"
+    "            );\n"
+    "            verseSpans.add(const TextSpan(text: '\\n'));"
+)
+if page_source.count(header_old) == 1:
+    page_source = page_source.replace(header_old, header_new, 1)
+elif page_source.count(header_new) != 1:
+    raise SystemExit("Could not isolate the native QCF surah header row.")
+
+# Measure the same native TextSpans that will be painted. Fit width once;
+# calculate line spacing from the available page height so the font is not
+# repeatedly and arbitrarily reduced just to compensate for oversized spacing.
+measure_anchor = "    return Stack(\n"
+if page_source.count(measure_anchor) != 1:
+    raise SystemExit("Could not locate the QCF render return anchor.")
+
+measure_block = r'''
+    final targetRows = pageNumber <= 2 ? 8 : 15;
+    final headerCount = theme.showHeader
+        ? ranges.where((range) =>
+            int.parse(range['start'].toString()) == 1).length
+        : 0;
+    final headerReserve = headerCount * screenSize.width * 0.17;
+    final topReserve = pageNumber <= 2 ? screenSize.height * 0.175 : 0.0;
+    // On pages 1-2, the top spacer and surah heading share the first row.
+    final reservedOpeningRow =
+        topReserve > headerReserve ? topReserve : headerReserve;
+    final reservedHeight =
+        pageNumber <= 2 ? reservedOpeningRow : headerReserve;
+    final availableTextHeight = (screenSize.height - reservedHeight - 8.0)
+        .clamp(1.0, screenSize.height).toDouble();
+    final availableTextWidth = (screenSize.width - 12.0)
+        .clamp(1.0, screenSize.width).toDouble();
+
+    final measurableSpans = verseSpans.whereType<TextSpan>().toList();
+    final measurePainter = TextPainter(
+      text: TextSpan(
+        children: measurableSpans,
+        style: TextStyle(
+          fontFamily: pageFont,
+          package: 'qcf_quran',
+          fontSize: baseFontSize,
+          color: theme.verseTextColor,
+          height: theme.verseHeight * h,
+          letterSpacing: theme.letterSpacing,
+          wordSpacing: theme.wordSpacing,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.rtl,
+      locale: const Locale('ar'),
+    )..layout(maxWidth: double.infinity);
+
+    var longestLineWidth = 0.0;
+    for (final line in measurePainter.computeLineMetrics()) {
+      if (line.width > longestLineWidth) longestLineWidth = line.width;
+    }
+    measurePainter.dispose();
+
+    final responsiveScale = longestLineWidth > 0
+        ? (availableTextWidth / longestLineWidth).clamp(0.35, 1.0).toDouble()
+        : 1.0;
+    final textRows = (targetRows - headerCount).clamp(1, targetRows);
+    final fittedFontSize = baseFontSize * responsiveScale;
+    final lineHeight = (availableTextHeight / (textRows * fittedFontSize))
+        .clamp(1.0, theme.verseHeight * h).toDouble();
+
+'''
+page_source = page_source.replace(measure_anchor, measure_block + measure_anchor, 1)
+
+text_anchor = "Text.rich(\n                        TextSpan(children: verseSpans),"
+text_replacement = (
+    "Text.rich(\n"
+    "                        TextSpan(children: verseSpans),\n"
+    "                        softWrap: false,\n"
+    "                        textScaler: TextScaler.linear(responsiveScale),"
+)
+if page_source.count(text_anchor) != 1:
+    raise SystemExit("Could not locate native Text.rich call.")
+page_source = page_source.replace(text_anchor, text_replacement, 1)
+
+style_start = page_source.find("style: TextStyle(", page_source.find("Text.rich("))
+if style_start < 0:
+    raise SystemExit("Could not locate native QCF paragraph TextStyle.")
+style_end = page_source.find("letterSpacing:", style_start)
+if style_end < 0:
+    raise SystemExit("Could not locate native QCF paragraph style boundary.")
+style_block = page_source[style_start:style_end]
+style_block, font_count = re.subn(
+    r"fontSize:\s*\n?\s*isPortrait\s*\?\s*baseFontSize\s*:\s*"
+    r"\(pageNumber\s*==\s*1\s*\|\|\s*pageNumber\s*==\s*2\)\s*"
+    r"\?\s*20\s*\*\s*sp\s*:\s*baseFontSize\s*-\s*\(17\s*\*\s*sp\),",
+    "fontSize: baseFontSize,",
+    style_block,
+    count=1,
+)
+if font_count != 1:
+    raise SystemExit("Could not replace old orientation-dependent QCF font sizing.")
+height_pos = style_block.find("height:")
+if height_pos < 0:
+    raise SystemExit("Could not locate native QCF paragraph height.")
+style_block = style_block[:height_pos] + "height: lineHeight,\n                          "
+page_source = page_source[:style_start] + style_block + page_source[style_end:]
+page_file.write_text(page_source, encoding="utf-8")
+print("Patched native QCF renderer: original page glyphs and line breaks preserved.")
