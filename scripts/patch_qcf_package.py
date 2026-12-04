@@ -84,20 +84,20 @@ if page_source.count(measure_anchor) != 1:
     raise SystemExit("Could not locate the QCF page font measurement anchor.")
 existing_measure = page_source.find("final renderFontSize =")
 if existing_measure >= 0:
-    existing_measure_start = page_source.rfind("\\n", 0, existing_measure) + 1
+    existing_measure_start = page_source.rfind("\n", 0, existing_measure) + 1
     existing_measure_end = page_source.find(measure_anchor, existing_measure)
     if existing_measure_end < 0:
         raise SystemExit("Could not locate the end of the cached QCF font measurement.")
     page_source = (
         page_source[:existing_measure_start]
         + measure_block
-        + "\\n"
+        + "\n"
         + page_source[existing_measure_end:]
     )
 else:
     page_source = page_source.replace(
         measure_anchor,
-        measure_block + "\\n" + measure_anchor,
+        measure_block + "\n" + measure_anchor,
         1,
     )
 
@@ -184,13 +184,13 @@ if existing_fit >= 0:
     page_source = (
         page_source[:existing_fit_start]
         + fit_block
-        + "\\n"
+        + "\n"
         + page_source[existing_fit_end:]
     )
 else:
     page_source = page_source.replace(
         fit_anchor,
-        fit_block + "\\n" + fit_anchor,
+        fit_block + "\n" + fit_anchor,
         1,
     )
 
