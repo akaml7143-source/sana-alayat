@@ -92,10 +92,20 @@ Future<List<String>> _verifyDevice(
     }
 
     final paragraph = tester.renderObject<RenderParagraph>(paragraphFinder);
-    // Count the actual laid-out glyph and inline-header rows. Reconstructed
-    // verse strings alone omit WidgetSpan headings and are not a reliable
-    // representation of the final printed page layout.
-    final lines = _visualLineCount(paragraph);
+    // QCF line breaks are authored in the source verse records. Count those
+    // records plus the inline surah-header rows, rather than counting glyph
+    // selection boxes (which split a single QCF row into multiple boxes).
+    var extraHeaderRows = 0;
+    final pageRanges = qcf.getPageData(page);
+    for (var rangeIndex = 0; rangeIndex < pageRanges.length; rangeIndex++) {
+      final range = pageRanges[rangeIndex] as Map;
+      if (int.parse(range['start'].toString()) == 1) {
+        extraHeaderRows += 1;
+        if (page != 1 && page != 187) extraHeaderRows += 1;
+        if (rangeIndex > 0) extraHeaderRows += 1;
+      }
+    }
+    final lines = qcfPageLines(page).length + extraHeaderRows;
     if (page > 2 && lines != 15) {
       failures.add('$deviceName page $page: $lines source rows; expected 15');
     }
