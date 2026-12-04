@@ -18,12 +18,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Preserve Mushaf verification tests
+        run: cp test/mushaf_page_test.dart /tmp/mushaf_page_test.dart
+
       - name: Restore Flutter project
         run: |
           set -e
           base64 -d source/sana_alayat.zip.b64 > /tmp/sana_alayat.zip
           unzip -q /tmp/sana_alayat.zip -d /tmp/sana-source
           cp -a /tmp/sana-source/sana_alayat/. .
+
+      - name: Restore Mushaf verification tests
+        run: mkdir -p test && cp /tmp/mushaf_page_test.dart test/mushaf_page_test.dart
 
       - name: Apply reader and search updates
         run: python3 scripts/patch_sana.py
