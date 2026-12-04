@@ -95,13 +95,13 @@ Future<List<String>> _verifyDevice(
     // Count the actual laid-out rows in the rendered paragraph, including
     // automatic wraps and inline surah headings, rather than estimating them
     // from the source text and range metadata.
-    final lines = paragraph.text.toPlainText(includePlaceholders: true).split('\n').length;
+    final lines = paragraph.computeLineMetrics().length;
 
     if (page > 2 && lines != 15) {
-      failures.add('$deviceName page $page: $lines source rows; expected 15');
+      failures.add('$deviceName page $page: $lines actually painted rows; expected 15');
     }
-    if (page <= 2 && qcfPageLines(page).isEmpty) {
-      failures.add('$deviceName page $page: exception page text is empty');
+    if (page <= 2 && lines != 8) {
+      failures.add('$deviceName page $page: $lines actually painted rows; expected 8');
     }
 
     final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
