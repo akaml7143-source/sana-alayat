@@ -394,6 +394,7 @@ renderer_block = r'''
           longestLineWidth = line.width;
         }
       }
+      final measuredTextHeight = fitPainter.height;
       fitPainter.dispose();
 
       final availableTextWidth =
@@ -402,6 +403,21 @@ renderer_block = r'''
         responsiveScale = (availableTextWidth / longestLineWidth)
             .clamp(0.20, 1.0)
             .toDouble();
+      }
+
+      // Landscape phones have very little vertical room. Fit the complete
+      // fifteen-row block below any surah header as well as fitting its width.
+      final hasSurahHeader = pageRows.any((row) => row['t'] == 'h');
+      final headerReserve = hasSurahHeader ? 36.0 : 0.0;
+      final availableTextHeight = (screenSize.height - headerReserve - 4.0)
+          .clamp(1.0, screenSize.height)
+          .toDouble();
+      if (measuredTextHeight > availableTextHeight &&
+          measuredTextHeight > 0) {
+        final heightFit = (availableTextHeight / measuredTextHeight)
+            .clamp(0.20, 1.0)
+            .toDouble();
+        if (heightFit < responsiveScale) responsiveScale = heightFit;
       }
     }
 
