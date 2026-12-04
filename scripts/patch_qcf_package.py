@@ -452,7 +452,7 @@ if style_start < 0 or style_end < 0:
     raise SystemExit("Could not locate QCF Text.rich line-height style.")
 height_style = page_source[style_start:style_end]
 height_style, height_replacements = re.subn(
-    r":\\s*4\\s*\\*\\s*h",
+    r":\s*4\s*\*\s*h",
     ": theme.verseHeight * h",
     height_style,
     count=1,
