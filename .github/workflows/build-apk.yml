@@ -1,5 +1,5 @@
 name: Build Sana Alayat APK
-# Keep Mushaf line-count patch and responsive validation in the release pipeline.
+# Validate rendered Mushaf rows and responsive layout before release packaging.
 
 on:
   push:
