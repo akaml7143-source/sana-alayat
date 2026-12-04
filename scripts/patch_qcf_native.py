@@ -73,43 +73,30 @@ if checks_replaced < 1:
     raise SystemExit("Could not locate the native first-range page-start checks.")
 page_source = page_start_checks
 
-# Keep the verse body, verse marker, and hard break as ordered sibling spans.
-# This avoids dropping a verse-end newline when the body is stored in TextSpan.text
-# while the marker and newline are stored in the same span's children.
-text_line_pattern = re.compile(
-    r"(?m)^[ \t]*text:\s*textWithoutSymbol,\s*(?=recognizer:\s*recognizer,)"
+# The package helper strips the terminal verse glyph and, when present,
+# the newline attached to it. Restore that original QCF line break after the
+# verse-number glyph so every page keeps its source 15-line layout.
+verse_number_anchor = "        InlineSpan verseNumberSpan;\\n"
+if page_source.count(verse_number_anchor) != 1:
+    raise SystemExit("Could not locate native QCF verse-number declaration.")
+page_source = page_source.replace(
+    verse_number_anchor,
+    verse_number_anchor
+    + "        final bool hasTrailingNewline = "
+    + "getVerseQCF(surah, v, verseEndSymbol: true).endsWith('\\\\n');\\n",
+    1,
 )
-page_source, text_line_count = text_line_pattern.subn("", page_source, count=1)
-if text_line_count != 1:
-    marker_pos = page_source.find("Verse Number Logic")
-    if marker_pos < 0:
-        marker_pos = page_source.find("verseNumberSpan")
-    diagnostic = (
-        page_source[max(0, marker_pos - 1600):marker_pos + 5200]
-        if marker_pos >= 0
-        else page_source[:7200]
-    )
-    raise SystemExit(
-        "Could not locate the native QCF verse body property. Renderer excerpt:\\n"
-        + diagnostic
-    )
 
-children_pattern = re.compile(
-    r"(?m)^([ \t]*)children:\s*\[\s*\n([ \t]*)verseNumberSpan,"
+children_old = "            children: [verseNumberSpan],"
+children_new = (
+    "            children: [\\n"
+    "              verseNumberSpan,\\n"
+    "              if (hasTrailingNewline) const TextSpan(text: '\\\\n'),\\n"
+    "            ],"
 )
-def add_body_as_sibling(match: re.Match[str]) -> str:
-    outer_indent, child_indent = match.groups()
-    return (
-        f"{outer_indent}children: [\n"
-        f"{child_indent}TextSpan(text: textWithoutSymbol),\n"
-        f"{child_indent}verseNumberSpan,"
-    )
-
-page_source, children_count = children_pattern.subn(
-    add_body_as_sibling, page_source, count=1
-)
-if children_count != 1 or page_source.count("TextSpan(text: textWithoutSymbol)") != 1:
-    raise SystemExit("Could not place the native QCF verse body beside its marker span.")
+if page_source.count(children_old) != 1:
+    raise SystemExit("Could not locate the native QCF verse-number child list.")
+page_source = page_source.replace(children_old, children_new, 1)
 
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
