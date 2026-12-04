@@ -61,23 +61,25 @@ if page_source.count(range_loop_old) != 1:
     raise SystemExit("Could not isolate native QCF page range loop.")
 page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 
-newline_needle = 'textWithoutSymbol.startsWith("\\\\n")'
-newline_pos = page_source.find(newline_needle)
-if newline_pos < 0:
+# Match Dart's escaped newline regardless of single/double quotes and
+# avoid depending on the exact whitespace or line wrapping in qcf_quran.
+newline_match = re.search(
+    r"""textWithoutSymbol\.startsWith\(\s*(['"])(?:\\+n)\1\s*\)""",
+    page_source,
+)
+if newline_match is None:
     raise SystemExit("Could not locate the native leading-newline condition.")
-if page_source.find(newline_needle, newline_pos + len(newline_needle)) >= 0:
-    raise SystemExit("Found multiple leading-newline conditions; refusing an ambiguous patch.")
-condition_start = page_source.rfind("if", 0, newline_pos)
-condition_end = page_source.find("{", newline_pos)
+condition_start = page_source.rfind("if", 0, newline_match.start())
+condition_end = page_source.find("{", newline_match.end())
 if condition_start < 0 or condition_end < 0:
     raise SystemExit("Could not isolate the native leading-newline condition boundaries.")
-line_start = page_source.rfind("\\n", 0, condition_start) + 1
+line_start = page_source.rfind("\n", 0, condition_start) + 1
 indent = page_source[line_start:condition_start]
 if indent.strip():
     raise SystemExit("Unexpected source indentation before the leading-newline condition.")
 page_source = (
     page_source[:condition_start]
-    + 'if (rangeIndex == 0 && v == start && textWithoutSymbol.startsWith("\\\\n")) '
+    + 'if (rangeIndex == 0 && v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) '
     + page_source[condition_end:]
 )
 
