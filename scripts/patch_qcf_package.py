@@ -444,6 +444,26 @@ page_source = page_source.replace(
     1,
 )
 
+# The old package used a 4x line-height for every landscape page. That
+# multiplies the height of explicit newline rows and pushes the last rows
+# under the footer. Keep the original special sizing only for pages 1 and 2.
+height_pattern = (
+    r"height:\\s*isPortrait\\s*\\?\\s*\\(pageNumber == 1 \\|\\| pageNumber == 2\\)"
+    r"\\s*\\?\\s*2\\.2 \\* h\\s*:\\s*theme\\.verseHeight \\* h"
+    r"\\s*:\\s*\\(pageNumber == 1 \\|\\| pageNumber == 2\\)"
+    r"\\s*\\?\\s*4 \\*\\s*h\\s*// simplified based on user's manual edit evaluation"
+    r"\\s*:\\s*4 \\*\\s*h,\\s*// simplified based on user's manual edit evaluation"
+)
+page_source, height_replacements = re.subn(
+    height_pattern,
+    "height: (pageNumber == 1 || pageNumber == 2) "
+    "? (isPortrait ? 2.2 * h : 4 * h) : theme.verseHeight * h,",
+    page_source,
+    count=1,
+)
+if height_replacements != 1:
+    raise SystemExit("Could not normalize landscape QCF line height.")
+
 page_file.write_text(page_source, encoding="utf-8")
 
 print("QCF package patched with exact 604-page line data and responsive font fitting.")
