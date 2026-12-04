@@ -1,4 +1,5 @@
-import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;\nimport 'package:flutter/material.dart';
+import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qcf_quran/qcf_quran.dart' as qcf;
@@ -14,7 +15,7 @@ int _visualLineCount(RenderParagraph paragraph) {
   // add any additional rows caused by text wrapping.
   final plainText = paragraph.text.toPlainText(includePlaceholders: true);
   if (plainText.isEmpty) return 0;
-  final segments = plainText.split('\\n');
+  final segments = plainText.split('\n');
   final nonEmptySegments =
       segments.where((line) => line.trim().isNotEmpty).length;
   final boxes = paragraph.getBoxesForSelection(
