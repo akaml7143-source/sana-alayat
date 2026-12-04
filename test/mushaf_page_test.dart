@@ -11,8 +11,7 @@ Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
 });
 
 int _visualLineCount(RenderParagraph paragraph) {
-  // Include both text glyph rows and inline WidgetSpan rows such as surah
-  // headings. These are RenderBox children and can be omitted from selection boxes.
+  // Count visible text rows and inline WidgetSpan rows from the laid-out render tree.
   final plainText = paragraph.text.toPlainText(includePlaceholders: true);
   if (plainText.isEmpty) return 0;
   final boxes = paragraph.getBoxesForSelection(
@@ -20,18 +19,13 @@ int _visualLineCount(RenderParagraph paragraph) {
     boxHeightStyle: BoxHeightStyle.tight,
     boxWidthStyle: BoxWidthStyle.tight,
   );
-  final lineTops = <double>[];
-
+  final tops = <double>[];
   void addTop(double y) {
-    if (!lineTops.any((top) => (top - y).abs() < 1.5)) {
-      lineTops.add(y);
-    }
+    if (!tops.any((top) => (top - y).abs() < 1.5)) tops.add(y);
   }
-
   for (final box in boxes) {
     addTop(box.top);
   }
-
   RenderBox? child = paragraph.firstChild;
   while (child != null) {
     final data = child.parentData! as TextParentData;
@@ -39,12 +33,9 @@ int _visualLineCount(RenderParagraph paragraph) {
     if (dy != null) addTop(dy);
     child = data.nextSibling;
   }
-
-  final wrappedRows = lineTops.length > nonEmptySegments
-      ? lineTops.length - nonEmptySegments
-      : 0;
-  return segments.length + wrappedRows;
+  return tops.length;
 }
+
 Widget _readerPage(int page, Size size) => MediaQuery(
   data: MediaQueryData(size: size),
   child: MaterialApp(
