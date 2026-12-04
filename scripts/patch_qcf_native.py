@@ -58,13 +58,10 @@ page_source, orientation_removed = re.subn(
 if orientation_removed != 1:
     raise SystemExit("Could not remove the device-orientation page-size branch.")
 
-# Each surah range has its own starting verse. Using ranges[0] for all ranges
-# inserts stray starts/newlines on pages that cross a surah boundary.
-old_range_test = "v == ranges[0]['start']"
-range_test_count = page_source.count(old_range_test)
-if range_test_count < 1:
-    raise SystemExit("Could not locate the native QCF range-start check.")
-page_source = page_source.replace(old_range_test, "v == start")
+# The first range marks the beginning of the page, not every surah
+# segment. Keep the package's page-start checks intact: stripping a leading
+# newline from every later range removes genuine Madani line breaks and makes
+# some pages render only 12-14 rows instead of their original 15.
 
 # The surah banner must occupy its own Mushaf line.
 header_old = (
