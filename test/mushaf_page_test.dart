@@ -58,18 +58,10 @@ void main() {
     });
 
 
-    testWidgets('all requested pages render 15 complete visual lines, including headings and basmala',
+    testWidgets('all 602 standard pages render 15 complete visual lines, including headings and basmala',
         (tester) async {
-      const targetPages = [
-        7, 8, 10, 11, 12, 13, 14, 15, 19, 21, 24, 26, 28, 29, 31, 32,
-        33, 35, 38, 39, 44, 45, 47, 56, 57, 58, 59, 62, 46, 65, 66, 67,
-        69, 71, 72, 74, 76, 77, 78, 79, 81, 82, 86, 89, 90, 91, 96, 99,
-        101, 103, 104, 105, 112, 113, 118, 129, 131, 133, 134, 137, 138,
-        140, 141, 142, 143, 149, 150, 151, 152, 153, 154, 155, 158, 159,
-        160, 161, 162, 163, 164, 165, 166, 171, 172, 175, 176, 178, 180,
-        184, 187, 189, 193, 194, 196, 198, 199, 200, 202, 203, 204, 206,
-        207, 208, 210, 211, 213, 214, 215, 217, 218, 219, 220, 222,
-      ];
+      final targetPages = List<int>.generate(602, (index) => index + 3);
+
       const size = Size(390, 800);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
@@ -89,6 +81,15 @@ void main() {
         final visualLineCount = _visualLineCount(paragraph);
         if (visualLineCount != 15) {
           failures.add('Page $page: $visualLineCount visual lines (expected 15)');
+        }
+        final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
+        final settingsRect = tester.getRect(find.byTooltip('الإعدادات'));
+        if (settingsRect.bottom > pageRect.top + 0.5) {
+          failures.add('Page $page: settings button overlaps the Mushaf text area');
+        }
+        final pageViewport = tester.getSize(find.byType(qcf.PageviewQuran));
+        if (paragraph.size.height > pageViewport.height + 1) {
+          failures.add('Page $page: text height exceeds the available page viewport');
         }
       }
       expect(
@@ -132,6 +133,42 @@ void main() {
       }
     });
 
+    testWidgets('responsive QCF layout fits compact phones, standard phones and tablets',
+        (tester) async {
+      const sizes = [
+        Size(320, 720),
+        Size(360, 800),
+        Size(390, 844),
+        Size(430, 932),
+        Size(768, 1024),
+        Size(1024, 1366),
+      ];
+      const pages = [3, 13, 77, 591, 604];
+      tester.view.devicePixelRatio = 1;
+
+      for (final size in sizes) {
+        tester.view.physicalSize = size;
+        for (final page in pages) {
+          await tester.pumpWidget(_readerPage(page, size));
+          await tester.pump();
+
+          final finder = _qcfParagraphFinder();
+          expect(finder, findsOneWidget,
+              reason: 'Missing text on page $page at $size');
+          final render = tester.renderObject<RenderParagraph>(finder);
+          final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
+          final settingsRect = tester.getRect(find.byTooltip('الإعدادات'));
+
+          expect(_visualLineCount(render), 15,
+              reason: 'Page $page did not preserve 15 lines at $size');
+          expect(render.size.height, lessThanOrEqualTo(pageRect.height + 1),
+              reason: 'Page $page overflows its viewport at $size');
+          expect(settingsRect.bottom, lessThanOrEqualTo(pageRect.top + 0.5),
+              reason: 'Settings overlaps the page at $size');
+        }
+      }
+    });
+
     testWidgets('Al-Fatiha and first Al-Baqarah page data remain exceptions',
         (tester) async {
       expect(qcfPageLines(1), isNotEmpty);
@@ -168,8 +205,10 @@ void main() {
 
         expect(pageRect.width, greaterThan(600),
             reason: 'Tablet page is still artificially narrow.');
-        expect(pageFontSize, greaterThan(25),
-            reason: 'Tablet QCF text is still using the small-screen font.');
+        expect(pageFontSize, greaterThan(16),
+            reason: 'Tablet QCF text became too small to read.');
+        expect(pageFontSize, lessThan(29),
+            reason: 'Tablet QCF text was not reduced for the larger screen.');
         expect(render.size.height, lessThanOrEqualTo(pageRect.height + 1));
         expect(pageRect.bottom, lessThanOrEqualTo(buttonRect.top));
       }

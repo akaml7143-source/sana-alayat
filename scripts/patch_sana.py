@@ -675,7 +675,7 @@ new_build = """  @override
             },
             onDone: finishPageAndNext,
             isDone: completedPages.contains(page),
-            sp: 0.95 / scale,
+            sp: 0.90 / scale,
             theme: qcf.QcfThemeData(
               verseTextColor: colors.onSurface,
               pageBackgroundColor: colors.surface,
@@ -850,6 +850,53 @@ else:
 mushaf_file = Path("lib/widgets/mushaf_page.dart")
 mushaf = mushaf_file.read_text(encoding="utf-8")
 
+# Place settings in a dedicated row outside the Quran page and verse area.
+old_column_start = """      child: Column(
+        children: [
+          Expanded("""
+new_column_start = """      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 2, 10, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Material(
+                color: colors.primary,
+                shape: const CircleBorder(),
+                elevation: 1,
+                child: SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: IconButton(
+                    tooltip: 'الإعدادات',
+                    padding: EdgeInsets.zero,
+                    iconSize: 17,
+                    color: colors.onPrimary,
+                    onPressed: widget.onSettings,
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded("""
+if old_column_start in mushaf:
+    mushaf = mushaf.replace(old_column_start, new_column_start, 1)
+elif "onPressed: widget.onSettings" not in mushaf:
+    raise SystemExit("Could not move the settings control outside the Mushaf page.")
+
+# Reduce the default font and prevent tablet widths from enlarging it.
+mushaf = mushaf.replace("    this.sp = 0.95,", "    this.sp = 0.90,", 1)
+old_width_scale = """                final scaleLimit = widget.page <= 2 ? 1.18 : 1.45;
+                final widthScale =
+                    (pageWidth / 390.0).clamp(0.50, scaleLimit).toDouble();"""
+new_width_scale = """                final widthScale =
+                    (pageWidth / 390.0).clamp(0.82, 1.0).toDouble();"""
+if old_width_scale in mushaf:
+    mushaf = mushaf.replace(old_width_scale, new_width_scale, 1)
+elif ".clamp(0.82, 1.0)" not in mushaf:
+    raise SystemExit("Responsive QCF page-width scaling did not match.")
+
 old_state = """  late final PageController _pageController;
   late int _lastNotifiedPage;"""
 new_state = """  late final PageController _pageController;
@@ -901,7 +948,7 @@ old_canvas = """                    child: ClipRect(
                           controller: _pageController,
                           initialPageNumber: widget.page,
                           sp: widget.sp * fitScale,
-                          h: 1.0,
+                          h: 0.88,
                           theme: widget.theme,
                           onPageChanged: _pageChanged,
                           onTap: widget.onVerseTap,
@@ -919,7 +966,7 @@ new_canvas = """                    child: Stack(
                               controller: _pageController,
                               initialPageNumber: widget.page,
                               sp: widget.sp * fitScale,
-                              h: 1.0,
+                              h: 0.88,
                               theme: widget.theme,
                               onPageChanged: _pageChanged,
                               onTap: widget.onVerseTap,
@@ -941,27 +988,6 @@ new_canvas = """                    child: Stack(
                                   ),
                                   borderRadius: BorderRadius.circular(7),
                                 ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 7,
-                          right: 7,
-                          child: Material(
-                            color: Theme.of(context).colorScheme.primary,
-                            shape: const CircleBorder(),
-                            elevation: 2,
-                            child: SizedBox(
-                              width: 30,
-                              height: 30,
-                              child: IconButton(
-                                tooltip: 'الإعدادات',
-                                padding: EdgeInsets.zero,
-                                iconSize: 17,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                                onPressed: widget.onSettings,
-                                icon: const Icon(Icons.tune_rounded),
                               ),
                             ),
                           ),
