@@ -61,15 +61,20 @@ if page_source.count(range_loop_old) != 1:
     raise SystemExit("Could not isolate native QCF page range loop.")
 page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 
-leading_break_old = (
-    '        if (v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) {\n'
+leading_break_pattern = re.compile(
+    r"""(?m)^(\\s*)if\\s*\\(\\s*v\\s*==\\s*ranges\\[0\\]\\['start'\\]\\s*&&\\s*textWithoutSymbol\\.startsWith\\("\\\\n"\\)\\s*\\)\\s*\\{\\s*$"""
 )
+matches = list(leading_break_pattern.finditer(page_source))
+if len(matches) != 1:
+    raise SystemExit(
+        f"Could not isolate first-verse newline handling (found {len(matches)} matches)."
+    )
+indent = matches[0].group(1)
 leading_break_new = (
-    '        if (rangeIndex == 0 && v == start && textWithoutSymbol.startsWith("\\n")) {\n'
+    indent + 'if (rangeIndex == 0 && v == start && '
+    'textWithoutSymbol.startsWith("\\\\n")) {'
 )
-if page_source.count(leading_break_old) != 1:
-    raise SystemExit("Could not isolate first-verse newline handling.")
-page_source = page_source.replace(leading_break_old, leading_break_new, 1)
+page_source = leading_break_pattern.sub(lambda _: leading_break_new, page_source, count=1)
 
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
