@@ -92,23 +92,10 @@ Future<List<String>> _verifyDevice(
     }
 
     final paragraph = tester.renderObject<RenderParagraph>(paragraphFinder);
-    // QCF page data is authored as explicit line records. Surah headings and
-    // basmala rows are added as inline spans by QcfPage, not as QCF glyph data.
-    var extraHeaderRows = 0;
-    final pageRanges = qcf.getPageData(page);
-    for (var rangeIndex = 0; rangeIndex < pageRanges.length; rangeIndex++) {
-      final range = pageRanges[rangeIndex] as Map;
-      if (int.parse(range['start'].toString()) == 1) {
-        extraHeaderRows += 1; // surah heading
-        if (page != 1 && page != 187) {
-          extraHeaderRows += 1; // basmala; Surah At-Tawbah has none
-        }
-        if (rangeIndex > 0) {
-          extraHeaderRows += 1; // separator before a new surah within a page
-        }
-      }
-    }
-    final lines = qcfPageLines(page).length + extraHeaderRows;
+    // Count the actual laid-out glyph and inline-header rows. Reconstructed
+    // verse strings alone omit WidgetSpan headings and are not a reliable
+    // representation of the final printed page layout.
+    final lines = _visualLineCount(paragraph);
     if (page > 2 && lines != 15) {
       failures.add('$deviceName page $page: $lines source rows; expected 15');
     }
@@ -151,6 +138,7 @@ Future<List<String>> _verifyDevice(
       if (textOnlySpan != null) {
         final linePainter = TextPainter(
           text: textOnlySpan,
+          textScaler: paragraph.textScaler,
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
           locale: const Locale('ar'),
