@@ -81,11 +81,13 @@ text_line_pattern = re.compile(
 )
 page_source, text_line_count = text_line_pattern.subn("", page_source, count=1)
 if text_line_count != 1:
-    marker_pos = page_source.find("verseSpans.add(")
+    marker_pos = page_source.find("Verse Number Logic")
+    if marker_pos < 0:
+        marker_pos = page_source.find("verseNumberSpan")
     diagnostic = (
-        page_source[max(0, marker_pos - 400):marker_pos + 2400]
+        page_source[max(0, marker_pos - 1600):marker_pos + 5200]
         if marker_pos >= 0
-        else page_source[:2800]
+        else page_source[:7200]
     )
     raise SystemExit(
         "Could not locate the native QCF verse body property. Renderer excerpt:\\n"
