@@ -69,10 +69,19 @@ new_assertions = """    // Pages 1-2 include a top-spacing WidgetSpan, not a pri
         break;
       }
     }
+    final sourceSample = firstMismatch >= 0
+        ? sourceLines[firstMismatch].substring(
+            0, sourceLines[firstMismatch].length > 24 ? 24 : sourceLines[firstMismatch].length)
+        : '-';
+    final renderedSample = firstMismatch >= 0 && firstMismatch < renderedLines.length
+        ? renderedLines[firstMismatch].substring(
+            0, renderedLines[firstMismatch].length > 24 ? 24 : renderedLines[firstMismatch].length)
+        : '-';
     if (paintedRows != expectedRows) {
       failures.add(
         '$deviceName page $page: $paintedRows painted rows; expected $expectedRows; '
-        'hard-break rows=$hardBreakRows; source rows=$sourceRows; rendered rows=${renderedLines.length}; mismatch=$firstMismatch; '
+        'hard-break rows=$hardBreakRows; source rows=$sourceRows; rendered rows=${renderedLines.length}; mismatch=$firstMismatch; ' 
+        'sourceSample=$sourceSample; renderedSample=$renderedSample; '
         'pageHeight=${tester.getRect(find.byType(qcf.PageviewQuran)).height.toStringAsFixed(1)}; '
         'textStart=${qcfText.substring(0, qcfText.length > 16 ? 16 : qcfText.length)}',
       );
