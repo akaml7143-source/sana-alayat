@@ -134,37 +134,43 @@ Future<List<String>> _verifyDevice(
     // boxes for custom QCF page fonts may include placeholder offsets and are
     // not reliable for determining horizontal overflow.
     if (page > 2) {
-      final visibleText = paragraph.text.toPlainText(
-        includePlaceholders: true,
-      );
-      final boxes = paragraph.getBoxesForSelection(
-        TextSelection(baseOffset: 0, extentOffset: visibleText.length),
-        boxHeightStyle: BoxHeightStyle.tight,
-        boxWidthStyle: BoxWidthStyle.tight,
-      );
-      final lineExtents = <double, List<double>>{};
-      for (final box in boxes) {
-        final key = (box.top * 2).roundToDouble() / 2;
-        final extent = lineExtents.putIfAbsent(key, () => [box.left, box.right]);
-        if (box.left < extent[0]) extent[0] = box.left;
-        if (box.right > extent[1]) extent[1] = box.right;
-      }
-      final maxLineWidth = lineExtents.values.fold<double>(
-        0.0,
-        (maximum, extent) {
-          final width = extent[1] - extent[0];
-          return width > maximum ? width : maximum;
-        },
-      );
-      if (maxLineWidth > pageRect.width + 1) {
-        final styleFont =
-            (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
-        failures.add(
-          '$deviceName page $page: selected glyph line width '
-          '${maxLineWidth.toStringAsFixed(1)} exceeds '
-          'page width ${pageRect.width.toStringAsFixed(1)} '
-          'at font ${styleFont.toStringAsFixed(2)}',
+      InlineSpan? removeInlineWidgets(InlineSpan span) {
+        if (span is! TextSpan) return null;
+        final children = span.children
+            ?.map(removeInlineWidgets)
+            .whereType<InlineSpan>()
+            .toList();
+        return TextSpan(
+          text: span.text,
+          style: span.style,
+          children: children,
         );
+      }
+
+      final textOnlySpan = removeInlineWidgets(paragraph.text);
+      if (textOnlySpan != null) {
+        final linePainter = TextPainter(
+          text: textOnlySpan,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          locale: const Locale('ar'),
+        )..layout(maxWidth: double.infinity);
+        final maxLineWidth = linePainter.computeLineMetrics().fold<double>(
+          0.0,
+          (maximum, metric) =>
+              metric.width > maximum ? metric.width : maximum,
+        );
+        linePainter.dispose();
+        if (maxLineWidth > pageRect.width + 1) {
+          final styleFont =
+              (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
+          failures.add(
+            '$deviceName page $page: rendered QCF line width '
+            '${maxLineWidth.toStringAsFixed(1)} exceeds '
+            'page width ${pageRect.width.toStringAsFixed(1)} '
+            'at font ${styleFont.toStringAsFixed(2)}',
+          );
+        }
       }
 
       RenderBox? inlineChild = paragraph.firstChild;
