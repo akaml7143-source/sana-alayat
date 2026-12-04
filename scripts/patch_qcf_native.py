@@ -52,20 +52,20 @@ if "qcfMushafLineLayout" in page_source or "final pageRows =" in page_source:
 # Only the first verse of the first page range may discard a leading newline.
 # Comparing verse number alone also matches verse 1 in later surah ranges and
 # silently removes a genuine Madinah line break on multi-surah pages.
-range_loop_old = "    for (final r in ranges) {\\n"
+range_loop_old = "    for (final r in ranges) {\n"
 range_loop_new = (
-    "    for (var rangeIndex = 0; rangeIndex < ranges.length; rangeIndex++) {\\n"
-    "      final r = ranges[rangeIndex];\\n"
+    "    for (var rangeIndex = 0; rangeIndex < ranges.length; rangeIndex++) {\n"
+    "      final r = ranges[rangeIndex];\n"
 )
 if page_source.count(range_loop_old) != 1:
     raise SystemExit("Could not isolate native QCF page range loop.")
 page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 
 leading_break_old = (
-    '        if (v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) {\\n'
+    '        if (v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) {\n'
 )
 leading_break_new = (
-    '        if (rangeIndex == 0 && v == start && textWithoutSymbol.startsWith("\\n")) {\\n'
+    '        if (rangeIndex == 0 && v == start && textWithoutSymbol.startsWith("\\n")) {\n'
 )
 if page_source.count(leading_break_old) != 1:
     raise SystemExit("Could not isolate first-verse newline handling.")
