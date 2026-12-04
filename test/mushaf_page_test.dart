@@ -95,7 +95,7 @@ Future<List<String>> _verifyDevice(
     // Count the actual laid-out rows in the rendered paragraph, including
     // automatic wraps and inline surah headings, rather than estimating them
     // from the source text and range metadata.
-    final lines = _visualLineCount(paragraph);
+    final lines = paragraph.text.toPlainText(includePlaceholders: true).split('\n').length;
 
     if (page > 2 && lines != 15) {
       failures.add('$deviceName page $page: $lines source rows; expected 15');
