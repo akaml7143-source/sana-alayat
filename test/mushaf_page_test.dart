@@ -2,7 +2,6 @@ import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:test_api/scaffolding.dart' show Timeout;
 import 'package:qcf_quran/qcf_quran.dart' as qcf;
 import 'package:sana_alayat/widgets/mushaf_page.dart';
 
@@ -95,7 +94,7 @@ Future<List<String>> _verifyDevice(
     // Count the actual laid-out rows in the rendered paragraph, including
     // automatic wraps and inline surah headings, rather than estimating them
     // from the source text and range metadata.
-    final lines = paragraph.computeLineMetrics().length;
+    final lines = _visualLineCount(paragraph);
 
     if (page > 2 && lines != 15) {
       failures.add('$deviceName page $page: $lines actually painted rows; expected 15');
