@@ -61,22 +61,34 @@ if page_source.count(range_loop_old) != 1:
     raise SystemExit("Could not isolate native QCF page range loop.")
 page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 
-# Match Dart's escaped newline regardless of single/double quotes and
-# avoid depending on the exact whitespace or line wrapping in qcf_quran.
-newline_match = re.search(
-    r"""textWithoutSymbol\.startsWith\(\s*(['"])(?:\\+n)\1\s*\)""",
-    page_source,
-)
-if newline_match is None:
-    raise SystemExit("Could not locate the native leading-newline condition.")
-condition_start = page_source.rfind("if", 0, newline_match.start())
-condition_end = page_source.find("{", newline_match.end())
-if condition_start < 0 or condition_end < 0:
-    raise SystemExit("Could not isolate the native leading-newline condition boundaries.")
-line_start = page_source.rfind("\n", 0, condition_start) + 1
-indent = page_source[line_start:condition_start]
-if indent.strip():
-    raise SystemExit("Unexpected source indentation before the leading-newline condition.")
+# Locate the condition structurally instead of matching a particular escaped
+# spelling or whitespace layout. Dart source may spell the newline as either
+# "\\n" or '\\n', and formatting can vary between qcf_quran releases.
+newline_call = page_source.find("textWithoutSymbol.startsWith")
+if newline_call < 0:
+    raise SystemExit("Could not locate native textWithoutSymbol.startsWith call.")
+condition_start = page_source.rfind("if", 0, newline_call)
+open_paren = page_source.find("(", condition_start)
+if condition_start < 0 or open_paren < 0:
+    raise SystemExit("Could not locate native leading-newline if condition.")
+if page_source[condition_start + 2:open_paren].strip():
+    raise SystemExit("Unexpected token before native leading-newline condition.")
+depth = 0
+condition_end = -1
+for pos in range(open_paren, len(page_source)):
+    char = page_source[pos]
+    if char == "(":
+        depth += 1
+    elif char == ")":
+        depth -= 1
+        if depth == 0:
+            condition_end = pos + 1
+            break
+if condition_end < 0 or "textWithoutSymbol.startsWith" not in page_source[open_paren:condition_end]:
+    raise SystemExit("Could not isolate native leading-newline condition boundaries.")
+patched_condition = "if (rangeIndex == 0 && v == ranges[0]['start'] && textWithoutSymbol.startsWith(\\"\\\\n\\"))"
+page_source = page_source[:condition_start] + patched_condition + page_source[condition_end:]
+
 page_source = (
     page_source[:condition_start]
     + 'if (rangeIndex == 0 && v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) '
