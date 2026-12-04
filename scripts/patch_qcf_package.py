@@ -212,9 +212,14 @@ if layout_import not in page_source:
     page_source = page_source.replace(header_import, header_import + "\n" + layout_import, 1)
 
 render_start = page_source.find("    final ranges = getPageData(pageNumber);")
-render_end = page_source.find("    return Stack(", render_start)
+if render_start < 0:
+    render_start = page_source.find("    final pageFont =")
+render_end = page_source.find("return Stack(", render_start)
 if render_start < 0 or render_end < 0:
-    raise SystemExit("Could not locate the QCF page renderer boundaries.")
+    raise SystemExit(
+        "Could not locate the QCF page renderer boundaries "
+        + "(start=" + str(render_start) + ", end=" + str(render_end) + ")."
+    )
 
 renderer_block = r'''
     final pageFont = "QCF_P" + pageNumber.toString().padLeft(3, '0');
