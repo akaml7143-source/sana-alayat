@@ -407,8 +407,11 @@ renderer_block = r'''
 
       // Landscape phones have very little vertical room. Fit the complete
       // fifteen-row block below any surah header as well as fitting its width.
-      final hasSurahHeader = pageRows.any((row) => row['t'] == 'h');
-      final headerReserve = hasSurahHeader ? 36.0 : 0.0;
+      final headerCount =
+          pageRows.where((row) => row['t'] == 'h').length;
+      // HeaderWidget has a fixed ornament/title height that is not reduced
+      // by TextScaler. Reserve space for every surah opener on a page.
+      final headerReserve = headerCount * 60.0;
       final availableTextHeight = (screenSize.height - headerReserve - 4.0)
           .clamp(1.0, screenSize.height)
           .toDouble();
