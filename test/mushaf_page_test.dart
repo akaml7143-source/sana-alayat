@@ -134,21 +134,44 @@ Future<List<String>> _verifyDevice(
     // boxes for custom QCF page fonts may include placeholder offsets and are
     // not reliable for determining horizontal overflow.
     if (page > 2) {
-      final lineMetrics = paragraph.computeLineMetrics();
-      final maxLineWidth = lineMetrics.fold<double>(
+      final rootStyle = (paragraph.text as TextSpan).style;
+      final visibleText = paragraph.text.toPlainText();
+      final linePainter = TextPainter(
+        text: TextSpan(text: visibleText, style: rootStyle),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        locale: const Locale('ar'),
+      )..layout(maxWidth: double.infinity);
+      final maxLineWidth = linePainter.computeLineMetrics().fold<double>(
         0.0,
         (maximum, metric) =>
             metric.width > maximum ? metric.width : maximum,
       );
+      linePainter.dispose();
+
       if (maxLineWidth > pageRect.width + 1) {
-        final styleFont =
-            (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
+        final styleFont = rootStyle?.fontSize ?? 0.0;
         failures.add(
-          '$deviceName page $page: rendered line width '
+          '$deviceName page $page: Quran glyph line width '
           '${maxLineWidth.toStringAsFixed(1)} exceeds '
           'page width ${pageRect.width.toStringAsFixed(1)} '
           'at font ${styleFont.toStringAsFixed(2)}',
         );
+      }
+
+      RenderBox? inlineChild = paragraph.firstChild;
+      while (inlineChild != null) {
+        final childRect = inlineChild.localToGlobal(Offset.zero) & inlineChild.size;
+        if (childRect.width > pageRect.width + 1 ||
+            childRect.left < pageRect.left - 1 ||
+            childRect.right > pageRect.right + 1) {
+          failures.add(
+            '$deviceName page $page: inline heading exceeds page frame',
+          );
+          break;
+        }
+        final childData = inlineChild.parentData! as TextParentData;
+        inlineChild = childData.nextSibling;
       }
       if (paragraph.size.height > pageRect.height + 1) {
         failures.add(
