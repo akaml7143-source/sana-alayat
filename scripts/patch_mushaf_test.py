@@ -59,7 +59,7 @@ new_assertions = """    // Pages 1-2 include a top-spacing WidgetSpan, not a pri
       failures.add(
         '$deviceName page $page: $paintedRows painted rows; expected $expectedRows; '
         'hard-break rows=$hardBreakRows; paragraphHeight=${paragraph.size.height.toStringAsFixed(1)}; '
-        'pageHeight=${pageRect.height.toStringAsFixed(1)}; '
+        'pageHeight=${tester.getRect(find.byType(qcf.PageviewQuran)).height.toStringAsFixed(1)}; '
         'textStart=${qcfText.substring(0, qcfText.length > 16 ? 16 : qcfText.length)}',
       );
     }"""
