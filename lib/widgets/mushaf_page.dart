@@ -124,7 +124,7 @@ class _MushafPageState extends State<MushafPage> {
                 // Keep the QCF line width tied to the available page width.
                 // Scaling the font down to fit the shorter footer-reduced height
                 // was causing several Madani pages to collapse from 15 lines to 14.
-                final fitScale = widthScale;
+                final fitScale = widthScale * 0.78;
 
                 final screen = MediaQuery.of(context);
                 final qcfMedia = screen.copyWith(
