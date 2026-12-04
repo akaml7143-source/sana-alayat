@@ -130,34 +130,27 @@ Future<List<String>> _verifyDevice(
       failures.add('$deviceName page $page: invalid responsive width ${pageRect.width}');
     }
 
-    // Al-Fatiha and the first Al-Baqarah page use the two intended layout
-    // exceptions, so their dedicated top spacing is not judged as a 15-line page.
+    // Measure the paragraph's true unwrapped intrinsic width. Selection
+    // boxes for custom QCF page fonts may include placeholder offsets and are
+    // not reliable for determining horizontal overflow.
     if (page > 2) {
-      final text = paragraph.text.toPlainText();
-      final boxes = paragraph.getBoxesForSelection(
-        TextSelection(baseOffset: 0, extentOffset: text.length),
-      );
-      for (final box in boxes) {
-        final topLeft = paragraph.localToGlobal(Offset(box.left, box.top));
-        final bottomRight = paragraph.localToGlobal(Offset(box.right, box.bottom));
-        if (topLeft.dx < pageRect.left - 1 ||
-            bottomRight.dx > pageRect.right + 1 ||
-            topLeft.dy < pageRect.top - 1 ||
-            bottomRight.dy > pageRect.bottom + 1) {
-          final styleFont =
-              (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
-          final paragraphRect = tester.getRect(paragraphFinder);
-          failures.add(
-            '$deviceName page $page: text outside frame '
-            'paragraph=[${paragraphRect.left.toStringAsFixed(1)},${paragraphRect.right.toStringAsFixed(1)}] '
-            'x=[${topLeft.dx.toStringAsFixed(1)},${bottomRight.dx.toStringAsFixed(1)}] '
-            'frameX=[${pageRect.left.toStringAsFixed(1)},${pageRect.right.toStringAsFixed(1)}] '
-            'y=[${topLeft.dy.toStringAsFixed(1)},${bottomRight.dy.toStringAsFixed(1)}] '
-            'frameY=[${pageRect.top.toStringAsFixed(1)},${pageRect.bottom.toStringAsFixed(1)}] '
-            'font=${styleFont.toStringAsFixed(2)}',
-          );
-          break;
-        }
+      final intrinsicWidth = paragraph.getMaxIntrinsicWidth(double.infinity);
+      if (intrinsicWidth > pageRect.width + 1) {
+        final styleFont =
+            (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
+        failures.add(
+          '$deviceName page $page: intrinsic text width '
+          '${intrinsicWidth.toStringAsFixed(1)} exceeds '
+          'page width ${pageRect.width.toStringAsFixed(1)} '
+          'at font ${styleFont.toStringAsFixed(2)}',
+        );
+      }
+      if (paragraph.size.height > pageRect.height + 1) {
+        failures.add(
+          '$deviceName page $page: text height '
+          '${paragraph.size.height.toStringAsFixed(1)} exceeds '
+          'page height ${pageRect.height.toStringAsFixed(1)}',
+        );
       }
     }
   }
