@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch the preserved Mushaf test to count actual laid-out rows."""
+"""Patch the preserved Mushaf test to count actual laid-out visual rows."""
 from pathlib import Path
 
 path = Path("test/mushaf_page_test.dart")
@@ -11,31 +11,41 @@ if start < 0 or end < 0:
     raise SystemExit("Could not locate painted-row helper boundaries.")
 
 helper = """int _visualLineCount(RenderParagraph paragraph) {
-  // Count actual visual line boundaries from Flutter's laid-out paragraph.
-  // Placeholder widgets remain part of their containing text line.
+  // Read row positions from the laid-out paragraph itself. Text selection
+  // boxes cover glyphs; RenderParagraph children add inline WidgetSpan rows.
   final plainText = paragraph.text.toPlainText(includePlaceholders: true);
   if (plainText.isEmpty) return 0;
 
-  final visualLines = <String>{};
-  var offset = 0;
-  while (offset < plainText.length) {
-    final boundary = paragraph.getLineBoundary(
-      TextPosition(offset: offset),
-    );
-    if (boundary.end <= offset) {
-      offset++;
-      continue;
+  final rowTops = <double>[];
+  void addRow(double top) {
+    if (!rowTops.any((existing) => (existing - top).abs() < 1.5)) {
+      rowTops.add(top);
     }
-    visualLines.add('${boundary.start}:${boundary.end}');
-    offset = boundary.end;
   }
-  return visualLines.length;
+
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: plainText.length),
+    boxHeightStyle: BoxHeightStyle.tight,
+    boxWidthStyle: BoxWidthStyle.tight,
+  );
+  for (final box in boxes) {
+    addRow(box.top);
+  }
+
+  RenderBox? child = paragraph.firstChild;
+  while (child != null) {
+    final data = child.parentData! as TextParentData;
+    final offset = data.offset;
+    addRow(offset.dy);
+    child = data.nextSibling;
+  }
+
+  return rowTops.length;
 }
 
 """
 s = s[:start] + helper + s[end:]
 
-# Normalize the older two-branch assertion into one explicit 8/15 check.
 old_assertions = """    if (page > 2 && lines != 15) {
       failures.add('$deviceName page $page: $lines actually painted rows; expected 15');
     }
@@ -51,8 +61,6 @@ new_assertions = """    final expectedRows = page <= 2 ? 8 : 15;
 if old_assertions in s:
     s = s.replace(old_assertions, new_assertions, 1)
 
-# Support a test already normalized by an earlier run, but never weaken the
-# requirement that the test explicitly checks the Madani 8/15 line counts.
 if "final expectedRows = page <= 2 ? 8 : 15;" not in s:
     raise SystemExit("Could not install explicit 8/15 Madani line assertions.")
 
@@ -63,5 +71,8 @@ if "final lines = _visualLineCount(paragraph);" not in s:
     else:
         raise SystemExit("Painted-row assertion is not using the layout helper.")
 
+if "getLineBoundary" in s or "getBoxesForSelection" not in s:
+    raise SystemExit("Invalid painted-row helper was not replaced.")
+
 path.write_text(s, encoding="utf-8")
-print("Mushaf test verifies actual painted rows and explicit 8/15 Madani line counts.")
+print("Mushaf test counts rendered row positions and checks explicit 8/15 Madani rows.")
