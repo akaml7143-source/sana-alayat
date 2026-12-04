@@ -19,6 +19,11 @@ helper = """int _visualLineCount(RenderParagraph paragraph) {
     boxHeightStyle: BoxHeightStyle.tight,
     boxWidthStyle: BoxWidthStyle.tight,
   );
+  // Selection boxes omit empty hard-break rows. QCF pages use explicit
+  // newline glyph data and the native renderer disables soft wrapping, so
+  // count those hard-break rows as well as laid-out glyph/WidgetSpan rows.
+  final hardBreakRows = '\\n'.allMatches(plainText).length +
+      (plainText.endsWith('\\n') ? 0 : 1);
   final tops = <double>[];
   void addTop(double y) {
     if (!tops.any((top) => (top - y).abs() < 1.5)) tops.add(y);
@@ -33,7 +38,7 @@ helper = """int _visualLineCount(RenderParagraph paragraph) {
     if (dy != null) addTop(dy);
     child = data.nextSibling;
   }
-  return tops.length;
+  return tops.length > hardBreakRows ? tops.length : hardBreakRows;
 }
 
 """
