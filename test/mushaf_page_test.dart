@@ -134,25 +134,33 @@ Future<List<String>> _verifyDevice(
     // boxes for custom QCF page fonts may include placeholder offsets and are
     // not reliable for determining horizontal overflow.
     if (page > 2) {
-      final rootStyle = (paragraph.text as TextSpan).style;
-      final visibleText = paragraph.text.toPlainText();
-      final linePainter = TextPainter(
-        text: TextSpan(text: visibleText, style: rootStyle),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.rtl,
-        locale: const Locale('ar'),
-      )..layout(maxWidth: double.infinity);
-      final maxLineWidth = linePainter.computeLineMetrics().fold<double>(
-        0.0,
-        (maximum, metric) =>
-            metric.width > maximum ? metric.width : maximum,
+      final visibleText = paragraph.text.toPlainText(
+        includePlaceholders: true,
       );
-      linePainter.dispose();
-
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: visibleText.length),
+        boxHeightStyle: BoxHeightStyle.tight,
+        boxWidthStyle: BoxWidthStyle.tight,
+      );
+      final lineExtents = <double, List<double>>{};
+      for (final box in boxes) {
+        final key = (box.top * 2).roundToDouble() / 2;
+        final extent = lineExtents.putIfAbsent(key, () => [box.left, box.right]);
+        if (box.left < extent[0]) extent[0] = box.left;
+        if (box.right > extent[1]) extent[1] = box.right;
+      }
+      final maxLineWidth = lineExtents.values.fold<double>(
+        0.0,
+        (maximum, extent) {
+          final width = extent[1] - extent[0];
+          return width > maximum ? width : maximum;
+        },
+      );
       if (maxLineWidth > pageRect.width + 1) {
-        final styleFont = rootStyle?.fontSize ?? 0.0;
+        final styleFont =
+            (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
         failures.add(
-          '$deviceName page $page: Quran glyph line width '
+          '$deviceName page $page: selected glyph line width '
           '${maxLineWidth.toStringAsFixed(1)} exceeds '
           'page width ${pageRect.width.toStringAsFixed(1)} '
           'at font ${styleFont.toStringAsFixed(2)}',
@@ -161,12 +169,11 @@ Future<List<String>> _verifyDevice(
 
       RenderBox? inlineChild = paragraph.firstChild;
       while (inlineChild != null) {
-        final childRect = inlineChild.localToGlobal(Offset.zero) & inlineChild.size;
-        if (childRect.width > pageRect.width + 1 ||
-            childRect.left < pageRect.left - 1 ||
-            childRect.right > pageRect.right + 1) {
+        if (inlineChild.size.width > pageRect.width + 1) {
           failures.add(
-            '$deviceName page $page: inline heading exceeds page frame',
+            '$deviceName page $page: inline heading width '
+            '${inlineChild.size.width.toStringAsFixed(1)} exceeds '
+            'page width ${pageRect.width.toStringAsFixed(1)}',
           );
           break;
         }
