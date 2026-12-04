@@ -77,127 +77,6 @@ measure_block = """
             ? 20 * sp
             : baseFontSize - (17 * sp);
     double responsiveFontSize = renderFontSize;
-
-    if (pageNumber > 2) {
-      final measurementSpans = <InlineSpan>[];
-      for (final rawRange in ranges) {
-        final range = rawRange as Map;
-        final surah = int.parse(range['surah'].toString());
-        final start = int.parse(range['start'].toString());
-        final end = int.parse(range['end'].toString());
-
-        for (var verse = start; verse <= end; verse++) {
-          if (verse == start && verse == 1) {
-            if (theme.showHeader) {
-              // The matching header WidgetSpan is isolated on its own row below.
-              measurementSpans.add(const TextSpan(text: "\\n"));
-            }
-            if (theme.showBasmala && pageNumber != 187) {
-              if (theme.basmalaBuilder == null) {
-                final basmalaFontSize =
-                    getScreenType(context) == ScreenType.large
-                        ? theme.basmalaFontSizeLarge * sp
-                        : theme.basmalaFontSizeSmall * sp;
-                measurementSpans.add(
-                  TextSpan(
-                    text: " ﱁ  ﱂﱃﱄ\\n",
-                    style: TextStyle(
-                      fontFamily: "QCF_P001",
-                      package: 'qcf_quran',
-                      fontSize: basmalaFontSize,
-                      color: theme.basmalaColor,
-                    ),
-                  ),
-                );
-              } else {
-                measurementSpans.add(const TextSpan(text: "\\n"));
-              }
-            }
-          }
-
-          final fullVerseText = getVerseQCF(
-            surah,
-            verse,
-            verseEndSymbol: true,
-          );
-          final hasTrailingNewline = fullVerseText.endsWith('\\n');
-          var verseText = getVerseQCF(
-            surah,
-            verse,
-            verseEndSymbol: false,
-          );
-
-          if (verse == start &&
-              verseText.startsWith(String.fromCharCode(10))) {
-            verseText = verseText.substring(1);
-          }
-          if (verse == start && verseText.length > 1) {
-            verseText = verseText.substring(0, 1) +
-                String.fromCharCode(8202) +
-                verseText.substring(1);
-          }
-
-          measurementSpans.add(
-            TextSpan(
-              text: verseText,
-              children: [
-                TextSpan(
-                  text: getVerseNumberQCF(surah, verse),
-                  style: TextStyle(
-                    fontFamily: pageFont,
-                    package: 'qcf_quran',
-                    color: theme.verseNumberColor,
-                    height: theme.verseNumberHeight * h,
-                  ),
-                ),
-                if (hasTrailingNewline) const TextSpan(text: '\\n'),
-              ],
-            ),
-          );
-        }
-      }
-
-      final linePainter = TextPainter(
-        text: TextSpan(
-          children: measurementSpans,
-          style: TextStyle(
-            fontFamily: pageFont,
-            package: 'qcf_quran',
-            fontSize: renderFontSize,
-            height: theme.verseHeight * h,
-            color: theme.verseTextColor,
-            letterSpacing: theme.letterSpacing,
-            wordSpacing: theme.wordSpacing,
-          ),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.rtl,
-        locale: const Locale('ar'),
-      )..layout(maxWidth: double.infinity);
-
-      var longestLineWidth = 0.0;
-      for (final line in linePainter.computeLineMetrics()) {
-        if (line.width > longestLineWidth) {
-          longestLineWidth = line.width;
-        }
-      }
-      linePainter.dispose();
-
-      final availableTextWidth =
-          (screenSize.width - 16.0).clamp(1.0, screenSize.width).toDouble();
-      if (pageNumber == 50 || pageNumber == 56 || pageNumber == 106) {
-        debugPrint(
-          'QCF_FIT page=$pageNumber max=$longestLineWidth '
-          'available=$availableTextWidth base=$renderFontSize',
-        );
-      }
-      if (longestLineWidth > availableTextWidth && longestLineWidth > 0) {
-        final widthFit = (availableTextWidth / longestLineWidth)
-            .clamp(0.35, 1.0)
-            .toDouble();
-        responsiveFontSize = renderFontSize * widthFit;
-      }
-    }
 """
 
 if "responsiveFontSize = renderFontSize * widthFit;" not in page_source:
@@ -238,5 +117,57 @@ if page_source.count(header_old) == 1:
 elif page_source.count(header_new) != 1:
     raise SystemExit("Could not isolate the QCF surah header on its own row.")
 
-page_file.write_text(page_source, encoding="utf-8")
-print("QCF page rows measured with matching verse spans; header separated; responsive font fitting enabled.")
+fit_block = """
+    if (pageNumber > 2) {
+      // Measure the same TextSpan runs that are actually rendered. This
+      // includes each verse number and basmala with its own font/style.
+      final fitSpans = verseSpans.whereType<TextSpan>().toList();
+      final fitPainter = TextPainter(
+        text: TextSpan(
+          children: fitSpans,
+          style: TextStyle(
+            fontFamily: pageFont,
+            package: 'qcf_quran',
+            fontSize: renderFontSize,
+            color: theme.verseTextColor,
+            height: isPortrait ? theme.verseHeight * h : 4 * h,
+            letterSpacing: theme.letterSpacing,
+            wordSpacing: theme.wordSpacing,
+          ),
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        locale: const Locale('ar'),
+      )..layout(maxWidth: double.infinity);
+
+      var longestLineWidth = 0.0;
+      for (final line in fitPainter.computeLineMetrics()) {
+        if (line.width > longestLineWidth) {
+          longestLineWidth = line.width;
+        }
+      }
+      fitPainter.dispose();
+
+      final availableTextWidth =
+          (screenSize.width - 16.0).clamp(1.0, screenSize.width).toDouble();
+      if (longestLineWidth > availableTextWidth && longestLineWidth > 0) {
+        final widthFit = (availableTextWidth / longestLineWidth)
+            .clamp(0.35, 1.0)
+            .toDouble();
+        responsiveFontSize = renderFontSize * widthFit;
+      }
+    }
+"""
+fit_anchor = """return Stack(
+      children: ["""
+if "final fitSpans = verseSpans.whereType<TextSpan>().toList();" not in page_source:
+    if page_source.count(fit_anchor) != 1:
+        raise SystemExit("Could not locate the completed QCF verse spans for responsive measurement.")
+    page_source = page_source.replace(
+        fit_anchor,
+        fit_block + "\n" + fit_anchor,
+        1,
+    )
+
+
+print("QCF page rows measured from the rendered verse spans; header separated; responsive font fitting enabled.")
