@@ -134,19 +134,20 @@ measure_block = r'''
     for (final line in measurePainter.computeLineMetrics()) {
       if (line.width > longestLineWidth) longestLineWidth = line.width;
     }
+    final naturalTextHeight = measurePainter.height;
     measurePainter.dispose();
 
     final widthFit = longestLineWidth > 0
         ? availableTextWidth / longestLineWidth
         : 1.0;
-    final heightFit = measurePainter.height > 0
-        ? availableTextHeight / measurePainter.height
+    final heightFit = naturalTextHeight > 0
+        ? availableTextHeight / naturalTextHeight
         : 1.0;
     // Scale glyphs uniformly to fit both page width and page height.
     // Keep the native Madinah line-height ratio; never squeeze line spacing
     // independently, which distorts the printed Mushaf proportions.
-    final responsiveScale = math.min(1.0, math.min(widthFit, heightFit))
-        .clamp(0.20, 1.0).toDouble();
+    final fitScale = widthFit < heightFit ? widthFit : heightFit;
+    final responsiveScale = fitScale.clamp(0.20, 1.0).toDouble();
 
 '''
 page_source = page_source.replace(measure_anchor, measure_block + measure_anchor, 1)
