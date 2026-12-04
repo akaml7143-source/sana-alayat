@@ -62,6 +62,23 @@ jobs:
               raise SystemExit("Could not isolate the Tanzil record parser")
           path.write_text(source.replace(old, new, 1), encoding="utf-8")
           PY
+          # Align superscript-alef/maqsurah orthography for comparison only.
+          # Display text continues to come verbatim from the pinned Tanzil file.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/prepare_plain_madinah.py")
+          source = path.read_text(encoding="utf-8")
+          old = "def normalize(value: str) -> str:\n    out: list[str] = []\n"
+          new = (
+              "def normalize(value: str) -> str:\n"
+              "    # Tanzil ىٰ and layout-script ا are orthographic equivalents here.\n"
+              "    value = value.replace('ىٰ', 'ا')\n"
+              "    out: list[str] = []\n"
+          )
+          if source.count(old) != 1:
+              raise SystemExit("Could not isolate the text normalization function")
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          PY
 
       - name: Download independently licensed Quran text and Madinah layout
         run: |
