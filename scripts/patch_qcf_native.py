@@ -61,20 +61,23 @@ if page_source.count(range_loop_old) != 1:
     raise SystemExit("Could not isolate native QCF page range loop.")
 page_source = page_source.replace(range_loop_old, range_loop_new, 1)
 
-leading_break_pattern = re.compile(
-    r"""(?m)^(\\s*)if\\s*\\(\\s*v\\s*==\\s*ranges\\[0\\]\\['start'\\]\\s*&&\\s*textWithoutSymbol\\.startsWith\\("\\\\n"\\)\\s*\\)\\s*\\{\\s*$"""
-)
-matches = list(leading_break_pattern.finditer(page_source))
-if len(matches) != 1:
+lines = page_source.splitlines(keepends=True)
+matching_indices = [
+    i for i, line in enumerate(lines)
+    if "v == ranges[0]['start']" in line
+    and "textWithoutSymbol.startsWith(" in line
+]
+if len(matching_indices) != 1:
     raise SystemExit(
-        f"Could not isolate first-verse newline handling (found {len(matches)} matches)."
+        f"Could not isolate first-verse newline handling (found {len(matching_indices)} matches)."
     )
-indent = matches[0].group(1)
-leading_break_new = (
+line_index = matching_indices[0]
+indent = lines[line_index][:len(lines[line_index]) - len(lines[line_index].lstrip())]
+lines[line_index] = (
     indent + 'if (rangeIndex == 0 && v == start && '
-    'textWithoutSymbol.startsWith("\\\\n")) {'
+    'textWithoutSymbol.startsWith("\\n")) {\n'
 )
-page_source = leading_break_pattern.sub(lambda _: leading_break_new, page_source, count=1)
+page_source = "".join(lines)
 
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
