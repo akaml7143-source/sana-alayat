@@ -120,13 +120,18 @@ header_old = (
     "            );"
 )
 header_new = (
-    "verseSpans.add(\n"
+    "if (pageNumber > 2 && rangeIndex > 0) {\n"
+    "              verseSpans.add(const TextSpan(text: '\\n'));\n"
+    "            }\n"
+    "            verseSpans.add(\n"
     "              WidgetSpan(\n"
     "                child: HeaderWidget(suraNumber: surah, theme: theme),\n"
     "                alignment: PlaceholderAlignment.middle,\n"
     "              ),\n"
     "            );\n"
-    "            verseSpans.add(const TextSpan(text: '\\n'));"
+    "            if (pageNumber > 2) {\n"
+    "              verseSpans.add(const TextSpan(text: '\\n'));\n"
+    "            }"
 )
 if page_source.count(header_old) == 1:
     page_source = page_source.replace(header_old, header_new, 1)
