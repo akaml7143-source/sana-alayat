@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch QCF to preserve authored line breaks and fit them to the page."""
+"""Keep native QCF fonts and explicit line breaks on every device."""
 import json
 import re
 from pathlib import Path
@@ -25,7 +25,7 @@ page_file = package_root / "lib" / "src" / "qcf_page.dart"
 if not font_file.is_file() or not page_file.is_file():
     raise SystemExit("The expected QCF font or page renderer source was not found.")
 
-# Remove the package's fixed 15px tablet branch. Keep the native per-page sizes.
+# Remove the package's fixed 15px tablet branch. Keep its native per-page curve.
 font_source = font_file.read_text(encoding="utf-8")
 font_source, removed_large_rule = re.subn(
     r"else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.large\)"
@@ -41,46 +41,19 @@ if removed_large_rule == 0 and re.search(
     raise SystemExit("Could not safely remove the tablet 15px QCF font branch.")
 font_file.write_text(font_source, encoding="utf-8")
 
-# QCF records already contain explicit line separators. Disable automatic
-# soft wrapping and scale the complete native paragraph to the page viewport.
+# Page glyph records already encode the original newline boundaries. Disable
+# automatic soft wrapping so a narrow device cannot turn one authored row into
+# two visual rows; the app scales the font and page canvas together.
 page_source = page_file.read_text(encoding="utf-8")
-old_layout = """                  SizedBox(
-                    width: double.infinity,
-                    child: Padding(
-                      padding: EdgeInsets.zero,
-                      child: Text.rich(
-                        TextSpan(children: verseSpans),"""
-new_layout = """                  SizedBox(
-                    width: screenSize.width,
-                    height: screenSize.height,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: EdgeInsets.zero,
-                        child: Text.rich(
-                          TextSpan(children: verseSpans),
-                          softWrap: false,"""
-if old_layout in page_source:
-    page_source = page_source.replace(old_layout, new_layout, 1)
-elif "softWrap: false" not in page_source or "FittedBox(" not in page_source:
-    raise SystemExit("Could not safely wrap the QCF paragraph in a fit-to-page canvas.")
-
-old_closings = """                          wordSpacing: theme.wordSpacing,
-                        ),
-                      ),
-                    ),
-                  ),"""
-new_closings = """                          wordSpacing: theme.wordSpacing,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),"""
-if old_closings in page_source:
-    page_source = page_source.replace(old_closings, new_closings, 1)
-elif "FittedBox(" not in page_source:
-    raise SystemExit("QCF page wrapper closing structure did not match.")
+text_anchor = "                        TextSpan(children: verseSpans),"
+if text_anchor in page_source:
+    page_source = page_source.replace(
+        text_anchor,
+        text_anchor + "\n                        softWrap: false,",
+        1,
+    )
+elif "softWrap: false" not in page_source:
+    raise SystemExit("Could not safely disable automatic QCF soft wrapping.")
 
 page_file.write_text(page_source, encoding="utf-8")
-print("QCF authored lines preserved; paragraph scales down to the available page size.")
+print("QCF explicit line breaks enabled; native page fonts retained.")
