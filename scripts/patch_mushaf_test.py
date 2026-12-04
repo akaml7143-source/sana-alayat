@@ -22,8 +22,8 @@ helper = """int _visualLineCount(RenderParagraph paragraph) {
   // Selection boxes omit empty hard-break rows. QCF pages use explicit
   // newline glyph data and the native renderer disables soft wrapping, so
   // count those hard-break rows as well as laid-out glyph/WidgetSpan rows.
-  final hardBreakRows = '\\n'.allMatches(plainText).length +
-      (plainText.endsWith('\\n') ? 0 : 1);
+  // A terminal newline also starts the final (empty) line in Flutter layout.
+  final hardBreakRows = '\\n'.allMatches(plainText).length + 1;
   final tops = <double>[];
   void addTop(double y) {
     if (!tops.any((top) => (top - y).abs() < 1.5)) tops.add(y);
