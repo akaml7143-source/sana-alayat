@@ -164,7 +164,7 @@ if "responsiveFontSize = renderFontSize * widthFit;" not in page_source:
         raise SystemExit("Could not locate the QCF page font measurement anchor.")
     page_source = page_source.replace(
         measure_anchor,
-        measure_block + "\\n" + measure_anchor,
+        measure_block + "\n" + measure_anchor,
         1,
     )
 
