@@ -47,7 +47,7 @@ for page in range(1, 605):
                     raise SystemExit(
                         f"Invalid QPC word mapping on page {page}: {location}"
                     )
-                is_verse_end = bool(re.search(r"\\s+[٠-٩]+$", word.get("word", "")))
+                is_verse_end = bool(re.search(r"\s+[٠-٩]+$", word.get("word", "")))
                 words.append([int(parts[0]), int(parts[1]), glyph, is_verse_end])
             if not words:
                 raise SystemExit(f"Empty text row on page {page}")
