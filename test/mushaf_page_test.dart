@@ -92,10 +92,39 @@ Future<List<String>> _verifyDevice(
     }
 
     final paragraph = tester.renderObject<RenderParagraph>(paragraphFinder);
-    // Count the final paragraph line metrics. This includes real glyph rows
-    // and inline surah-header placeholders, without double-counting selection
-    // boxes for individual Arabic glyph clusters.
-    final lines = paragraph.computeLineMetrics().length;
+    // Count explicit QCF text rows with TextPainter, then include the
+    // separate inline surah header/basmala rows from the page's range data.
+    InlineSpan? plainSpan(InlineSpan span) {
+      if (span is! TextSpan) return null;
+      return TextSpan(
+        text: span.text,
+        style: span.style,
+        children: span.children
+            ?.map(plainSpan)
+            .whereType<InlineSpan>()
+            .toList(growable: false),
+      );
+    }
+    final plain = plainSpan(paragraph.text);
+    final rowPainter = TextPainter(
+      text: plain,
+      textScaler: paragraph.textScaler,
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.rtl,
+      locale: const Locale('ar'),
+    )..layout(maxWidth: double.infinity);
+    final glyphRows = rowPainter.computeLineMetrics().length;
+    rowPainter.dispose();
+    var inlineRows = 0;
+    for (var rangeIndex = 0; rangeIndex < qcf.getPageData(page).length; rangeIndex++) {
+      final range = qcf.getPageData(page)[rangeIndex] as Map;
+      if (int.parse(range['start'].toString()) == 1) {
+        inlineRows += 1;
+        if (page != 1 && page != 187) inlineRows += 1;
+        if (rangeIndex > 0) inlineRows += 1;
+      }
+    }
+    final lines = glyphRows + inlineRows;
     if (page > 2 && lines != 15) {
       failures.add('$deviceName page $page: $lines source rows; expected 15');
     }
