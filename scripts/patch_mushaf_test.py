@@ -53,9 +53,15 @@ old_assertions = """    if (page > 2 && lines != 15) {
 new_assertions = """    // Pages 1-2 include a top-spacing WidgetSpan, not a printed text row.
     final paintedRows = lines - (page <= 2 ? 1 : 0);
     final expectedRows = page <= 2 ? 8 : 15;
+    final qcfText = paragraph.text.toPlainText(includePlaceholders: true);
+    final hardBreakRows = qcfText.split(String.fromCharCode(10)).length;
+    final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
     if (paintedRows != expectedRows) {
       failures.add(
-        '$deviceName page $page: $paintedRows painted rows; expected $expectedRows',
+        '$deviceName page $page: $paintedRows painted rows; expected $expectedRows; '
+        'hard-break rows=$hardBreakRows; paragraphHeight=${paragraph.size.height.toStringAsFixed(1)}; '
+        'pageHeight=${pageRect.height.toStringAsFixed(1)}; '
+        'textStart=${qcfText.substring(0, qcfText.length > 16 ? 16 : qcfText.length)}',
       );
     }"""
 if old_assertions in s:
