@@ -16,13 +16,9 @@ root = Path(".")
 checkout = Path("/tmp/sana-mushaf-layout")
 if not (checkout / ".git").exists():
     subprocess.run([
-        "git", "clone", "--depth", "1", "--filter=blob:none", "--sparse",
+        "git", "clone", "--depth", "1",
         "https://github.com/zonetecde/mushaf-layout.git", str(checkout)
     ], check=True)
-subprocess.run(
-    ["git", "-C", str(checkout), "sparse-checkout", "set", "mushaf"],
-    check=True,
-)
 
 pages = {}
 for page in range(1, 605):
