@@ -83,7 +83,8 @@ page_source = page_source.replace(
     verse_number_anchor,
     verse_number_anchor
     + "        final bool hasTrailingNewline = "
-    + "getVerseQCF(surah, v, verseEndSymbol: true).endsWith('\\n');\n",
+    + "getVerseQCF(surah, v, verseEndSymbol: true).endsWith('\\n') "
+    + "&& !(rangeIndex == ranges.length - 1 && v == end);\n",
     1,
 )
 
