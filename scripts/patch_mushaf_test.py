@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify actual laid-out paragraph rows, including inline heading placeholders."""
+"""Patch the preserved Mushaf test to count actual laid-out rows."""
 from pathlib import Path
 
 path = Path("test/mushaf_page_test.dart")
@@ -11,10 +11,8 @@ if start < 0 or end < 0:
     raise SystemExit("Could not locate painted-row helper boundaries.")
 
 helper = """int _visualLineCount(RenderParagraph paragraph) {
-  // Ask the actual laid-out paragraph for each visual line boundary.
-  // This includes explicit QCF line breaks, automatic wraps, and inline
-  // placeholder spans (such as the surah heading) without double-counting
-  // their RenderBox children as separate rows.
+  // Count actual visual line boundaries from Flutter's laid-out paragraph.
+  // Placeholder widgets remain part of their containing text line.
   final plainText = paragraph.text.toPlainText(includePlaceholders: true);
   if (plainText.isEmpty) return 0;
 
@@ -37,10 +35,33 @@ helper = """int _visualLineCount(RenderParagraph paragraph) {
 """
 s = s[:start] + helper + s[end:]
 
-if "final lines = _visualLineCount(paragraph);" not in s:
-    raise SystemExit("Painted-row assertion is not using the layout helper.")
+# Normalize the older two-branch assertion into one explicit 8/15 check.
+old_assertions = """    if (page > 2 && lines != 15) {
+      failures.add('$deviceName page $page: $lines actually painted rows; expected 15');
+    }
+    if (page <= 2 && lines != 8) {
+      failures.add('$deviceName page $page: $lines actually painted rows; expected 8');
+    }"""
+new_assertions = """    final expectedRows = page <= 2 ? 8 : 15;
+    if (lines != expectedRows) {
+      failures.add(
+        '$deviceName page $page: $lines painted rows; expected $expectedRows',
+      );
+    }"""
+if old_assertions in s:
+    s = s.replace(old_assertions, new_assertions, 1)
+
+# Support a test already normalized by an earlier run, but never weaken the
+# requirement that the test explicitly checks the Madani 8/15 line counts.
 if "final expectedRows = page <= 2 ? 8 : 15;" not in s:
-    raise SystemExit("Expected 8/15 Madani line assertions are missing.")
+    raise SystemExit("Could not install explicit 8/15 Madani line assertions.")
+
+if "final lines = _visualLineCount(paragraph);" not in s:
+    old_count = "    final lines = paragraph.computeLineMetrics().length;"
+    if old_count in s:
+        s = s.replace(old_count, "    final lines = _visualLineCount(paragraph);", 1)
+    else:
+        raise SystemExit("Painted-row assertion is not using the layout helper.")
 
 path.write_text(s, encoding="utf-8")
-print("Mushaf test now counts actual paragraph line boundaries without double-counting inline widgets.")
+print("Mushaf test verifies actual painted rows and explicit 8/15 Madani line counts.")
