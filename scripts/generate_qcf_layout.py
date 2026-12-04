@@ -26,9 +26,11 @@ subprocess.run(
 
 pages = {}
 for page in range(1, 605):
-    source = checkout / "mushaf" / f"page-{page:03d}.json"
-    if not source.is_file():
+    candidates = list((checkout / "mushaf").rglob(f"page-{page:03d}.json"))
+    if not candidates:
         raise SystemExit(f"Missing authoritative layout for page {page}")
+    # Prefer the QPC2 mapping, which matches the page-specific QCF glyph stream.
+    source = next((path for path in candidates if "QPC2" in path.parts), candidates[0])
     payload = json.loads(source.read_text(encoding="utf-8"))
     rows = []
     for line in payload.get("lines", []):
