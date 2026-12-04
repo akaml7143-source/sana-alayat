@@ -76,22 +76,22 @@ page_source = page_start_checks
 # The package helper strips the terminal verse glyph and, when present,
 # the newline attached to it. Restore that original QCF line break after the
 # verse-number glyph so every page keeps its source 15-line layout.
-verse_number_anchor = "        InlineSpan verseNumberSpan;\\n"
+verse_number_anchor = "        InlineSpan verseNumberSpan;\n"
 if page_source.count(verse_number_anchor) != 1:
     raise SystemExit("Could not locate native QCF verse-number declaration.")
 page_source = page_source.replace(
     verse_number_anchor,
     verse_number_anchor
     + "        final bool hasTrailingNewline = "
-    + "getVerseQCF(surah, v, verseEndSymbol: true).endsWith('\\\\n');\\n",
+    + "getVerseQCF(surah, v, verseEndSymbol: true).endsWith('\\n');\n",
     1,
 )
 
 children_old = "            children: [verseNumberSpan],"
 children_new = (
-    "            children: [\\n"
-    "              verseNumberSpan,\\n"
-    "              if (hasTrailingNewline) const TextSpan(text: '\\\\n'),\\n"
+    "            children: [\n"
+    "              verseNumberSpan,\n"
+    "              if (hasTrailingNewline) const TextSpan(text: '\\n'),\n"
     "            ],"
 )
 if page_source.count(children_old) != 1:
