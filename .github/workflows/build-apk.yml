@@ -58,6 +58,9 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Generate authoritative 604-page Mushaf layout
+        run: python3 scripts/generate_qcf_layout.py
+
       - name: Apply responsive QCF font sizing
         run: python3 scripts/patch_qcf_package.py
 
