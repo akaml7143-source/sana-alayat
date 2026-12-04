@@ -87,7 +87,7 @@ span_old = (
     "                    : null,\\n"
     "            children: [\\n"
     "              verseNumberSpan,\\n"
-    "              if (hasTrailingNewline) const TextSpan(text: '\n'),\\n"
+    "              if (hasTrailingNewline) const TextSpan(text: '\\n'),\\n"
     "            ],\\n"
     "          ),\\n"
     "        );"
