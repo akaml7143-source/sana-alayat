@@ -92,6 +92,22 @@ jobs:
           git -C /tmp/tanzil checkout --detach 052b515f3a24dfacbe4cafc3b89f0681a447f462
           git -C /tmp/tanzil sparse-checkout set data
 
+      - name: Remove only the trailing Tanzil license notice
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("/tmp/tanzil/data/quran-uthmani.txt")
+          lines = source.read_text(encoding="utf-8-sig").splitlines()
+          # Tanzil's pinned Uthmani file contains 6,236 verse records first;
+          # the remaining lines are its required license/copyright notice.
+          verses = lines[:6236]
+          if len(verses) != 6236 or any(not line.strip() for line in verses):
+              raise SystemExit("Tanzil source does not contain 6,236 complete verse records")
+          cleaned = Path("/tmp/quran-uthmani-verses.txt")
+          cleaned.write_text("\\n".join(verses) + "\\n", encoding="utf-8")
+          print(f"Verified {len(verses)} Tanzil verse records; excluded {len(lines) - len(verses)} trailing license lines.")
+          PY
+
       - name: Apply reader and search updates
         run: python3 scripts/patch_sana.py
 
@@ -99,7 +115,7 @@ jobs:
         run: |
           python3 scripts/prepare_plain_madinah.py \
             --layout /tmp/madinah-mushaf-json/pages \
-            --text /tmp/tanzil/data/quran-uthmani.txt \
+            --text /tmp/quran-uthmani-verses.txt \
             --output assets/madinah_pages.json
 
       - name: Replace QCF page renderer with responsive Arabic text renderer
