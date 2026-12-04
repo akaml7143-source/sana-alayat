@@ -55,7 +55,6 @@ new_assertions = """    // Pages 1-2 include a top-spacing WidgetSpan, not a pri
     final expectedRows = page <= 2 ? 8 : 15;
     final qcfText = paragraph.text.toPlainText(includePlaceholders: true);
     final hardBreakRows = qcfText.split(String.fromCharCode(10)).length;
-    final pageRect = tester.getRect(find.byType(qcf.PageviewQuran));
     if (paintedRows != expectedRows) {
       failures.add(
         '$deviceName page $page: $paintedRows painted rows; expected $expectedRows; '
