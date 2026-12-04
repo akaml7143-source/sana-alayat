@@ -444,25 +444,22 @@ page_source = page_source.replace(
     1,
 )
 
-# The old package used a 4x line-height for every landscape page. That
-# multiplies the height of explicit newline rows and pushes the last rows
-# under the footer. Keep the original special sizing only for pages 1 and 2.
-height_pattern = (
-    r"height:\s*isPortrait\s*\?\s*\(pageNumber == 1 \|\| pageNumber == 2\)"
-    r"\s*\?\s*2\.2 \* h\s*:\s*theme\.verseHeight \* h"
-    r"\s*:\s*\(pageNumber == 1 \|\| pageNumber == 2\)"
-    r"\s*\?\s*4 \*\s*h\s*// simplified based on user's manual edit evaluation"
-    r"\s*:\s*4 \*\s*h,\s*// simplified based on user's manual edit evaluation"
-)
-page_source, height_replacements = re.subn(
-    height_pattern,
-    "height: (pageNumber == 1 || pageNumber == 2) "
-    "? (isPortrait ? 2.2 * h : 4 * h) : theme.verseHeight * h,",
-    page_source,
+# The old package used a 4x line-height for all landscape pages. Replace
+# only the final landscape branch; preserve the special first two pages.
+style_start = page_source.find("height:", page_source.find("Text.rich"))
+style_end = page_source.find("letterSpacing:", style_start)
+if style_start < 0 or style_end < 0:
+    raise SystemExit("Could not locate QCF Text.rich line-height style.")
+height_style = page_source[style_start:style_end]
+height_style, height_replacements = re.subn(
+    r":\\s*4\\s*\\*\\s*h",
+    ": theme.verseHeight * h",
+    height_style,
     count=1,
 )
 if height_replacements != 1:
     raise SystemExit("Could not normalize landscape QCF line height.")
+page_source = page_source[:style_start] + height_style + page_source[style_end:]
 
 page_file.write_text(page_source, encoding="utf-8")
 
