@@ -86,14 +86,8 @@ for pos in range(open_paren, len(page_source)):
             break
 if condition_end < 0 or "textWithoutSymbol.startsWith" not in page_source[open_paren:condition_end]:
     raise SystemExit("Could not isolate native leading-newline condition boundaries.")
-patched_condition = "if (rangeIndex == 0 && v == ranges[0]['start'] && textWithoutSymbol.startsWith(\\"\\\\n\\"))"
+patched_condition = """if (rangeIndex == 0 && v == ranges[0]['start'] && textWithoutSymbol.startsWith("\\n"))"""
 page_source = page_source[:condition_start] + patched_condition + page_source[condition_end:]
-
-page_source = (
-    page_source[:condition_start]
-    + 'if (rangeIndex == 0 && v == ranges[0][\'start\'] && textWithoutSymbol.startsWith("\\n")) '
-    + page_source[condition_end:]
-)
 
 page_source, orientation_removed = re.subn(
     r"    final isPortrait =\n        MediaQuery\.of\(context\)\.orientation == Orientation\.portrait;\n",
