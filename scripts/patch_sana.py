@@ -1282,3 +1282,260 @@ if share_anchor not in s:
     raise SystemExit("Verse notebook action insertion point missing")
 s = s.replace(share_anchor, share_new, 1)
 p.write_text(s)
+
+
+# ---------- Homepage redesign requested by the user ----------
+# Replace only the home screen; keep the reader, stored progress, and destinations intact.
+s = Path("lib/main.dart").read_text()
+home_start = s.index("// ---------- الرئيسية ----------")
+home_end = s.index("// ---------- الإعدادات الموحدة ----------", home_start)
+home_replacement = r'''
+// ---------- الرئيسية: تصميم سنا الآيات الجديد ----------
+class Home extends StatefulWidget {
+  const Home({super.key});
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  Future<void> open(int page, {(int, int)? focus}) async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => Reader(page, focus: focus)));
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const mainColor = Color(0xFF1E564C);
+    const accentColor = Color(0xFFD4AF37);
+    const background = Color(0xFFF5F5F5);
+    final last = (prefs.getInt('last') ?? 1).clamp(1, totalPages);
+    final cs = Theme.of(context).colorScheme;
+    final (surah, verse) = verseOfTheDay();
+
+    return Scaffold(
+      backgroundColor: mode.value == 'dark'
+          ? Theme.of(context).scaffoldBackgroundColor
+          : background,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: 'الإعدادات',
+          icon: const Icon(Icons.settings_outlined, color: mainColor),
+          onPressed: () => push(context, SettingsPage(open: open)),
+        ),
+        actions: const [
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: 12),
+            child: CircleAvatar(
+              radius: 19,
+              backgroundColor: Color(0x1A1E564C),
+              child: Icon(Icons.person_outline, color: mainColor),
+            ),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          const SizedBox(height: 4),
+          Text(
+            '﴿' + quran.getVerse(surah, verse) + '﴾',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              height: 1.9,
+              fontWeight: FontWeight.w700,
+              color: mainColor,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            qcf.getSurahNameArabic(surah) + ' - الآية ' + arabicDigits(verse),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: mainColor.withValues(alpha: 0.72)),
+          ),
+          const SizedBox(height: 22),
+
+          _darkCard(
+            color: mainColor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.menu_book_rounded, size: 43, color: accentColor),
+                  const SizedBox(width: 13),
+                  const Expanded(
+                    child: Text('القُرآن الكَرِيم',
+                      style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.white)),
+                  ),
+                ]),
+                const SizedBox(height: 9),
+                Text(
+                  'آخر قراءة: صفحة ' + arabicDigits(last),
+                  style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.86)),
+                ),
+                const SizedBox(height: 15),
+                _goldButton(title: 'مُتَابَعة القِرَاءَة', onPressed: () => open(last)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          ValueListenableBuilder<Set<int>>(
+            valueListenable: done,
+            builder: (_, pages, __) {
+              final progress = (pages.length / totalPages).clamp(0.0, 1.0);
+              return _darkCard(
+                color: mainColor,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'الخَتْمة القُرآنية لِكَي لَا يُهْجَر',
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 8,
+                        backgroundColor: Colors.white.withValues(alpha: 0.25),
+                        valueColor: const AlwaysStoppedAnimation<Color>(accentColor),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'أتممت ' + arabicDigits(pages.length) + ' من ٦٠٤ صفحة (' +
+                          arabicDigits((progress * 100).round()) + '٪)',
+                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.86)),
+                    ),
+                    const SizedBox(height: 13),
+                    _goldButton(
+                      title: 'عَرْض الخَتْمة',
+                      onPressed: () => push(context, const KhatmaPage()),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+
+          _numberedFeature(
+            number: '١.',
+            title: 'استوديو الاستماع القرآني',
+            subtitle: 'استمع إلى تلاواتك المفضلة',
+            icon: Icons.headphones_rounded,
+            color: mainColor,
+            onTap: () => push(context, const AudioStudioPage()),
+          ),
+          const SizedBox(height: 12),
+          _numberedFeature(
+            number: '٢.',
+            title: 'تحدي اكتشاف الآية',
+            subtitle: 'اختبر معلوماتك القرآنية',
+            icon: Icons.extension_rounded,
+            color: mainColor,
+            onTap: () => push(context, const AyahChallengePage()),
+          ),
+          const SizedBox(height: 12),
+          _numberedFeature(
+            number: '٣.',
+            title: 'دفتر التدبر الشخصي',
+            subtitle: 'دوّن خواطرك وتأملاتك',
+            icon: Icons.edit_note_rounded,
+            color: mainColor,
+            onTap: () => push(context, const ReflectionNotebookPage()),
+          ),
+          const SizedBox(height: 14),
+          ValueListenableBuilder<Set<int>>(
+            valueListenable: done,
+            builder: (_, __, ___) => _streakCard(computeStats(), cs),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _darkCard({required Color color, required Widget child}) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
+    child: child,
+  );
+
+  Widget _goldButton({required String title, required VoidCallback onPressed}) =>
+      SizedBox(
+        width: double.infinity,
+        height: 46,
+        child: ElevatedButton(
+          onPressed: onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFD4AF37),
+            foregroundColor: Colors.black,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      );
+
+  Widget _numberedFeature({
+    required String number,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) => Material(
+    color: cardColor(context),
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 15),
+        child: Row(children: [
+          Text(number, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+          const SizedBox(width: 13),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+              const SizedBox(height: 4),
+              Text(subtitle, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color)),
+            ],
+          )),
+          Icon(icon, color: color, size: 25),
+        ]),
+      ),
+    ),
+  );
+
+  Widget _streakCard(Stats stats, ColorScheme cs) {
+    final message = stats.streak == 0
+        ? 'ابدأ اليوم بصفحة، فكل بداية مباركة'
+        : daysText(stats.streak) + ' متتالية' +
+            (stats.readToday ? '' : ' — ورد اليوم بانتظارك');
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(color: cardColor(context), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.local_fire_department_rounded, color: Color(0xFFD4AF37)),
+          const SizedBox(width: 8),
+          const Text('المواظبة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        ]),
+        const SizedBox(height: 7),
+        Text(message),
+        Text('هذا الأسبوع: ' + arabicDigits(stats.week) + ' صفحة'),
+      ]),
+    );
+  }
+}
+
+'''
+s = s[:home_start] + home_replacement + s[home_end:]
+Path("lib/main.dart").write_text(s)
