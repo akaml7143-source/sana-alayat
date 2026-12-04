@@ -1,3 +1,4 @@
+import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +11,28 @@ Finder _qcfParagraphFinder() => find.byWidgetPredicate((widget) {
   return widget.text.toPlainText().length > 20;
 });
 
-int _visualLineCount(RenderParagraph paragraph) =>
-    paragraph.computeLineMetrics().length;
+int _visualLineCount(RenderParagraph paragraph) {
+  final plainText = paragraph.text.toPlainText(includePlaceholders: true);
+  if (plainText.isEmpty) return 0;
+  final segments = plainText.split('\n');
+  final nonEmptySegments =
+      segments.where((line) => line.trim().isNotEmpty).length;
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: plainText.length),
+    boxHeightStyle: BoxHeightStyle.tight,
+    boxWidthStyle: BoxWidthStyle.tight,
+  );
+  final lineTops = <double>[];
+  for (final box in boxes) {
+    if (!lineTops.any((top) => (top - box.top).abs() < 1.5)) {
+      lineTops.add(box.top);
+    }
+  }
+  final wrappedRows = lineTops.length > nonEmptySegments
+      ? lineTops.length - nonEmptySegments
+      : 0;
+  return segments.length + wrappedRows;
+}
 
 Widget _readerPage(int page, Size size) => MediaQuery(
   data: MediaQueryData(size: size),
