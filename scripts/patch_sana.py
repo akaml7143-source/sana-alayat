@@ -895,7 +895,7 @@ old_width_scale = """                final scaleLimit = widget.page <= 2 ? 1.18 
                 final widthScale =
                     (pageWidth / 390.0).clamp(0.50, scaleLimit).toDouble();"""
 new_width_scale = """                final widthScale =
-                    (pageWidth / 390.0).clamp(0.82, 1.45).toDouble();"""
+                    (pageWidth / 420.0).clamp(0.72, 1.0).toDouble();"""
 if old_width_scale in mushaf:
     mushaf = mushaf.replace(old_width_scale, new_width_scale, 1)
 elif ".clamp(0.82, 1.45)" not in mushaf:
