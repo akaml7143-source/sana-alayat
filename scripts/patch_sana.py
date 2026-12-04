@@ -675,7 +675,7 @@ new_build = """  @override
             },
             onDone: finishPageAndNext,
             isDone: completedPages.contains(page),
-            sp: 0.90 / scale,
+            sp: 0.86 / scale,
             theme: qcf.QcfThemeData(
               verseTextColor: colors.onSurface,
               pageBackgroundColor: colors.surface,
@@ -856,29 +856,33 @@ old_column_start = """      child: Column(
           Expanded("""
 new_column_start = """      child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(10, 2, 10, 0),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Material(
-                color: colors.primary,
-                shape: const CircleBorder(),
-                elevation: 1,
-                child: SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: IconButton(
-                    tooltip: 'الإعدادات',
-                    padding: EdgeInsets.zero,
-                    iconSize: 17,
-                    color: colors.onPrimary,
-                    onPressed: widget.onSettings,
-                    icon: const Icon(Icons.tune_rounded),
+          SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 2, 10, 0),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Material(
+                  color: colors.primary,
+                  shape: const CircleBorder(),
+                  elevation: 1,
+                  child: SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: IconButton(
+                      tooltip: 'الإعدادات',
+                      padding: EdgeInsets.zero,
+                      iconSize: 17,
+                      color: colors.onPrimary,
+                      onPressed: widget.onSettings,
+                      icon: const Icon(Icons.tune_rounded),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+          const SizedBox(height: 5),
           Expanded("""
 if old_column_start in mushaf:
     mushaf = mushaf.replace(old_column_start, new_column_start, 1)
@@ -886,16 +890,33 @@ elif "onPressed: widget.onSettings" not in mushaf:
     raise SystemExit("Could not move the settings control outside the Mushaf page.")
 
 # Reduce the default font and prevent tablet widths from enlarging it.
-mushaf = mushaf.replace("    this.sp = 0.95,", "    this.sp = 0.90,", 1)
+mushaf = mushaf.replace("    this.sp = 0.95,", "    this.sp = 0.86,", 1)
 old_width_scale = """                final scaleLimit = widget.page <= 2 ? 1.18 : 1.45;
                 final widthScale =
                     (pageWidth / 390.0).clamp(0.50, scaleLimit).toDouble();"""
 new_width_scale = """                final widthScale =
-                    (pageWidth / 390.0).clamp(0.82, 1.0).toDouble();"""
+                    (pageWidth / 390.0).clamp(0.82, 1.45).toDouble();"""
 if old_width_scale in mushaf:
     mushaf = mushaf.replace(old_width_scale, new_width_scale, 1)
-elif ".clamp(0.82, 1.0)" not in mushaf:
+elif ".clamp(0.82, 1.45)" not in mushaf:
     raise SystemExit("Responsive QCF page-width scaling did not match.")
+
+# Cap portrait Mushaf width; the QCF font scale follows this same width.
+old_page_width = """                final pageWidth = math.min(
+                  constraints.maxWidth,
+                  constraints.maxHeight * 0.70,
+                );"""
+new_page_width = """                final pageWidth = math.min(
+                  math.min(
+                    constraints.maxWidth,
+                    constraints.maxHeight * 0.70,
+                  ),
+                  565.0,
+                );"""
+if old_page_width in mushaf:
+    mushaf = mushaf.replace(old_page_width, new_page_width, 1)
+elif "565.0" not in mushaf:
+    raise SystemExit("Responsive Mushaf width cap did not match.")
 
 old_state = """  late final PageController _pageController;
   late int _lastNotifiedPage;"""

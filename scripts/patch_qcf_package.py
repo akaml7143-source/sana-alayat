@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the large-screen QCF font-size correction after flutter pub get."""
+"""Patch QCF to preserve authored line breaks and fit them to the page."""
 import json
 import re
 from pathlib import Path
@@ -21,55 +21,66 @@ else:
     package_root = (config_path.parent / unquote(entry["rootUri"])).resolve()
 
 font_file = package_root / "lib" / "src" / "data" / "page_font_size.dart"
-if not font_file.is_file():
-    raise SystemExit("The expected QCF page font-size file was not found: " + str(font_file))
+page_file = package_root / "lib" / "src" / "qcf_page.dart"
+if not font_file.is_file() or not page_file.is_file():
+    raise SystemExit("The expected QCF font or page renderer source was not found.")
 
-source = font_file.read_text(encoding="utf-8")
-
-# The rendered-line test identifies page-specific wrapping differences at
-# the standard phone viewport. Tune only those page fonts; Quran text and
-# page glyph assets remain untouched.
-page_font_overrides = {
-    13: 24.0, 15: 26.5, 24: 26.5, 32: 26.5, 39: 30.0,
-    56: 28.5, 58: 25.0, 59: 30.0, 67: 28.5, 69: 27.5,
-    74: 26.5, 76: 25.0, 77: 14.0, 78: 26.5, 79: 30.0,
-    81: 28.5, 82: 25.0, 89: 25.0, 96: 25.0, 99: 26.5,
-    101: 25.0, 105: 25.0, 137: 25.0, 138: 26.5,
-    141: 25.0, 143: 25.0, 149: 25.0, 151: 21.0, 158: 26.5,
-    160: 26.5, 161: 25.0, 162: 25.0, 165: 26.5,
-    166: 26.5, 171: 28.5, 176: 25.0, 178: 25.0,
-    180: 26.5, 184: 26.5, 193: 26.5, 194: 26.5,
-    196: 26.5, 199: 28.5, 202: 25.0, 207: 30.0,
-    208: 20.5, 222: 26.5,
-}
-# Remove the package's large-screen 15px override so tablets use the
-# same page-specific sizing curve as the responsive Mushaf canvas.
-source, removed_large_rule = re.subn(
-    r"else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.large\)\s*\{\s*return\s+15;\s*\}\s*else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.small\)",
+# Remove the package's fixed 15px tablet branch. Keep the native per-page sizes.
+font_source = font_file.read_text(encoding="utf-8")
+font_source, removed_large_rule = re.subn(
+    r"else\s+if\s*\(getScreenType\(context\)\s*==\s*ScreenType\.large\)"
+    r"\s*\{\s*return\s+15;\s*\}\s*else\s+if\s*"
+    r"\(getScreenType\(context\)\s*==\s*ScreenType\.small\)",
     "else if (getScreenType(context) == ScreenType.small)",
-    source,
+    font_source,
     count=1,
 )
-if removed_large_rule == 0 and "ScreenType.large" in source and "return 15;" in source:
+if removed_large_rule == 0 and re.search(
+    r"ScreenType\.large\)\s*\{\s*return\s+15;", font_source
+):
     raise SystemExit("Could not safely remove the tablet 15px QCF font branch.")
+font_file.write_text(font_source, encoding="utf-8")
 
-needle = "double getFontSize(int index, context,) {"
-dart_entries = ", ".join(
-    f"{page}: {size}" for page, size in page_font_overrides.items()
-)
-override = (
-    needle + "\n"
-    + "  final pageOverride = const <int, double>{" + dart_entries + "}[index];\n"
-    + "  if (pageOverride != null &&\n"
-    + "      MediaQuery.of(context).orientation == Orientation.portrait &&\n"
-    + "      getScreenType(context) != ScreenType.small) {\n"
-    + "    return pageOverride;\n"
-    + "  }\n"
-)
-if needle in source:
-    source = source.replace(needle, override, 1)
-elif override not in source:
-    raise SystemExit("Could not add page-specific QCF font-size corrections safely.")
+# QCF records already contain explicit line separators. Disable automatic
+# soft wrapping and scale the complete native paragraph to the page viewport.
+page_source = page_file.read_text(encoding="utf-8")
+old_layout = """                  SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: EdgeInsets.zero,
+                      child: Text.rich(
+                        TextSpan(children: verseSpans),"""
+new_layout = """                  SizedBox(
+                    width: screenSize.width,
+                    height: screenSize.height,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: EdgeInsets.zero,
+                        child: Text.rich(
+                          TextSpan(children: verseSpans),
+                          softWrap: false,"""
+if old_layout in page_source:
+    page_source = page_source.replace(old_layout, new_layout, 1)
+elif "softWrap: false" not in page_source or "FittedBox(" not in page_source:
+    raise SystemExit("Could not safely wrap the QCF paragraph in a fit-to-page canvas.")
 
-font_file.write_text(source, encoding="utf-8")
-print("QCF responsive font rule updated: large portrait screens now use page-specific 15-line font sizing.")
+old_closings = """                          wordSpacing: theme.wordSpacing,
+                        ),
+                      ),
+                    ),
+                  ),"""
+new_closings = """                          wordSpacing: theme.wordSpacing,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),"""
+if old_closings in page_source:
+    page_source = page_source.replace(old_closings, new_closings, 1)
+elif "FittedBox(" not in page_source:
+    raise SystemExit("QCF page wrapper closing structure did not match.")
+
+page_file.write_text(page_source, encoding="utf-8")
+print("QCF authored lines preserved; paragraph scales down to the available page size.")
