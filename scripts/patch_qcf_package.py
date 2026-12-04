@@ -150,6 +150,13 @@ fit_block = """
 
       final availableTextWidth =
           (screenSize.width - 16.0).clamp(1.0, screenSize.width).toDouble();
+      if (pageNumber == 50 || pageNumber == 56 || pageNumber == 106) {
+        debugPrint(
+          'QCF_ACTUAL_FIT page=$pageNumber spans=${fitSpans.length} '
+          'max=$longestLineWidth available=$availableTextWidth '
+          'base=$renderFontSize final=$responsiveFontSize',
+        );
+      }
       if (longestLineWidth > availableTextWidth && longestLineWidth > 0) {
         final widthFit = (availableTextWidth / longestLineWidth)
             .clamp(0.35, 1.0)
