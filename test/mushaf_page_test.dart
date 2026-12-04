@@ -143,7 +143,16 @@ Future<List<String>> _verifyDevice(
             bottomRight.dx > pageRect.right + 1 ||
             topLeft.dy < pageRect.top - 1 ||
             bottomRight.dy > pageRect.bottom + 1) {
-          failures.add('$deviceName page $page: text extends outside the page frame');
+          final styleFont =
+              (paragraph.text as TextSpan).style?.fontSize ?? 0.0;
+          failures.add(
+            '$deviceName page $page: text outside frame '
+            'x=[${topLeft.dx.toStringAsFixed(1)},${bottomRight.dx.toStringAsFixed(1)}] '
+            'frameX=[${pageRect.left.toStringAsFixed(1)},${pageRect.right.toStringAsFixed(1)}] '
+            'y=[${topLeft.dy.toStringAsFixed(1)},${bottomRight.dy.toStringAsFixed(1)}] '
+            'frameY=[${pageRect.top.toStringAsFixed(1)},${pageRect.bottom.toStringAsFixed(1)}] '
+            'font=${styleFont.toStringAsFixed(2)}',
+          );
           break;
         }
       }
