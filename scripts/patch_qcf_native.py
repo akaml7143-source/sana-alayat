@@ -61,10 +61,10 @@ if orientation_removed != 1:
 # Each surah range has its own starting verse. Using ranges[0] for all ranges
 # inserts stray starts/newlines on pages that cross a surah boundary.
 old_range_test = "v == ranges[0]['start']"
-if page_source.count(old_range_test) == 2:
-    page_source = page_source.replace(old_range_test, "v == start")
-elif page_source.count(old_range_test) != 0:
-    raise SystemExit("Unexpected number of upstream range-start checks.")
+range_test_count = page_source.count(old_range_test)
+if range_test_count < 2:
+    raise SystemExit("Could not locate all native QCF range-start checks.")
+page_source = page_source.replace(old_range_test, "v == start")
 
 # The surah banner must occupy its own Mushaf line.
 header_old = (
