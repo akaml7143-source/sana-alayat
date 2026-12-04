@@ -79,13 +79,25 @@ measure_block = """
     double responsiveFontSize = renderFontSize;
 """
 
-if "responsiveFontSize = renderFontSize * widthFit;" not in page_source:
-    measure_anchor = "    final verseSpans = <InlineSpan>[];"
-    if page_source.count(measure_anchor) != 1:
-        raise SystemExit("Could not locate the QCF page font measurement anchor.")
+measure_anchor = "    final verseSpans = <InlineSpan>[];"
+if page_source.count(measure_anchor) != 1:
+    raise SystemExit("Could not locate the QCF page font measurement anchor.")
+existing_measure = page_source.find("final renderFontSize =")
+if existing_measure >= 0:
+    existing_measure_start = page_source.rfind("\\n", 0, existing_measure) + 1
+    existing_measure_end = page_source.find(measure_anchor, existing_measure)
+    if existing_measure_end < 0:
+        raise SystemExit("Could not locate the end of the cached QCF font measurement.")
+    page_source = (
+        page_source[:existing_measure_start]
+        + measure_block
+        + "\\n"
+        + page_source[existing_measure_end:]
+    )
+else:
     page_source = page_source.replace(
         measure_anchor,
-        measure_block + "\n" + measure_anchor,
+        measure_block + "\\n" + measure_anchor,
         1,
     )
 
@@ -150,13 +162,6 @@ fit_block = """
 
       final availableTextWidth =
           (screenSize.width - 16.0).clamp(1.0, screenSize.width).toDouble();
-      if (pageNumber == 50 || pageNumber == 56 || pageNumber == 106) {
-        debugPrint(
-          'QCF_ACTUAL_FIT page=$pageNumber spans=${fitSpans.length} '
-          'max=$longestLineWidth available=$availableTextWidth '
-          'base=$renderFontSize final=$responsiveFontSize',
-        );
-      }
       if (longestLineWidth > availableTextWidth && longestLineWidth > 0) {
         final widthFit = (availableTextWidth / longestLineWidth)
             .clamp(0.35, 1.0)
@@ -167,14 +172,27 @@ fit_block = """
 """
 fit_anchor = """return Stack(
       children: ["""
-if "final fitSpans = verseSpans.whereType<TextSpan>().toList();" not in page_source:
-    if page_source.count(fit_anchor) != 1:
-        raise SystemExit("Could not locate the completed QCF verse spans for responsive measurement.")
+if page_source.count(fit_anchor) != 1:
+    raise SystemExit("Could not locate the completed QCF verse spans for responsive measurement.")
+existing_fit_marker = "final fitSpans = verseSpans.whereType<TextSpan>().toList();"
+existing_fit = page_source.find(existing_fit_marker)
+if existing_fit >= 0:
+    existing_fit_start = page_source.rfind("    if (pageNumber > 2) {", 0, existing_fit)
+    existing_fit_end = page_source.find(fit_anchor, existing_fit)
+    if existing_fit_start < 0 or existing_fit_end < 0:
+        raise SystemExit("Could not safely replace the cached QCF responsive fit block.")
+    page_source = (
+        page_source[:existing_fit_start]
+        + fit_block
+        + "\\n"
+        + page_source[existing_fit_end:]
+    )
+else:
     page_source = page_source.replace(
         fit_anchor,
-        fit_block + "\n" + fit_anchor,
+        fit_block + "\\n" + fit_anchor,
         1,
     )
 
 
-print("QCF page rows measured from the rendered verse spans; header separated; responsive font fitting enabled.")
+print("QCF cache normalized; final verse spans measured; responsive font fitting enabled.")
