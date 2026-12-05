@@ -6,7 +6,7 @@ path = Path("test/mushaf_page_test.dart")
 source = path.read_text(encoding="utf-8")
 needle = """              painter.dispose();
               if (maxLineWidth > pageRect.width - 18.0) {"""
-insert = """              painter.dispose()
+insert = """              painter.dispose();
               if (maxLineWidth > pageRect.width - 18.0) {
                 final fontSizes = <double>{};
                 void collectFonts(InlineSpan span) {
