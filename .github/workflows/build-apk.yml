@@ -124,6 +124,9 @@ jobs:
       - name: Measure real rendered line widths before fitting
         run: python3 scripts/patch_mushaf_metrics.py
 
+      - name: Diagnose page-102 font fit
+        run: python3 scripts/patch_mushaf_fit_diagnostic.py
+
       - name: Replace QCF page renderer with responsive Arabic text renderer
         run: python3 scripts/patch_plain_mushaf.py
 
