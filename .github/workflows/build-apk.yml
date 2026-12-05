@@ -121,6 +121,20 @@ jobs:
           - The reader keeps all 6,236 verse records and all source words in order. It reflows whole words into exactly 604 responsive pages: 8 rows on pages 1-2 and 15 rows on pages 3-604. This is an independent text reflow, not a reproduction of the printed Madinah page breaks.
           EOF
 
+      - name: Tighten responsive line-width fitting for narrow phones
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("templates/mushaf_page.dart")
+          source = path.read_text(encoding="utf-8")
+          old = "final baseFontSize = (width * 0.044 * widget.textScale)"
+          new = "final baseFontSize = (width * 0.036 * widget.textScale)"
+          if source.count(old) != 1:
+              raise SystemExit("Could not locate the responsive font-size formula")
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          print("Reduced the base width multiplier to prevent long opening-page lines overflowing 320px phones.")
+          PY
+
       - name: Replace QCF page renderer with responsive Arabic text renderer
         run: python3 scripts/patch_plain_mushaf.py
 
