@@ -188,11 +188,16 @@ def main() -> None:
     # page 1 = surah title + seven Al-Fatihah ayah rows;
     # page 2 = surah title + seven opening Al-Baqarah ayah rows.
     page_one = [{"type": "header", "text": "سُورَةُ الْفَاتِحَةِ"}]
+    fatiha_words: list[dict] = []
     for ayah, verse_text in by_surah[1]:
-        page_one.append(line_row(make_words(1, ayah, verse_text)))
+        fatiha_words.extend(make_words(1, ayah, verse_text))
+    page_one.extend(split_balanced(fatiha_words, 7))
+
     page_two = [{"type": "header", "text": "سُورَةُ الْبَقَرَةِ"}]
+    opening_baqarah_words: list[dict] = []
     for ayah, verse_text in by_surah[2][:PRELUDE_VERSES]:
-        page_two.append(line_row(make_words(2, ayah, verse_text)))
+        opening_baqarah_words.extend(make_words(2, ayah, verse_text))
+    page_two.extend(split_balanced(opening_baqarah_words, 7))
 
     if len(page_one) != 8 or len(page_two) != 8:
         raise SystemExit(
