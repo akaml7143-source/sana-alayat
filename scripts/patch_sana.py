@@ -1541,7 +1541,7 @@ s = s[:home_start] + home_replacement + s[home_end:]
 Path("lib/main.dart").write_text(s)
 
 
-// ---------- شاشة «لكي لا يُهجر» وربطها بإنجاز صفحات المصحف ----------
+# ---------- شاشة «لكي لا يُهجر» وربطها بإنجاز صفحات المصحف ----------
 khatma_screen = r"""
 class KhatmaProgressPage extends StatefulWidget {
   const KhatmaProgressPage({super.key});
