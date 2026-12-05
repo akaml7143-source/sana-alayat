@@ -134,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y inkscape webp dbus-daemon
+          sudo apt-get install -y inkscape webp dbus-daemon imagemagick
           git clone --depth 1 --filter=blob:none --sparse https://github.com/MushafAlMadinahVector/MushafAlMadinahVector.git /tmp/official-mushaf
           git -C /tmp/official-mushaf sparse-checkout set quran-pages
           mkdir -p assets/mushaf_pages
@@ -160,9 +160,15 @@ jobs:
               echo "Failed to convert official Mushaf source page $number after 3 attempts" >&2
               exit 1
             fi
-            cwebp -quiet -q 97 -m 6 "$png" -o "$output"
+            # Trim only the uniform blank canvas around the printed page.
+            # Restore a small safety border so the green frame is never clipped.
+            trimmed="/tmp/mushaf-trimmed-${number}.png"
+            convert "$png" -fuzz 2% -trim +repage \
+              -bordercolor '#f5f4ee' -border 24 "$trimmed"
+            test -s "$trimmed"
+            cwebp -quiet -q 97 -m 6 "$trimmed" -o "$output"
             test -s "$output"
-            rm -f "$png"
+            rm -f "$png" "$trimmed"
           ' _
           count=$(find assets/mushaf_pages -maxdepth 1 -type f -name '*.webp' | wc -l)
           test "$count" -eq 604
