@@ -1,5 +1,5 @@
 name: Build Sana Alayat APK
-# Verify the literal Quran text and all 604 responsive Madinah page layouts before release packaging.
+# Verify the literal Tanzil text, independent 604-page reflow, and responsive rendering before release packaging.
 
 on:
   push:
@@ -80,13 +80,9 @@ jobs:
           path.write_text(source.replace(old, new, 1), encoding="utf-8")
           PY
 
-      - name: Download independently licensed Quran text and Madinah layout
+      - name: Download the pinned Tanzil Uthmani text only
         run: |
           set -euo pipefail
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/ouryhamdalaye/madinah-mushaf-json.git /tmp/madinah-mushaf-json
-          git -C /tmp/madinah-mushaf-json fetch --depth 1 origin 507eada48f3ffe26a600acf5792a18ba86d6851e
-          git -C /tmp/madinah-mushaf-json checkout --detach 507eada48f3ffe26a600acf5792a18ba86d6851e
-          git -C /tmp/madinah-mushaf-json sparse-checkout set pages
           git clone --depth 1 --filter=blob:none --sparse https://github.com/acfatah/tanzil.git /tmp/tanzil
           git -C /tmp/tanzil fetch --depth 1 origin 052b515f3a24dfacbe4cafc3b89f0681a447f462
           git -C /tmp/tanzil checkout --detach 052b515f3a24dfacbe4cafc3b89f0681a447f462
@@ -111,15 +107,37 @@ jobs:
       - name: Apply reader and search updates
         run: python3 scripts/patch_sana.py
 
-      - name: Generate verbatim Tanzil text in the 604-page Madinah layout
+      - name: Generate independent 604-page text reflow and verify every word
         run: |
-          python3 scripts/prepare_plain_madinah.py \
-            --layout /tmp/madinah-mushaf-json/pages \
+          python3 scripts/prepare_independent_mushaf.py \
             --text /tmp/quran-uthmani-verses.txt \
             --output assets/madinah_pages.json
+          cat > DATA_SOURCES.md <<'EOF'
+          # Quran text and page generation
+          
+          - Quran text: Tanzil Uthmani text, pinned source revision, CC BY 3.0.
+          - Page layout: generated independently by `scripts/prepare_independent_mushaf.py` from the ordered Tanzil verse text.
+          - No external Mushaf page map, QPC glyph data, scanned Mushaf pages, or King Fahd Complex fonts/assets are used.
+          - The reader keeps all 6,236 verse records and all source words in order. It reflows whole words into exactly 604 responsive pages: 8 rows on pages 1-2 and 15 rows on pages 3-604. This is an independent text reflow, not a reproduction of the printed Madinah page breaks.
+          EOF
 
       - name: Replace QCF page renderer with responsive Arabic text renderer
         run: python3 scripts/patch_plain_mushaf.py
+
+      - name: Align tests with verbatim Tanzil verse text
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("test/mushaf_page_test.dart")
+          source = path.read_text(encoding="utf-8")
+          old = """    expect(MadinahQuran.verse(2, 1), isNot(contains('بِسْمِ')),
+                reason: 'Surah-opening Basmala is a separate Madinah page row');"""
+          new = """    expect(MadinahQuran.verse(2, 1), contains('بِسْمِ'),
+                reason: 'The complete ayah remains verbatim from Tanzil text');"""
+          if source.count(old) != 1:
+              raise SystemExit("Could not update the outdated separate-Basmala test")
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          PY
 
       - name: Save patched source snapshot
         uses: actions/upload-artifact@v4
