@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -129,6 +129,34 @@ jobs:
 
       - name: Apply responsive font fitting to the installed Mushaf renderer
         run: python3 scripts/patch_mushaf_runtime_fit.py
+
+      - name: Download and convert the official 604-page Madinah Mushaf
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y inkscape webp
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/MushafAlMadinahVector/MushafAlMadinahVector.git /tmp/official-mushaf
+          git -C /tmp/official-mushaf sparse-checkout set quran-pages
+          mkdir -p assets/mushaf_pages
+          export SOURCE_DIR=/tmp/official-mushaf/quran-pages
+          export OUTPUT_DIR="$GITHUB_WORKSPACE/assets/mushaf_pages"
+          seq 1 604 | xargs -n 1 -P 2 bash -c '
+            set -euo pipefail
+            number=$(printf "%03d" "$1")
+            source="$SOURCE_DIR/${number}___Hafs39__DM.ai"
+            png="/tmp/mushaf-${number}.png"
+            output="$OUTPUT_DIR/${number}.webp"
+            test -s "$source"
+            inkscape "$source" --export-type=png --export-filename="$png" --export-width=1600
+            cwebp -quiet -q 97 -m 6 "$png" -o "$output"
+            rm -f "$png"
+          ' _
+          count=$(find assets/mushaf_pages -maxdepth 1 -type f -name '*.webp' | wc -l)
+          test "$count" -eq 604
+          echo "Converted exactly $count official Madinah pages to WebP."
+
+      - name: Install official image-based Mushaf reader
+        run: python3 scripts/install_official_mushaf.py
 
       - name: Remove temporary Dart templates after installation
         run: rm -rf templates
