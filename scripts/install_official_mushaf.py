@@ -17,26 +17,33 @@ replacement = r'''class MushafPage extends StatefulWidget {
     required this.onPage,
     required this.onDone,
     required this.onSettings,
-    required this.theme,
-    this.sp = 0.95,
     this.isDone = false,
     this.extraControls,
     this.onVerseTap,
     this.onVerseLongPress,
-  })  : assert(page >= 1 && page <= 604);
+    this.selectedVerse,
+    this.isVerseHidden,
+    this.textColor,
+    this.pageBackgroundColor,
+    this.selectedVerseColor,
+    this.textScale = 0.86,
+  }) : assert(page >= 1 && page <= 604);
 
-  // Kept for API compatibility with the rest of the application.
-  final List<String> lines;
+  final List<MadinahLine> lines;
   final int page;
   final ValueChanged<int> onPage;
   final VoidCallback onDone;
   final VoidCallback onSettings;
-  final qcf.QcfThemeData theme;
-  final double sp;
   final bool isDone;
   final Widget? extraControls;
   final void Function(int surah, int verse)? onVerseTap;
   final void Function(int surah, int verse)? onVerseLongPress;
+  final (int, int)? selectedVerse;
+  final bool Function(int surah, int verse)? isVerseHidden;
+  final Color? textColor;
+  final Color? pageBackgroundColor;
+  final Color? selectedVerseColor;
+  final double textScale;
 
   @override
   State<MushafPage> createState() => _MushafPageState();
@@ -45,11 +52,13 @@ replacement = r'''class MushafPage extends StatefulWidget {
 class _MushafPageState extends State<MushafPage> {
   late final PageController _pageController;
   late int _lastNotifiedPage;
+  late double _sliderPage;
 
   @override
   void initState() {
     super.initState();
     _lastNotifiedPage = widget.page;
+    _sliderPage = widget.page.toDouble();
     _pageController = PageController(initialPage: widget.page - 1);
   }
 
@@ -58,6 +67,7 @@ class _MushafPageState extends State<MushafPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.page != widget.page) {
       _lastNotifiedPage = widget.page;
+      _sliderPage = widget.page.toDouble();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_pageController.hasClients) return;
         if (_pageController.page?.round() != widget.page - 1) {
@@ -73,17 +83,18 @@ class _MushafPageState extends State<MushafPage> {
     super.dispose();
   }
 
-  void _pageChanged(int zeroBasedPage) {
-    final selectedPage = zeroBasedPage + 1;
-    if (!mounted || selectedPage == _lastNotifiedPage) return;
-    _lastNotifiedPage = selectedPage;
-    widget.onPage(selectedPage);
+  void _pageChanged(int index) {
+    final nextPage = index + 1;
+    if (!mounted || nextPage == _lastNotifiedPage) return;
+    _lastNotifiedPage = nextPage;
+    setState(() => _sliderPage = nextPage.toDouble());
+    widget.onPage(nextPage);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-
+    final background = widget.pageBackgroundColor ?? colors.surface;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Column(
@@ -91,37 +102,44 @@ class _MushafPageState extends State<MushafPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Official Madinah pages keep their original portrait ratio.
                 const pageRatio = 0.70710678118;
                 final width = math.min(
                   math.min(constraints.maxWidth, constraints.maxHeight * pageRatio),
                   620.0,
                 );
                 final height = width / pageRatio;
-
                 return Center(
                   child: SizedBox(
                     width: width,
                     height: height,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: 604,
-                      onPageChanged: _pageChanged,
-                      itemBuilder: (context, index) {
-                        final pageNumber = (index + 1).toString().padLeft(3, '0');
-                        return RepaintBoundary(
-                          child: Image.asset(
-                            'assets/mushaf_pages/$pageNumber.webp',
-                            fit: BoxFit.contain,
-                            filterQuality: FilterQuality.high,
-                            gaplessPlayback: true,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Center(
-                              child: Text('تعذّر تحميل صفحة المصحف'),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: background,
+                        border: Border.all(
+                          color: colors.secondary.withValues(alpha: 0.65),
+                          width: 1,
+                        ),
+                      ),
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: 604,
+                        onPageChanged: _pageChanged,
+                        itemBuilder: (context, index) {
+                          final number = (index + 1).toString().padLeft(3, '0');
+                          return RepaintBoundary(
+                            child: Image.asset(
+                              'assets/mushaf_pages/$number.webp',
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                              gaplessPlayback: true,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Center(
+                                child: Text('تعذّر تحميل صفحة المصحف'),
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 );
@@ -136,36 +154,47 @@ class _MushafPageState extends State<MushafPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (widget.extraControls != null) widget.extraControls!,
-                  const SizedBox(height: 3),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 170,
-                      maxWidth: 240,
-                    ),
-                    child: SizedBox(
-                      height: 40,
-                      child: FilledButton(
-                        onPressed: widget.onDone,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colors.primary,
-                          foregroundColor: colors.onPrimary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 22,
-                            vertical: 4,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
+                  Row(
+                    children: [
+                      Text('الصفحة ' + _arabicDigits(_sliderPage.round())),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Slider(
+                          min: 1,
+                          max: 604,
+                          divisions: 603,
+                          value: _sliderPage.clamp(1, 604),
+                          onChanged: (value) =>
+                              setState(() => _sliderPage = value),
+                          onChangeEnd: (value) {
+                            final target = value.round();
+                            _pageController.animateToPage(
+                              target - 1,
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOut,
+                            );
+                          },
                         ),
-                        child: Text(
-                          widget.isDone ? 'أتممت القراءة ✓' : 'أتممت القراءة',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(
+                    height: 40,
+                    child: FilledButton(
+                      onPressed: widget.onDone,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
                         ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: Text(
+                        widget.isDone ? 'أتممت القراءة ✓' : 'أتممت القراءة',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -179,6 +208,7 @@ class _MushafPageState extends State<MushafPage> {
   }
 }
 '''
+
 widget.write_text(source[:start] + replacement, encoding="utf-8")
 
 pubspec = Path("pubspec.yaml")
