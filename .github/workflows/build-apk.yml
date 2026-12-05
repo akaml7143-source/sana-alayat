@@ -122,30 +122,7 @@ jobs:
           EOF
 
       - name: Measure real rendered line widths before fitting
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("templates/mushaf_page.dart")
-          source = path.read_text(encoding="utf-8")
-          old_header = "      final width = painter.width;"
-          old_line = "    final width = temporary.width;"
-          metric_width = """      final width = painter.computeLineMetrics().fold<double>(
-              0.0,
-              (maximum, metric) =>
-                  metric.width > maximum ? metric.width : maximum,
-            );"""
-          metric_line = """    final width = temporary.computeLineMetrics().fold<double>(
-          0.0,
-          (maximum, metric) =>
-              metric.width > maximum ? metric.width : maximum,
-        );"""
-          if source.count(old_header) != 1 or source.count(old_line) != 1:
-              raise SystemExit("Could not isolate both line-measurement return values")
-          source = source.replace(old_header, metric_width, 1)
-          source = source.replace(old_line, metric_line, 1)
-          path.write_text(source, encoding="utf-8")
-          print("Line fitting now uses actual TextPainter line metrics.")
-          PY
+        run: python3 scripts/patch_mushaf_metrics.py
 
       - name: Replace QCF page renderer with responsive Arabic text renderer
         run: python3 scripts/patch_plain_mushaf.py
