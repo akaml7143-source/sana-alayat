@@ -196,25 +196,20 @@ if "assets/mushaf_pages/" not in yaml:
     pubspec.write_text(yaml, encoding="utf-8")
 
 test = Path("test/official_mushaf_assets_test.dart")
-test.write_text(r'''import 'dart:convert';
-
-import 'package:flutter/services.dart';
+test.write_text(r'''import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the official Madinah Mushaf includes all 604 numbered pages', () async {
-    final manifest = jsonDecode(
-      await rootBundle.loadString('AssetManifest.json'),
-    ) as Map<String, dynamic>;
-
+  test('all 604 official Madinah page images are bundled and readable', () async {
     for (var page = 1; page <= 604; page++) {
       final number = page.toString().padLeft(3, '0');
+      final data = await rootBundle.load('assets/mushaf_pages/$number.webp');
       expect(
-        manifest.containsKey('assets/mushaf_pages/$number.webp'),
-        isTrue,
-        reason: 'Missing official Madinah Mushaf page $number',
+        data.lengthInBytes,
+        greaterThan(1000),
+        reason: 'Missing or invalid official Madinah Mushaf page $number',
       );
     }
   });
