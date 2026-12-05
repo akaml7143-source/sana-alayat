@@ -54,12 +54,20 @@ if old_root in source:
 elif new_root not in source:
     raise SystemExit("Root Quran TextSpan does not explicitly define its style")
 
-# A five-pixel hard floor caused 305px-wide text on a 290px content area.
-replace_one(
-    "fontSize.clamp(5.0, baseFontSize)",
-    "fontSize.clamp(3.5, baseFontSize)",
-    "responsive font-size lower bound",
+# Reduce only the hard lower bound, whatever numeric value the template currently uses.
+import re
+source, floor_count = re.subn(
+    r"\\.clamp\\(\\s*[0-9]+(?:\\.[0-9]+)?\\s*,\\s*baseFontSize\\s*\\)",
+    ".clamp(3.5, baseFontSize)",
+    source,
+    count=1,
 )
+if floor_count != 1:
+    candidates = [line.strip() for line in source.splitlines() if "clamp(" in line]
+    raise SystemExit(
+        "Could not identify the responsive font-size clamp. Candidates: "
+        + repr(candidates)
+    )
 
 path.write_text(source, encoding="utf-8")
 print("Installed renderer now measures shaped lines, sizes spaces consistently, and permits accurate narrow-screen fitting.")
