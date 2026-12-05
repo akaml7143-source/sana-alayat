@@ -121,18 +121,30 @@ jobs:
           - The reader keeps all 6,236 verse records and all source words in order. It reflows whole words into exactly 604 responsive pages: 8 rows on pages 1-2 and 15 rows on pages 3-604. This is an independent text reflow, not a reproduction of the printed Madinah page breaks.
           EOF
 
-      - name: Tighten responsive line-width fitting for narrow phones
+      - name: Measure real rendered line widths before fitting
         run: |
           python3 - <<'PY'
           from pathlib import Path
           path = Path("templates/mushaf_page.dart")
           source = path.read_text(encoding="utf-8")
-          old = "final baseFontSize = (width * 0.044 * widget.textScale)"
-          new = "final baseFontSize = (width * 0.036 * widget.textScale)"
-          if source.count(old) != 1:
-              raise SystemExit("Could not locate the responsive font-size formula")
-          path.write_text(source.replace(old, new, 1), encoding="utf-8")
-          print("Reduced the base width multiplier to prevent long opening-page lines overflowing 320px phones.")
+          old_header = "      final width = painter.width;"
+          old_line = "    final width = temporary.width;"
+          metric_width = """      final width = painter.computeLineMetrics().fold<double>(
+              0.0,
+              (maximum, metric) =>
+                  metric.width > maximum ? metric.width : maximum,
+            );"""
+          metric_line = """    final width = temporary.computeLineMetrics().fold<double>(
+          0.0,
+          (maximum, metric) =>
+              metric.width > maximum ? metric.width : maximum,
+        );"""
+          if source.count(old_header) != 1 or source.count(old_line) != 1:
+              raise SystemExit("Could not isolate both line-measurement return values")
+          source = source.replace(old_header, metric_width, 1)
+          source = source.replace(old_line, metric_line, 1)
+          path.write_text(source, encoding="utf-8")
+          print("Line fitting now uses actual TextPainter line metrics.")
           PY
 
       - name: Replace QCF page renderer with responsive Arabic text renderer
