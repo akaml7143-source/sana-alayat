@@ -13,6 +13,13 @@ insert = """              painter.dispose();
                   if (span is TextSpan) {
                     final font = span.style?.fontSize;
                     if (font != null) fontSizes.add(font);
+                    if (span.text != null && (font == null || font > 4.0)) {
+                      debugPrint(
+                        'MUSHAF_SPAN_DIAG text=' + span.text! +
+                        ' font=' + font.toString() +
+                        ' style=' + span.style.toString(),
+                      );
+                    }
                     for (final child in span.children ?? const <InlineSpan>[]) {
                       collectFonts(child);
                     }
