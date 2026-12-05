@@ -106,9 +106,12 @@ class _MushafPageState extends State<MushafPage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 const pageRatio = 0.70710678118;
+                // Use the full available screen area; never impose a fixed
+                // width cap that makes the Mushaf look small on tablets or
+                // high-density devices. Keep the original page proportions.
                 final width = math.min(
-                  math.min(constraints.maxWidth, constraints.maxHeight * pageRatio),
-                  620.0,
+                  constraints.maxWidth,
+                  constraints.maxHeight * pageRatio,
                 );
                 final height = width / pageRatio;
                 return Center(
