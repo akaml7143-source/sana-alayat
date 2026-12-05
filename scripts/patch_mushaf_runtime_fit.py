@@ -69,5 +69,39 @@ if floor_count != 1:
         + repr(candidates)
     )
 
+# In landscape orientation, use a wide page canvas instead of squeezing a
+# portrait page into the short remaining height below the controls.
+old_layout = """                const pageRatio = 0.70710678118;
+                final pageWidth = math.min(
+                  math.min(constraints.maxWidth, constraints.maxHeight * pageRatio),
+                  560.0,
+                );
+                final pageHeight = pageWidth / pageRatio;"""
+new_layout = """                const pageRatio = 0.70710678118;
+                const landscapeRatio = 2.2;
+                final isLandscape = constraints.maxWidth > constraints.maxHeight;
+                final double pageWidth;
+                final double pageHeight;
+                if (isLandscape) {
+                  pageHeight = constraints.maxHeight;
+                  pageWidth = math.min(
+                    math.min(
+                      constraints.maxWidth,
+                      constraints.maxHeight * landscapeRatio,
+                    ),
+                    720.0,
+                  );
+                } else {
+                  pageWidth = math.min(
+                    math.min(constraints.maxWidth, constraints.maxHeight * pageRatio),
+                    560.0,
+                  );
+                  pageHeight = pageWidth / pageRatio;
+                }"""
+if old_layout in source:
+    replace_one(old_layout, new_layout, "portrait/landscape page sizing")
+elif source.count(new_layout) != 1:
+    raise SystemExit("Page sizing is neither the original portrait layout nor the new responsive layout")
+
 path.write_text(source, encoding="utf-8")
-print("Installed renderer now measures shaped lines, sizes spaces consistently, and permits accurate narrow-screen fitting.")
+print("Installed renderer measures shaped lines, sizes spaces consistently, and uses a wide page in landscape.")
