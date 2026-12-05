@@ -51,7 +51,7 @@ new_actions = """        actions: [
               switch (value) {
                 case 'index': push(context, IndexPage(open: open)); break;
                 case 'tajweed': push(context, const TajweedPage()); break;
-                case 'khatma': push(context, const KhatmaPage()); break;
+                case 'khatma': push(context, const KhatmaProgressPage()); break;
                 case 'page': goToPage(); break;
                 case 'search': push(context, SearchPage(open: open)); break;
               }
@@ -184,7 +184,7 @@ old_actions = """        actions: [
               switch (value) {
                 case 'index': push(context, IndexPage(open: open)); break;
                 case 'tajweed': push(context, const TajweedPage()); break;
-                case 'khatma': push(context, const KhatmaPage()); break;
+                case 'khatma': push(context, const KhatmaProgressPage()); break;
                 case 'page': goToPage(); break;
                 case 'search': push(context, SearchPage(open: open)); break;
               }
@@ -224,7 +224,7 @@ class SettingsPage extends StatelessWidget {
       (Icons.rule, 'أحكام التجويد بالتفصيل',
           () => push(context, const TajweedPage())),
       (Icons.auto_stories, 'الختمات والإنجاز',
-          () => push(context, const KhatmaPage())),
+          () => push(context, const KhatmaProgressPage())),
       (Icons.search, 'البحث في القرآن',
           () => push(context, SearchPage(open: open))),
       (Icons.palette_outlined, 'المظهر', () {
@@ -1415,7 +1415,7 @@ class _HomeState extends State<Home> {
                     const SizedBox(height: 13),
                     _goldButton(
                       title: 'عَرْض الخَتْمة',
-                      onPressed: () => push(context, const KhatmaPage()),
+                      onPressed: () => push(context, const KhatmaProgressPage()),
                     ),
                   ],
                 ),
@@ -1539,3 +1539,263 @@ class _HomeState extends State<Home> {
 '''
 s = s[:home_start] + home_replacement + s[home_end:]
 Path("lib/main.dart").write_text(s)
+
+
+// ---------- شاشة «لكي لا يُهجر» وربطها بإنجاز صفحات المصحف ----------
+khatma_screen = r"""
+class KhatmaProgressPage extends StatefulWidget {
+  const KhatmaProgressPage({super.key});
+
+  @override
+  State<KhatmaProgressPage> createState() => _KhatmaProgressPageState();
+}
+
+class _KhatmaProgressPageState extends State<KhatmaProgressPage> {
+  static const int _total = 604;
+  static const String _storageKey = 'read_pages';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedPages();
+  }
+
+  Future<void> _loadSavedPages() async {
+    final saved = prefs.getStringList(_storageKey) ?? <String>[];
+    final pages = saved.map(int.tryParse).whereType<int>()
+        .where((page) => page >= 1 && page <= _total).toSet();
+    if (pages.isEmpty) return;
+    done.value = {...done.value, ...pages};
+  }
+
+  Future<void> _savePages(Set<int> pages) async {
+    await prefs.setStringList(
+      _storageKey,
+      (pages.toList()..sort()).map((page) => page.toString()).toList(),
+    );
+  }
+
+  Future<void> _markRead(int page) async {
+    final updated = {...done.value, page};
+    done.value = updated;
+    await _savePages(updated);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تسجيل الصفحة ' + arabicDigits(page) + ' ضمن المقروء')),
+    );
+  }
+
+  Future<void> _openPage(int page) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => Reader(page)),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _showPageActions(int page) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'الصفحة ' + arabicDigits(page),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _openPage(page);
+                    },
+                    child: const Text('قراءة الصفحة'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: done.value.contains(page)
+                        ? null
+                        : () {
+                            Navigator.pop(sheetContext);
+                            _markRead(page);
+                          },
+                    child: const Text('أتممت القراءة'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text('إلغاء'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final muted = dark ? const Color(0xFFD0CFC8) : const Color(0xFF3B3B38);
+    final barBg = dark ? const Color(0xFF2C3A38) : const Color(0xFFCFE8E4);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('لكي لا يُهجر'),
+        actions: [
+          IconButton(
+            tooltip: 'بدء القراءة من الصفحة الأولى',
+            onPressed: () => _openPage(1),
+            icon: const Icon(Icons.play_arrow_rounded),
+          ),
+        ],
+      ),
+      body: ValueListenableBuilder<Set<int>>(
+        valueListenable: done,
+        builder: (context, readPages, _) {
+          final readCount = readPages.length;
+          final remaining = _total - readCount;
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    Text(
+                      'رفيقك لئلا يطول بُعدك عن القرآن. لكل صفحة من المصحف زر؛ اضغطه واقرأ صفحتك بتدبر، ثم اختر «أتممت القراءة» فيُسجَّل إنجازك.',
+                      style: TextStyle(fontSize: 16, height: 1.9, color: muted),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'المقروء ' + arabicDigits(readCount) +
+                      ' — الباقي ' + arabicDigits(remaining),
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: readCount / _total,
+                        minHeight: 12,
+                        backgroundColor: barBg,
+                        valueColor: const AlwaysStoppedAnimation<Color>(teal),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () => _openPage(1),
+                        icon: const Icon(Icons.menu_book_rounded),
+                        label: const Text('بدء ختمة جديدة'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ]),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 32),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 7,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final page = index + 1;
+                      return _KhatmaHeartCell(
+                        page: page,
+                        isRead: readPages.contains(page),
+                        onTap: () => _showPageActions(page),
+                      );
+                    },
+                    childCount: _total,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _KhatmaHeartCell extends StatelessWidget {
+  const _KhatmaHeartCell({
+    required this.page,
+    required this.isRead,
+    required this.onTap,
+  });
+
+  final int page;
+  final bool isRead;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final emptyFill = dark ? const Color(0xFF262722) : Colors.white;
+    final emptyLine = dark ? const Color(0xFF3A3B35) : const Color(0xFFE3E1D8);
+    final emptyText = dark ? const Color(0xFFF1F0EA) : const Color(0xFF1D1D1B);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.maxWidth;
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: isRead ? teal : emptyFill),
+                duration: const Duration(milliseconds: 350),
+                builder: (context, color, child) =>
+                    Icon(Icons.favorite, size: size, color: color),
+              ),
+              Icon(
+                Icons.favorite_border,
+                size: size,
+                color: isRead ? teal : emptyLine,
+              ),
+              Padding(
+                padding: EdgeInsets.only(top: size * 0.03),
+                child: Text(
+                  arabicDigits(page),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: isRead ? Colors.white : emptyText,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+"""
+
+main_path = Path("lib/main.dart")
+main_source = main_path.read_text(encoding="utf-8")
+if "class KhatmaProgressPage" in main_source:
+    raise SystemExit("KhatmaProgressPage already exists; refusing duplicate insertion")
+main_source += "\n\n" + khatma_screen + "\n"
+main_path.write_text(main_source, encoding="utf-8")
