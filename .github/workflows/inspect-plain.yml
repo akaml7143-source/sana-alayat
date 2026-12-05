@@ -25,3 +25,8 @@ jobs:
           cat /tmp/plain/templates/madinah_quran.dart
           echo '===== PAGE TEMPLATE ====='
           cat /tmp/plain/templates/mushaf_page.dart
+          echo '===== BASE APP FONT CONFIG ====='
+          base64 -d source/sana_alayat.zip.b64 > /tmp/base-app.zip
+          unzip -q /tmp/base-app.zip -d /tmp/base-app
+          grep -n -A18 -B2 -E 'fonts:|fontFamily:|Uthmanic|assets/fonts' /tmp/base-app/sana_alayat/pubspec.yaml || true
+          find /tmp/base-app/sana_alayat/assets -type f | grep -Ei '\\.(ttf|otf) | head -40 || true
