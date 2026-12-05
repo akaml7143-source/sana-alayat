@@ -57,7 +57,7 @@ elif new_root not in source:
 # Reduce only the hard lower bound, whatever numeric value the template currently uses.
 import re
 source, floor_count = re.subn(
-    r"\\.clamp\\(\\s*[0-9]+(?:\\.[0-9]+)?\\s*,\\s*baseFontSize\\s*\\)",
+    r"\.clamp\(\s*[0-9]+(?:\.[0-9]+)?\s*,\s*baseFontSize\s*\)",
     ".clamp(3.5, baseFontSize)",
     source,
     count=1,
