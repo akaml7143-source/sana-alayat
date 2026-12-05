@@ -128,15 +128,25 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("test/mushaf_page_test.dart")
           source = path.read_text(encoding="utf-8")
-          old = """    expect(MadinahQuran.verse(2, 1), isNot(contains('بِسْمِ')),
-                reason: 'Surah-opening Basmala is a separate Madinah page row');"""
-          new = """    expect(MadinahQuran.verse(2, 1), contains('بِسْمِ'),
-                reason: 'The complete ayah remains verbatim from Tanzil text');"""
-          if source.count(old) != 1:
-              raise SystemExit("Could not update the outdated separate-Basmala test")
-          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          pattern = (
+              r"expect\\(MadinahQuran\\.verse\\(2,\\s*1\\),\\s*"
+              r"isNot\\(contains\\('بِسْمِ'\\)\\),\\s*"
+              r"reason:\\s*'Surah-opening Basmala is a separate Madinah page row'\\);"
+          )
+          replacement = (
+              "expect(MadinahQuran.verse(2, 1), contains('بِسْمِ'),\\n"
+              "      reason: 'The complete ayah remains verbatim from Tanzil text');"
+          )
+          updated, count = re.subn(pattern, replacement, source, count=1)
+          if count != 1:
+              raise SystemExit(
+                  "Could not find the exact outdated separate-Basmala test assertion"
+              )
+          path.write_text(updated, encoding="utf-8")
+          print("Updated one separate-Basmala assertion to verify the verbatim ayah.")
           PY
 
       - name: Save patched source snapshot
