@@ -124,6 +124,9 @@ jobs:
       - name: Replace QCF page renderer with responsive Arabic text renderer
         run: python3 scripts/patch_plain_mushaf.py
 
+      - name: Remove temporary Dart templates after installation
+        run: rm -rf templates
+
       - name: Align tests with verbatim Tanzil verse text
         run: |
           python3 - <<'PY'
