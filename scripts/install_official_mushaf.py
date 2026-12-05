@@ -105,10 +105,10 @@ class _MushafPageState extends State<MushafPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                const pageRatio = 0.70710678118;
-                // Use the full available screen area; never impose a fixed
-                // width cap that makes the Mushaf look small on tablets or
-                // high-density devices. Keep the original page proportions.
+                // Match the reference Mushaf page proportions after
+                // removing blank canvas around the official vector artwork.
+                // Fit the largest page rectangle without cropping the frame.
+                const pageRatio = 0.65;
                 final width = math.min(
                   constraints.maxWidth,
                   constraints.maxHeight * pageRatio,
@@ -232,21 +232,26 @@ if "assets/mushaf_pages/" not in yaml:
     pubspec.write_text(yaml, encoding="utf-8")
 
 test = Path("test/official_mushaf_assets_test.dart")
-test.write_text(r'''import 'package:flutter/services.dart';
+test.write_text(r'''import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('all 604 official Madinah page images are bundled and readable', () async {
+  test('all 604 official pages are bundled, decodable, and tightly framed', () async {
     for (var page = 1; page <= 604; page++) {
       final number = page.toString().padLeft(3, '0');
       final data = await rootBundle.load('assets/mushaf_pages/$number.webp');
-      expect(
-        data.lengthInBytes,
-        greaterThan(1000),
-        reason: 'Missing or invalid official Madinah Mushaf page $number',
-      );
+      expect(data.lengthInBytes, greaterThan(1000),
+          reason: 'Missing or invalid official page $number');
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final frame = await codec.getNextFrame();
+      final ratio = frame.image.width / frame.image.height;
+      expect(ratio, inInclusiveRange(0.60, 0.72),
+          reason: 'Unexpected page proportions on official page $number: $ratio');
+      frame.image.dispose();
+      codec.dispose();
     }
   });
 }
