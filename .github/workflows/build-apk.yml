@@ -199,7 +199,7 @@ jobs:
             lib/madinah_quran.dart
             lib/widgets/mushaf_page.dart
             assets/madinah_pages.json
-            test/mushaf_page_test.dart
+            test/official_mushaf_assets_test.dart
             DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
@@ -229,8 +229,8 @@ jobs:
       - name: Analyze Flutter project
         run: flutter analyze --no-pub --no-fatal-infos
 
-      - name: Verify text integrity, all 604 rows and responsive layouts
-        run: flutter test test/mushaf_page_test.dart --no-pub
+      - name: Verify all 604 official Mushaf pages are packaged
+        run: flutter test test/official_mushaf_assets_test.dart --no-pub
 
       - name: Build release APK
         run: flutter build apk --release
