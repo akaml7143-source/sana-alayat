@@ -163,8 +163,7 @@ jobs:
             # Trim only the uniform blank canvas around the printed page.
             # Restore a small safety border so the green frame is never clipped.
             trimmed="/tmp/mushaf-trimmed-${number}.png"
-            convert "$png" -fuzz 2% -trim +repage \
-              -bordercolor '#f5f4ee' -border 24 "$trimmed"
+            convert "$png" -fuzz 2% -trim +repage "$trimmed"
             test -s "$trimmed"
             cwebp -quiet -q 97 -m 6 "$trimmed" -o "$output"
             test -s "$output"
