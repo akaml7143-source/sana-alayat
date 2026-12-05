@@ -14,17 +14,24 @@ new_header = """      final width = painter.computeLineMetrics().fold<double>(
             metric.width > maximum ? metric.width : maximum,
       );"""
 old_line = "    final width = temporary.width;"
+old_span = "    return TextSpan(children: children);"
+new_span = "    return TextSpan(style: style, children: children);"
 new_line = """    final width = temporary.computeLineMetrics().fold<double>(
       0.0,
       (maximum, metric) =>
           metric.width > maximum ? metric.width : maximum,
     );"""
 
-if source.count(old_header) != 1 or source.count(old_line) != 1:
+if (
+    source.count(old_header) != 1
+    or source.count(old_line) != 1
+    or source.count(old_span) != 1
+):
     raise SystemExit(
-        "Could not isolate both TextPainter width calculations; refusing an unsafe patch"
+        "Could not isolate line-width calculations and inherited root style; refusing unsafe patch"
     )
 source = source.replace(old_header, new_header, 1)
 source = source.replace(old_line, new_line, 1)
+source = source.replace(old_span, new_span, 1)
 path.write_text(source, encoding="utf-8")
-print("Responsive font fitting now uses actual painted line metrics.")
+print("Responsive fitting uses actual line metrics and an explicit root text style.")
