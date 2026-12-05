@@ -6,6 +6,9 @@ import re
 widget = Path("lib/widgets/mushaf_page.dart")
 source = widget.read_text(encoding="utf-8")
 
+# The official image renderer no longer uses the old gesture-based text painter.
+source = source.replace("import 'package:flutter/gestures.dart';\n", "")
+
 # Keep qcfPageLines and QcfThemeData compatibility for other app features,
 # but replace the visible reader canvas with the official page images.
 start = source.index("class MushafPage extends StatefulWidget {")
