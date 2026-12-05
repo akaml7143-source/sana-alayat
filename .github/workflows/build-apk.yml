@@ -155,6 +155,9 @@ jobs:
           print("Updated one separate-Basmala assertion to verify the verbatim ayah.")
           PY
 
+      - name: Diagnose actual compact-phone rendered font size
+        run: python3 scripts/patch_mushaf_test_diagnostic.py
+
       - name: Save patched source snapshot
         uses: actions/upload-artifact@v4
         with:
