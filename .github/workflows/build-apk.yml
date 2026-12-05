@@ -132,12 +132,12 @@ jobs:
           path = Path("test/mushaf_page_test.dart")
           source = path.read_text(encoding="utf-8")
           pattern = (
-              r"expect\\(MadinahQuran\\.verse\\(2,\\s*1\\),\\s*"
-              r"isNot\\(contains\\('بِسْمِ'\\)\\),\\s*"
-              r"reason:\\s*'Surah-opening Basmala is a separate Madinah page row'\\);"
+              r"expect[(]MadinahQuran[.]verse[(]2,\s*1[)],\s*"
+              r"isNot[(]contains[(]'بِسْمِ'[)][)],\s*"
+              r"reason:\s*'Surah-opening Basmala is a separate Madinah page row'[)];"
           )
           replacement = (
-              "expect(MadinahQuran.verse(2, 1), contains('بِسْمِ'),\\n"
+              "expect(MadinahQuran.verse(2, 1), contains('بِسْمِ'),\n"
               "      reason: 'The complete ayah remains verbatim from Tanzil text');"
           )
           updated, count = re.subn(pattern, replacement, source, count=1)
