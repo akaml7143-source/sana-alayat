@@ -134,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y inkscape webp
+          sudo apt-get install -y inkscape webp dbus-daemon
           git clone --depth 1 --filter=blob:none --sparse https://github.com/MushafAlMadinahVector/MushafAlMadinahVector.git /tmp/official-mushaf
           git -C /tmp/official-mushaf sparse-checkout set quran-pages
           mkdir -p assets/mushaf_pages
@@ -147,8 +147,21 @@ jobs:
             png="/tmp/mushaf-${number}.png"
             output="$OUTPUT_DIR/${number}.webp"
             test -s "$source"
-            inkscape "$source" --export-type=png --export-filename="$png" --export-width=1600
+            converted=0
+            for attempt in 1 2 3; do
+              if dbus-run-session -- inkscape "$source" --export-type=png --export-filename="$png" --export-width=1600; then
+                converted=1
+                break
+              fi
+              rm -f "$png"
+              sleep "$attempt"
+            done
+            if [ "$converted" -ne 1 ] || [ ! -s "$png" ]; then
+              echo "Failed to convert official Mushaf source page $number after 3 attempts" >&2
+              exit 1
+            fi
             cwebp -quiet -q 97 -m 6 "$png" -o "$output"
+            test -s "$output"
             rm -f "$png"
           ' _
           count=$(find assets/mushaf_pages -maxdepth 1 -type f -name '*.webp' | wc -l)
