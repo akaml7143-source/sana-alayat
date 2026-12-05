@@ -1,0 +1,27 @@
+name: Inspect plain reader bundle
+on:
+  push:
+    branches: [inspect-plain-pipeline]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and print renderer sources
+        run: |
+          set -euo pipefail
+          base64 -d source/plain_madinah_bundle.zip.b64 > /tmp/bundle.zip
+          mkdir /tmp/plain
+          unzip -q /tmp/bundle.zip -d /tmp/plain
+          echo '===== PREPARE SCRIPT ====='
+          cat /tmp/plain/scripts/prepare_plain_madinah.py
+          echo '===== PATCH SCRIPT ====='
+          cat /tmp/plain/scripts/patch_plain_mushaf.py
+          echo '===== DATA SOURCES ====='
+          cat /tmp/plain/DATA_SOURCES.md
+          echo '===== QURAN TEMPLATE ====='
+          cat /tmp/plain/templates/madinah_quran.dart
+          echo '===== PAGE TEMPLATE ====='
+          cat /tmp/plain/templates/mushaf_page.dart
