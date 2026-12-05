@@ -121,14 +121,14 @@ jobs:
           - The reader keeps all 6,236 verse records and all source words in order. It reflows whole words into exactly 604 responsive pages: 8 rows on pages 1-2 and 15 rows on pages 3-604. This is an independent text reflow, not a reproduction of the printed Madinah page breaks.
           EOF
 
-      - name: Measure real rendered line widths before fitting
-        run: python3 scripts/patch_mushaf_metrics.py
-
       - name: Diagnose page-102 font fit
         run: python3 scripts/patch_mushaf_fit_diagnostic.py
 
       - name: Replace QCF page renderer with responsive Arabic text renderer
         run: python3 scripts/patch_plain_mushaf.py
+
+      - name: Apply responsive font fitting to the installed Mushaf renderer
+        run: python3 scripts/patch_mushaf_runtime_fit.py
 
       - name: Remove temporary Dart templates after installation
         run: rm -rf templates
