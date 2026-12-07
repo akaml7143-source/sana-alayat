@@ -108,6 +108,14 @@ jobs:
       - name: Install text-based Madinah Mushaf (no page images)
         run: python3 scripts/install_official_mushaf.py
 
+      - name: Apply requested home, quiz, and Mushaf navigation updates
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sana-requested-patches
+          unzip -q scripts/requested_ui_patches.zip -d /tmp/sana-requested-patches
+          python3 /tmp/sana-requested-patches/patch_sana_enhancements.py
+          python3 /tmp/sana-requested-patches/patch_mushaf_reader.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
