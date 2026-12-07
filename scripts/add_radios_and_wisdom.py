@@ -453,3 +453,475 @@ if 'just_audio:' not in pubspec:
 main_path.write_text(source, encoding='utf-8')
 pubspec_path.write_text(pubspec, encoding='utf-8')
 print('Added Quran radio page, two live station sources, background audio, sleep timer, metadata display, and Shia-sourced wisdom dialog.')
+
+
+
+# ---------- شاشة اكتشف وإحصائيات الاستخدام والاستماع ----------
+stats_patch = r'''
+from pathlib import Path
+
+path = Path("lib/main.dart")
+s = path.read_text(encoding="utf-8")
+
+old_home_verse = """'﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+                        textAlign:"""
+new_home_title = """'كم مرة دخلت للقرآن؟',
+                        textAlign:"""
+if s.count(old_home_verse) != 1:
+    raise SystemExit("Could not locate the home discover heading")
+s = s.replace(old_home_verse, new_home_title, 1)
+
+old_button = "label: Text('كلمات مفيدة', style:"
+if s.count(old_button) != 1:
+    raise SystemExit("Could not locate the home discover button label")
+s = s.replace(old_button, "label: Text('اكتشف', style:", 1)
+
+method_start = s.find("  Future<void> showWisdom() async {")
+method_end = s.find("  Future<void> showStudyOptions() async {", method_start)
+if method_start < 0 or method_end < 0:
+    raise SystemExit("Could not locate the existing wisdom navigation method")
+s = s[:method_start] + """  void showWisdom() {
+    push(context, const QuranStatsPage());
+  }
+
+""" + s[method_end:]
+
+main_anchor = "  prefs = await SharedPreferences.getInstance();"
+if s.count(main_anchor) != 1:
+    raise SystemExit("Could not locate SharedPreferences initialization")
+s = s.replace(
+    main_anchor,
+    main_anchor + "\n  await QuranUsageStats.instance.initialize(prefs, quranRadioPlayer);",
+    1,
+)
+
+if "class QuranStatsPage extends StatelessWidget" in s:
+    raise SystemExit("QuranStatsPage already exists; refusing duplicate insertion")
+
+stats_widgets = r"""
+
+// ---------- إحصائيات التطبيق والاستماع ----------
+class QuranUsageStats extends WidgetsBindingObserver {
+  QuranUsageStats._();
+  static final QuranUsageStats instance = QuranUsageStats._();
+
+  SharedPreferences? _store;
+  StreamSubscription<bool>? _playingSubscription;
+  Timer? _ticker;
+  bool _initialized = false;
+
+  int _visits = 0;
+  int _usageSeconds = 0;
+  int _listeningSeconds = 0;
+  int _listeningSessions = 0;
+  Set<String> _days = <String>{};
+
+  DateTime? _usageStartedAt;
+  DateTime? _listeningStartedAt;
+  DateTime _lastPersistAt = DateTime.now();
+
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
+  int get visits => _visits;
+  int get daysUsed => _days.length;
+  int get listeningSessions => _listeningSessions;
+
+  int get usageSeconds {
+    final active = _usageStartedAt == null
+        ? 0
+        : DateTime.now().difference(_usageStartedAt!).inSeconds;
+    return _usageSeconds + active;
+  }
+
+  int get listeningSeconds {
+    final active = _listeningStartedAt == null
+        ? 0
+        : DateTime.now().difference(_listeningStartedAt!).inSeconds;
+    return _listeningSeconds + active;
+  }
+
+  String _todayKey() {
+    final now = DateTime.now();
+    return now.year.toString() + '-' +
+        now.month.toString().padLeft(2, '0') + '-' +
+        now.day.toString().padLeft(2, '0');
+  }
+
+  Future<void> initialize(SharedPreferences store, AudioPlayer player) async {
+    if (_initialized) return;
+    _initialized = true;
+    _store = store;
+
+    _visits = store.getInt('qpf_stats_visits') ?? 0;
+    _usageSeconds = store.getInt('qpf_stats_usage_seconds') ?? 0;
+    _listeningSeconds = store.getInt('qpf_stats_listening_seconds') ?? 0;
+    _listeningSessions = store.getInt('qpf_stats_listening_sessions') ?? 0;
+    _days = (store.getStringList('qpf_stats_days') ?? <String>[]).toSet();
+
+    _visits++;
+    _days.add(_todayKey());
+    _usageStartedAt = DateTime.now();
+    _lastPersistAt = DateTime.now();
+
+    WidgetsBinding.instance.addObserver(this);
+    _playingSubscription = player.playingStream.listen(_onPlayingChanged);
+    if (player.playing) {
+      _listeningStartedAt = DateTime.now();
+      _listeningSessions++;
+    }
+
+    await _persist();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      revision.value++;
+      if (DateTime.now().difference(_lastPersistAt).inSeconds >= 10) {
+        _flush();
+      }
+    });
+  }
+
+  void _onPlayingChanged(bool playing) {
+    final now = DateTime.now();
+    if (playing && _listeningStartedAt == null) {
+      _listeningStartedAt = now;
+      _listeningSessions++;
+    } else if (!playing && _listeningStartedAt != null) {
+      _listeningSeconds += now.difference(_listeningStartedAt!).inSeconds;
+      _listeningStartedAt = null;
+    }
+    _lastPersistAt = now;
+    unawaited(_persist());
+    revision.value++;
+  }
+
+  void _flush() {
+    final now = DateTime.now();
+
+    if (_usageStartedAt != null) {
+      _usageSeconds += now.difference(_usageStartedAt!).inSeconds;
+      _usageStartedAt = now;
+    }
+    if (_listeningStartedAt != null) {
+      _listeningSeconds += now.difference(_listeningStartedAt!).inSeconds;
+      _listeningStartedAt = now;
+    }
+
+    _lastPersistAt = now;
+    unawaited(_persist());
+    revision.value++;
+  }
+
+  Future<void> _persist() async {
+    final store = _store;
+    if (store == null) return;
+    await store.setInt('qpf_stats_visits', _visits);
+    await store.setInt('qpf_stats_usage_seconds', _usageSeconds);
+    await store.setInt('qpf_stats_listening_seconds', _listeningSeconds);
+    await store.setInt('qpf_stats_listening_sessions', _listeningSessions);
+    await store.setStringList('qpf_stats_days', _days.toList()..sort());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_usageStartedAt == null) {
+        _usageStartedAt = DateTime.now();
+        _days.add(_todayKey());
+        unawaited(_persist());
+      }
+      revision.value++;
+      return;
+    }
+
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _flush();
+      _usageStartedAt = null;
+      unawaited(_persist());
+    }
+  }
+}
+
+String _qpfArabicDigits(String value) => value.replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
+    );
+
+String _qpfDuration(int seconds) {
+  final safe = seconds < 0 ? 0 : seconds;
+  final hours = (safe ~/ 3600).toString().padLeft(2, '0');
+  final minutes = ((safe % 3600) ~/ 60).toString().padLeft(2, '0');
+  final secs = (safe % 60).toString().padLeft(2, '0');
+  return _qpfArabicDigits(hours + ':' + minutes + ':' + secs);
+}
+
+class _QuranStatTile extends StatelessWidget {
+  const _QuranStatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withOpacity(0.72),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, color: scheme.primary, size: 23),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class QuranStatsPage extends StatelessWidget {
+  const QuranStatsPage({super.key});
+
+  Widget _contentCard(
+    BuildContext context, {
+    required String heading,
+    required Widget content,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withOpacity(0.72),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outlineVariant.withOpacity(0.55)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            heading,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: scheme.primary,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 3),
+          content,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = QuranUsageStats.instance;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const SizedBox.shrink(),
+        toolbarHeight: 40,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final content = SizedBox(
+              width: constraints.maxWidth,
+              child: ValueListenableBuilder<int>(
+                valueListenable: stats.revision,
+                builder: (context, _, __) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'هذا عدد دخولك للتطبيق',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 5,
+                        crossAxisSpacing: 5,
+                        childAspectRatio: 3.05,
+                        children: [
+                          _QuranStatTile(
+                            icon: Icons.login_rounded,
+                            value: _qpfArabicDigits(stats.visits.toString()),
+                            label: 'مرات الدخول',
+                          ),
+                          _QuranStatTile(
+                            icon: Icons.calendar_month_rounded,
+                            value: _qpfArabicDigits(stats.daysUsed.toString()),
+                            label: 'أيام الاستخدام',
+                          ),
+                          _QuranStatTile(
+                            icon: Icons.timer_outlined,
+                            value: _qpfDuration(stats.usageSeconds),
+                            label: 'وقت الاستخدام',
+                          ),
+                          _QuranStatTile(
+                            icon: Icons.headphones_rounded,
+                            value: _qpfDuration(stats.listeningSeconds),
+                            label: 'وقت الاستماع',
+                          ),
+                        ],
+                      ),
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 5, bottom: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer.withOpacity(0.72),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.graphic_eq_rounded, color: scheme.primary, size: 22),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'جلسات الاستماع',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                            ),
+                            const Spacer(),
+                            Text(
+                              _qpfArabicDigits(stats.listeningSessions.toString()),
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _contentCard(
+                        context,
+                        heading: 'الآية الكريمة',
+                        content: const Column(
+                          children: [
+                            Text(
+                              '﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontFamily: 'Amiri', fontSize: 17, height: 1.35),
+                            ),
+                            Text('الرعد: ٢٨', style: TextStyle(fontSize: 10)),
+                          ],
+                        ),
+                      ),
+                      _contentCard(
+                        context,
+                        heading: 'من أقوال الرسول الأكرم (صلى الله عليه وآله)',
+                        content: const Column(
+                          children: [
+                            Text(
+                              'قال رسول الله (صلى الله عليه وآله): «مَن أُعطي لساناً ذاكراً فقد أُعطي خير الدنيا والآخرة».',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontFamily: 'Amiri', fontSize: 12.5, height: 1.4),
+                            ),
+                            Text(
+                              'المصدر: الكافي، الشيخ الكليني، ج٢، ص٤٩٩.',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontSize: 9.5),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'قال رسول الله (صلى الله عليه وآله): «خياركم من تعلّم القرآن وعلّمه».',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontFamily: 'Amiri', fontSize: 12.5, height: 1.4),
+                            ),
+                            Text(
+                              'المصدر: وسائل الشيعة، الحرّ العاملي، ج٦، أبواب قراءة القرآن، ح٧٦٤١؛ نقلاً عن أمالي الطوسي، ج١، ص٣٦٧.',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontSize: 9.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _contentCard(
+                        context,
+                        heading: 'من أقوال الإمام علي (عليه السلام)',
+                        content: const Column(
+                          children: [
+                            Text(
+                              'اذكروا الله في كلّ مكان، فإنّه معكم، وقال (عليه السلام): أكثروا ذكر الله عزّ وجلّ إذا دخلتم الأسواق، وعند اشتغال الناس، فإنّه كفّارة للذنوب، وزيادة في الحسنات، ولا تكتبوا في الغافلين.',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontFamily: 'Amiri', fontSize: 12.5, height: 1.4),
+                            ),
+                            Text(
+                              'المصدر: الخصال؛ ونقله بحار الأنوار، ج٩٠، ص١٥٤.',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontSize: 9.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+
+            // Scale the complete layout to the available screen height;
+            // this page intentionally has no scrolling.
+            return Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: content,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+"""
+
+s = s.rstrip() + "\n\n" + stats_widgets + "\n"
+path.write_text(s, encoding="utf-8")
+print("Added the Discover screen, persistent app-use and background-listening counters, and compact no-scroll statistics layout.")
+'''
+
+exec(stats_patch)
+
