@@ -78,7 +78,6 @@ class MadinahQuran {
 
   // Layout and line breaks are drawn by mushaf_text, not the old JSON model.
   static List<MadinahLine> pageLines(int page) {
-    _ensureLoaded();
     if (page < 1 || page > 604) {
       throw RangeError.range(page, 1, 604, "page");
     }
@@ -128,7 +127,7 @@ if "import 'madinah_quran.dart';" not in main_source:
 # text renderer arguments while keeping the same selection/copy callbacks.
 main_source = main_source.replace(
     "lines: qcfPageLines(page),",
-    "lines: MadinahQuran.pageLines(page),",
+    "lines: const <MadinahLine>[],",
     1,
 )
 state_start = main_source.find("            isDone: completedPages.contains(page),")
