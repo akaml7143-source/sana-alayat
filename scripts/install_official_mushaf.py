@@ -1248,15 +1248,24 @@ void main() {
           ),
         ),
       );
+      // Allow the package's bundled Uthmanic text/layout assets to finish
+      // loading before checking its real painter (pumpAndSettle alone may
+      // return while an asynchronous asset Future is still unresolved).
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Failed to render page $page');
+      final visiblePageText = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((widget) => widget.data ?? '')
+          .where((value) => value.isNotEmpty)
+          .join(' | ');
       expect(
         find.descendant(
           of: find.byType(MushafPage),
           matching: find.byType(CustomPaint),
         ),
         findsOneWidget,
-        reason: 'Mushaf painter did not load for page $page',
+        reason: 'Mushaf painter did not load for page $page; visible page state: $visiblePageText',
       );
     }
   });
