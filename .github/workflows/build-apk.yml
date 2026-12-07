@@ -24,7 +24,6 @@ jobs:
           set -e
           mkdir -p /tmp/sana-build-scripts
           cp -a scripts/. /tmp/sana-build-scripts/
-          cp test/mushaf_page_test.dart /tmp/mushaf_page_test.dart
 
       - name: Restore Flutter project
         run: |
@@ -38,7 +37,6 @@ jobs:
           set -e
           mkdir -p scripts test
           cp -a /tmp/sana-build-scripts/. scripts/
-          cp /tmp/mushaf_page_test.dart test/mushaf_page_test.dart
 
       - name: Restore the reviewed plain-text Madinah renderer
         run: |
@@ -130,82 +128,16 @@ jobs:
       - name: Apply responsive font fitting to the installed Mushaf renderer
         run: python3 scripts/patch_mushaf_runtime_fit.py
 
-      - name: Download and convert the official 604-page Madinah Mushaf
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y inkscape webp dbus-daemon imagemagick
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/MushafAlMadinahVector/MushafAlMadinahVector.git /tmp/official-mushaf
-          git -C /tmp/official-mushaf sparse-checkout set quran-pages
-          mkdir -p assets/mushaf_pages
-          export SOURCE_DIR=/tmp/official-mushaf/quran-pages
-          export OUTPUT_DIR="$GITHUB_WORKSPACE/assets/mushaf_pages"
-          seq 1 604 | xargs -n 1 -P 2 bash -c '
-            set -euo pipefail
-            number=$(printf "%03d" "$1")
-            source="$SOURCE_DIR/${number}___Hafs39__DM.ai"
-            png="/tmp/mushaf-${number}.png"
-            output="$OUTPUT_DIR/${number}.webp"
-            test -s "$source"
-            converted=0
-            for attempt in 1 2 3; do
-              if dbus-run-session -- inkscape "$source" --export-type=png --export-filename="$png" --export-width=1600; then
-                converted=1
-                break
-              fi
-              rm -f "$png"
-              sleep "$attempt"
-            done
-            if [ "$converted" -ne 1 ] || [ ! -s "$png" ]; then
-              echo "Failed to convert official Mushaf source page $number after 3 attempts" >&2
-              exit 1
-            fi
-            # Trim only the uniform blank canvas around the printed page.
-            # Restore a small safety border so the green frame is never clipped.
-            trimmed="/tmp/mushaf-trimmed-${number}.png"
-            convert "$png" -fuzz 2% -trim +repage "$trimmed"
-            test -s "$trimmed"
-            cwebp -quiet -q 97 -m 6 "$trimmed" -o "$output"
-            test -s "$output"
-            rm -f "$png" "$trimmed"
-          ' _
-          count=$(find assets/mushaf_pages -maxdepth 1 -type f -name '*.webp' | wc -l)
-          test "$count" -eq 604
-          echo "Converted exactly $count official Madinah pages to WebP."
-
-      - name: Install official image-based Mushaf reader
+      - name: Install text-based Madinah Mushaf (no page images)
         run: python3 scripts/install_official_mushaf.py
+
+      - name: Remove legacy page images and incompatible renderer tests
+        run: |
+          rm -rf assets/mushaf_pages
+          rm -f test/mushaf_page_test.dart test/official_mushaf_assets_test.dart test/widget_test.dart
 
       - name: Remove temporary Dart templates after installation
         run: rm -rf templates
-
-      - name: Align tests with verbatim Tanzil verse text
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("test/mushaf_page_test.dart")
-          source = path.read_text(encoding="utf-8")
-          pattern = (
-              r"expect[(]MadinahQuran[.]verse[(]2,\s*1[)],\s*"
-              r"isNot[(]contains[(]'بِسْمِ'[)][)],\s*"
-              r"reason:\s*'Surah-opening Basmala is a separate Madinah page row'[)];"
-          )
-          replacement = (
-              "expect(MadinahQuran.verse(2, 1), contains('بِسْمِ'),\n"
-              "      reason: 'The complete ayah remains verbatim from Tanzil text');"
-          )
-          updated, count = re.subn(pattern, replacement, source, count=1)
-          if count != 1:
-              raise SystemExit(
-                  "Could not find the exact outdated separate-Basmala test assertion"
-              )
-          path.write_text(updated, encoding="utf-8")
-          print("Updated one separate-Basmala assertion to verify the verbatim ayah.")
-          PY
-
-      - name: Diagnose actual compact-phone rendered font size
-        run: python3 scripts/patch_mushaf_test_diagnostic.py
 
       - name: Save patched source snapshot
         uses: actions/upload-artifact@v4
@@ -217,7 +149,7 @@ jobs:
             lib/madinah_quran.dart
             lib/widgets/mushaf_page.dart
             assets/madinah_pages.json
-            test/official_mushaf_assets_test.dart
+            test/mushaf_text_integrity_test.dart
             DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
@@ -247,8 +179,8 @@ jobs:
       - name: Analyze Flutter project
         run: flutter analyze --no-pub --no-fatal-infos
 
-      - name: Verify all 604 official Mushaf pages are packaged
-        run: flutter test test/official_mushaf_assets_test.dart --no-pub
+      - name: Verify all 604 text-based Mushaf pages and rendered samples
+        run: flutter test test/mushaf_text_integrity_test.dart --no-pub
 
       - name: Build release APK
         run: flutter build apk --release
