@@ -147,6 +147,7 @@ jobs:
           set -euo pipefail
           xz -dc scripts/replace_home_with_html_design.py.xz > /tmp/replace_home_with_html_design.py
           python3 /tmp/replace_home_with_html_design.py
+          python3 scripts/remove_unused_home_helpers.py
 
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
