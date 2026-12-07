@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/sana-requested-patches
-          unzip -q scripts/requested_ui_patches.zip -d /tmp/sana-requested-patches
+          tar -xJf scripts/requested_ui_patches.tar.xz -C /tmp/sana-requested-patches
           python3 /tmp/sana-requested-patches/patch_sana_enhancements.py
           python3 /tmp/sana-requested-patches/patch_mushaf_reader.py
 
