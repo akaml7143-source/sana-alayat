@@ -142,6 +142,12 @@ jobs:
       - name: Add planned audio studio entry to home
         run: python3 scripts/add_audio_home_card.py
 
+      - name: Apply the complete HTML homepage design in Flutter
+        run: |
+          set -euo pipefail
+          xz -dc scripts/replace_home_with_html_design.py.xz > /tmp/replace_home_with_html_design.py
+          python3 /tmp/replace_home_with_html_design.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
