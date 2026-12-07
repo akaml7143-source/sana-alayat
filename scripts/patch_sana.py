@@ -1294,7 +1294,7 @@ p.write_text(s)
 # Replace only the home screen; keep the reader, stored progress, and destinations intact.
 s = Path("lib/main.dart").read_text()
 if "package:flutter/services.dart" not in s:
-    s = s.replace("import 'package:flutter/material.dart';", "import 'package:flutter/material.dart';\\nimport 'package:flutter/services.dart';", 1)
+    s = s.replace("import 'package:flutter/material.dart';", "import 'package:flutter/material.dart';\nimport 'package:flutter/services.dart';", 1)
 home_start = s.index("// ---------- الرئيسية ----------")
 home_end = s.index("// ---------- الإعدادات الموحدة ----------", home_start)
 home_replacement = r'''
