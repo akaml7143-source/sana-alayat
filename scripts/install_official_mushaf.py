@@ -22,11 +22,6 @@ pubspec.write_text(yaml, encoding="utf-8")
 # Reuse the printed Uthmanic package data for every verse lookup as well.
 # This removes the separate generated JSON parse on application startup.
 data_path = Path("lib/madinah_quran.dart")
-old_data = data_path.read_text(encoding="utf-8")
-tail_at = old_data.find("const List<String> arabicSurahNames")
-if tail_at < 0:
-    raise SystemExit("Arabic surah-name table was not found")
-surah_tail = old_data[tail_at:]
 adapter = r'''import "package:mushaf_text/mushaf_text.dart" as mushaf_text;
 
 class MadinahWord {
@@ -110,7 +105,16 @@ class MadinahQuran {
 }
 
 '''
-data_path.write_text(adapter + surah_tail, encoding="utf-8")
+adapter += r'''
+String surahNameArabic(int surah) =>
+    mushaf_text.Quran.surah(surah).nameArabic;
+
+String removeArabicDiacritics(String value) => value.replaceAll(
+      RegExp(r'[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]'),
+      '',
+    );
+'''
+data_path.write_text(adapter, encoding="utf-8")
 
 main_path = Path("lib/main.dart")
 main_source = main_path.read_text(encoding="utf-8")
