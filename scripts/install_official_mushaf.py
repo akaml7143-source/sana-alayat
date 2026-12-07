@@ -118,6 +118,12 @@ data_path.write_text(adapter, encoding="utf-8")
 
 main_path = Path("lib/main.dart")
 main_source = main_path.read_text(encoding="utf-8")
+if "import 'madinah_quran.dart';" not in main_source:
+    main_source = main_source.replace(
+        "import 'tajweed.dart';",
+        "import 'tajweed.dart';\\nimport 'madinah_quran.dart';",
+        1,
+    )
 # Replace the former QCF-specific constructor arguments with the new
 # text renderer arguments while keeping the same selection/copy callbacks.
 main_source = main_source.replace(
