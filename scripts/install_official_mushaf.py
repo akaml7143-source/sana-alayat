@@ -129,17 +129,7 @@ state_start = main_source.find("            isDone: completedPages.contains(page
 state_end = main_source.find("            onVerseTap:", state_start)
 if state_start < 0 or state_end < 0:
     raise SystemExit("Could not find the former reader's MushafPage argument block")
-reader_args = """            onSettings: () => push(
-              context,
-              SettingsPage(
-                open: (targetPage, {focus}) async {
-                  if (!mounted) return;
-                  Navigator.of(context).pop();
-                  push(context, Reader(targetPage, focus: focus));
-                },
-              ),
-            ),
-            onBookmark: toggleMark,
+reader_args = """            onBookmark: toggleMark,
             isDone: completedPages.contains(page),
             textScale: scale,
             textColor: colors.onSurface,
