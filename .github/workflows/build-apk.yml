@@ -119,6 +119,21 @@ jobs:
           xz -t /tmp/patch_sana_followup.py.xz
           xz -dc /tmp/patch_sana_followup.py.xz > /tmp/patch_sana_followup.py
           python3 /tmp/patch_sana_followup.py
+          # Keep the Arabic paragraph as valid Dart string literals.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("lib/main.dart")
+          source = path.read_text(encoding="utf-8")
+          start = source.index("                'اقرأ القرآن كل يوم")
+          end = source.index("                textAlign:", start)
+          replacement = (
+              "                'اقرأ القرآن كل يوم، ولو صفحة واحدة؛ ليطمئن قلبك ويزهر، حتى لا تكون ممن ينطبق عليهم قول الله تعالى:\\n'\n"
+              "                '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾\\n'\n"
+              "                '[الفرقان: 30]\\n'\n"
+              "                'لا تهجر القرآن، فالقليل الدائم خير من الكثير المنقطع. ❤️',\n"
+          )
+          path.write_text(source[:start] + replacement + source[end:], encoding="utf-8")
+          PY
 
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
