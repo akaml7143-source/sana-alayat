@@ -151,9 +151,7 @@ reader_args = """            onSettings: () => push(
 main_source = main_source[:state_start] + reader_args + main_source[state_end:]
 main_path.write_text(main_source, encoding="utf-8")
 
-widget = r'''import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
+widget = r'''import 'package:flutter/material.dart';
 import 'package:mushaf_text/mushaf_text.dart' as mushaf;
 
 import '../madinah_quran.dart';
