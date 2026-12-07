@@ -579,6 +579,13 @@ class QuranUsageStats extends WidgetsBindingObserver {
     });
   }
 
+  void dispose() {
+    _ticker?.cancel();
+    _playingSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    revision.dispose();
+  }
+
   void _onPlayingChanged(bool playing) {
     final now = DateTime.now();
     if (playing && _listeningStartedAt == null) {
