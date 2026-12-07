@@ -115,7 +115,9 @@ jobs:
           tar -xJf scripts/requested_ui_patches.tar.xz -C /tmp/sana-requested-patches
           python3 /tmp/sana-requested-patches/patch_sana_enhancements.py
           python3 /tmp/sana-requested-patches/patch_mushaf_reader.py
-          xz -dc scripts/patch_sana_followup.py.xz > /tmp/patch_sana_followup.py
+          cat scripts/patch_sana_followup_parts/part*.b64 | base64 -d > /tmp/patch_sana_followup.py.xz
+          xz -t /tmp/patch_sana_followup.py.xz
+          xz -dc /tmp/patch_sana_followup.py.xz > /tmp/patch_sana_followup.py
           python3 /tmp/patch_sana_followup.py
 
       - name: Verify the duplicate page JSON and scan assets are removed
