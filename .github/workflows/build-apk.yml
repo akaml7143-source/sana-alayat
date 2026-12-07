@@ -105,31 +105,15 @@ jobs:
       - name: Apply reader and search updates
         run: python3 scripts/patch_sana.py
 
-      - name: Generate independent 604-page text reflow and verify every word
-        run: |
-          python3 scripts/prepare_independent_mushaf.py \
-            --text /tmp/quran-uthmani-verses.txt \
-            --output assets/madinah_pages.json
-          cat > DATA_SOURCES.md <<'EOF'
-          # Quran text and page generation
-          
-          - Quran text: Tanzil Uthmani text, pinned source revision, CC BY 3.0.
-          - Page layout: generated independently by `scripts/prepare_independent_mushaf.py` from the ordered Tanzil verse text.
-          - No external Mushaf page map, QPC glyph data, scanned Mushaf pages, or King Fahd Complex fonts/assets are used.
-          - The reader keeps all 6,236 verse records and all source words in order. It reflows whole words into exactly 604 responsive pages: 8 rows on pages 1-2 and 15 rows on pages 3-604. This is an independent text reflow, not a reproduction of the printed Madinah page breaks.
-          EOF
-
-      - name: Diagnose page-102 font fit
-        run: python3 scripts/patch_mushaf_fit_diagnostic.py
-
-      - name: Replace QCF page renderer with responsive Arabic text renderer
-        run: python3 scripts/patch_plain_mushaf.py
-
-      - name: Apply responsive font fitting to the installed Mushaf renderer
-        run: python3 scripts/patch_mushaf_runtime_fit.py
-
       - name: Install text-based Madinah Mushaf (no page images)
         run: python3 scripts/install_official_mushaf.py
+
+      - name: Verify the duplicate page JSON and scan assets are removed
+        run: |
+          test ! -e assets/madinah_pages.json
+          test ! -d assets/mushaf_pages
+          ! grep -q 'assets/madinah_pages.json' pubspec.yaml
+          ! grep -q 'assets/mushaf_pages' pubspec.yaml
 
       - name: Remove legacy page images and incompatible renderer tests
         run: |
@@ -148,7 +132,6 @@ jobs:
             lib/tajweed.dart
             lib/madinah_quran.dart
             lib/widgets/mushaf_page.dart
-            assets/madinah_pages.json
             test/mushaf_text_integrity_test.dart
             DATA_SOURCES.md
             pubspec.yaml
