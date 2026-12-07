@@ -118,13 +118,37 @@ data_path.write_text(adapter, encoding="utf-8")
 
 main_path = Path("lib/main.dart")
 main_source = main_path.read_text(encoding="utf-8")
-if "textScale: 0.86 / scale," not in main_source:
-    raise SystemExit("Expected reader font scale line was not found")
-main_source = main_source.replace("textScale: 0.86 / scale,", "textScale: scale,", 1)
-bookmark_anchor = "            onSettings: () => push("
-if bookmark_anchor not in main_source:
-    raise SystemExit("Reader settings callback was not found")
-main_source = main_source.replace(bookmark_anchor, "            onBookmark: toggleMark,\n" + bookmark_anchor, 1)
+# Replace the former QCF-specific constructor arguments with the new
+# text renderer arguments while keeping the same selection/copy callbacks.
+main_source = main_source.replace(
+    "lines: qcfPageLines(page),",
+    "lines: MadinahQuran.pageLines(page),",
+    1,
+)
+state_start = main_source.find("            isDone: completedPages.contains(page),")
+state_end = main_source.find("            onVerseTap:", state_start)
+if state_start < 0 or state_end < 0:
+    raise SystemExit("Could not find the former reader's MushafPage argument block")
+reader_args = """            onSettings: () => push(
+              context,
+              SettingsPage(
+                open: (targetPage, {focus}) async {
+                  if (!mounted) return;
+                  Navigator.of(context).pop();
+                  push(context, Reader(targetPage, focus: focus));
+                },
+              ),
+            ),
+            onBookmark: toggleMark,
+            isDone: completedPages.contains(page),
+            textScale: scale,
+            textColor: colors.onSurface,
+            pageBackgroundColor: colors.surface,
+            selectedVerse: selected,
+            isVerseHidden: (s, v) => memo && !revealed.contains((s, v)),
+            selectedVerseColor: gold.withValues(alpha: 0.35),
+"""
+main_source = main_source[:state_start] + reader_args + main_source[state_end:]
 main_path.write_text(main_source, encoding="utf-8")
 
 widget = r'''import 'dart:math' as math;
