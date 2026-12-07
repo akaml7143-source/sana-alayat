@@ -486,8 +486,10 @@ Path("lib/widgets/mushaf_page.dart").write_text(widget, encoding="utf-8")
 
 # Delete any already-restored image files; subsequent builds no longer create them.
 for obsolete in (Path("assets/mushaf_pages"), Path("assets/madinah_pages.json")):
-    if obsolete.exists():
+    if obsolete.is_dir():
         shutil.rmtree(obsolete)
+    elif obsolete.exists():
+        obsolete.unlink()
 
 Path("test/mushaf_text_integrity_test.dart").write_text(r'''import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
