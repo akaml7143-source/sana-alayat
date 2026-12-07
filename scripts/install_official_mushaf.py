@@ -121,7 +121,7 @@ main_source = main_path.read_text(encoding="utf-8")
 if "import 'madinah_quran.dart';" not in main_source:
     main_source = main_source.replace(
         "import 'tajweed.dart';",
-        "import 'tajweed.dart';\\nimport 'madinah_quran.dart';",
+        "import 'tajweed.dart';\nimport 'madinah_quran.dart';",
         1,
     )
 # Replace the former QCF-specific constructor arguments with the new
