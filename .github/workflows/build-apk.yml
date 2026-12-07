@@ -150,6 +150,9 @@ jobs:
           python3 scripts/remove_unused_home_helpers.py
           python3 scripts/apply_app_branding.py
 
+      - name: Add Quran radio page, live streams, and sourced wisdom
+        run: python3 scripts/add_radios_and_wisdom.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
@@ -215,6 +218,9 @@ jobs:
           source = source.replace('android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@drawable/ap_icon"')
           path.write_text(source, encoding="utf-8")
           PY
+
+      - name: Configure Android background radio playback
+        run: python3 scripts/configure_android_audio.py
 
       - name: Resolve dependencies
         run: flutter pub get
