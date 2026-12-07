@@ -523,6 +523,7 @@ Path("test/mushaf_text_integrity_test.dart").write_text(r'''import 'package:flut
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_text/mushaf_text.dart';
+import '../lib/madinah_quran.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -581,7 +582,21 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Failed to render page $page');
+      expect(
+        find.descendant(
+          of: find.byType(MushafPage),
+          matching: find.byType(CustomPaint),
+        ),
+        findsOneWidget,
+        reason: 'Mushaf painter did not load for page $page',
+      );
     }
+  });
+
+  test('legacy reader line bridge does not require a JSON preload', () {
+    expect(MadinahQuran.pageLines(1), isEmpty);
+    expect(MadinahQuran.pageLines(166), isEmpty);
+    expect(() => MadinahQuran.pageLines(605), throwsRangeError);
   });
 }
 ''', encoding="utf-8")
