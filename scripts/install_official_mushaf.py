@@ -12,9 +12,116 @@ if not re.search(r"(?m)^  mushaf_text\s*:", yaml):
         raise SystemExit("pubspec.yaml has no dependencies section")
     yaml = yaml[:match.end()] + "  mushaf_text: ^1.4.1\n" + yaml[match.end():]
 
-# The old 604 WebP scans are no longer bundled.
+# Neither the old scans nor the obsolete 7 MB generated JSON are needed.
 yaml = re.sub(r"(?m)^\s*-\s*assets/mushaf_pages/\s*\n", "", yaml)
+yaml = re.sub(r"(?m)^\s*-\s*assets/madinah_pages\.json\s*\n", "", yaml)
+if "  assets:\n" in yaml and not re.search(r"(?m)^    - assets/", yaml):
+    yaml = yaml.replace("  assets:\n", "", 1)
 pubspec.write_text(yaml, encoding="utf-8")
+
+# Reuse the printed Uthmanic package data for every verse lookup as well.
+# This removes the separate generated JSON parse on application startup.
+data_path = Path("lib/madinah_quran.dart")
+old_data = data_path.read_text(encoding="utf-8")
+tail_at = old_data.find("const List<String> arabicSurahNames")
+if tail_at < 0:
+    raise SystemExit("Arabic surah-name table was not found")
+surah_tail = old_data[tail_at:]
+adapter = r'''import "package:mushaf_text/mushaf_text.dart" as mushaf_text;
+
+class MadinahWord {
+  const MadinahWord({
+    required this.text,
+    required this.surah,
+    required this.verse,
+    required this.endVerse,
+  });
+  final String text;
+  final int surah;
+  final int verse;
+  final bool endVerse;
+}
+
+class MadinahLine {
+  const MadinahLine({
+    required this.type,
+    this.text,
+    this.words = const <MadinahWord>[],
+  });
+  final String type;
+  final String? text;
+  final List<MadinahWord> words;
+}
+
+class MadinahQuran {
+  MadinahQuran._();
+
+  static bool _loaded = false;
+  static late Map<String, String> _verses;
+  static late Map<String, int> _versePages;
+
+  static Future<void> load() async {
+    if (_loaded) return;
+    final ayahs = await mushaf_text.Quran.ayahs();
+    if (ayahs.length != 6236) {
+      throw StateError("Expected 6236 Quran ayahs, got ${ayahs.length}");
+    }
+    final verses = <String, String>{};
+    final pages = <String, int>{};
+    for (final ayah in ayahs) {
+      final key = "${ayah.surah}:${ayah.number}";
+      verses[key] = ayah.text;
+      pages[key] = ayah.page;
+    }
+    if (verses.length != 6236 || pages.length != 6236) {
+      throw StateError("KFGQPC Quran text/page map is incomplete");
+    }
+    _verses = verses;
+    _versePages = pages;
+    _loaded = true;
+  }
+
+  // Layout and line breaks are drawn by mushaf_text, not the old JSON model.
+  static List<MadinahLine> pageLines(int page) {
+    _ensureLoaded();
+    if (page < 1 || page > 604) {
+      throw RangeError.range(page, 1, 604, "page");
+    }
+    return const <MadinahLine>[];
+  }
+
+  static String verse(int surah, int ayah) {
+    _ensureLoaded();
+    final value = _verses["$surah:$ayah"];
+    if (value == null) throw RangeError("Missing Quran verse $surah:$ayah");
+    return value;
+  }
+
+  static int pageForVerse(int surah, int ayah) {
+    _ensureLoaded();
+    return _versePages["$surah:$ayah"] ?? 1;
+  }
+
+  static void _ensureLoaded() {
+    if (!_loaded) {
+      throw StateError("MadinahQuran.load() must complete before use");
+    }
+  }
+}
+
+'''
+data_path.write_text(adapter + surah_tail, encoding="utf-8")
+
+main_path = Path("lib/main.dart")
+main_source = main_path.read_text(encoding="utf-8")
+if "textScale: 0.86 / scale," not in main_source:
+    raise SystemExit("Expected reader font scale line was not found")
+main_source = main_source.replace("textScale: 0.86 / scale,", "textScale: scale,", 1)
+bookmark_anchor = "            onSettings: () => push("
+if bookmark_anchor not in main_source:
+    raise SystemExit("Reader settings callback was not found")
+main_source = main_source.replace(bookmark_anchor, "            onBookmark: toggleMark,\n" + bookmark_anchor, 1)
+main_path.write_text(main_source, encoding="utf-8")
 
 widget = r'''import 'dart:math' as math;
 
@@ -36,6 +143,7 @@ class MushafPage extends StatefulWidget {
     required this.onPage,
     required this.onDone,
     required this.onSettings,
+    this.onBookmark,
     this.isDone = false,
     this.extraControls,
     this.onVerseTap,
@@ -53,6 +161,7 @@ class MushafPage extends StatefulWidget {
   final ValueChanged<int> onPage;
   final VoidCallback onDone;
   final VoidCallback onSettings;
+  final VoidCallback? onBookmark;
   final bool isDone;
   final Widget? extraControls;
   final void Function(int surah, int verse)? onVerseTap;
@@ -175,29 +284,44 @@ class _MushafPageState extends State<MushafPage> {
       child: Column(
         children: [
           SizedBox(
-            height: 39,
+            height: 43,
             child: Row(
               children: [
-                IconButton(
-                  tooltip: 'العودة للرئيسية',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.home_outlined),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
                 Expanded(
-                  child: Text(
-                    _surahTitle,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  flex: 4,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Text(
+                        _surahTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'الإعدادات',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.tune_rounded),
-                  onPressed: widget.onSettings,
+                Expanded(
+                  flex: 2,
+                  child: Center(
+                    child: IconButton(
+                      tooltip: 'الرئيسية',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.home_rounded, size: 29),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: IconButton(
+                    tooltip: 'إضافة علامة للصفحة — اضغط مطولاً للإعدادات',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.bookmark_add_outlined, size: 25),
+                    onPressed: widget.onBookmark,
+                    onLongPress: widget.onSettings,
+                  ),
                 ),
               ],
             ),
@@ -205,12 +329,11 @@ class _MushafPageState extends State<MushafPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                const pageRatio = 0.70710678118;
-                final pageWidth = math.min(
-                  constraints.maxWidth,
-                  constraints.maxHeight * pageRatio,
-                );
-                final pageHeight = pageWidth / pageRatio;
+                // Fill the available reading area on phones and tablets.
+                // The font fitter sizes the printed 15/8 lines against these
+                // real constraints; a fixed paper ratio left unused screen space.
+                final pageWidth = constraints.maxWidth;
+                final pageHeight = constraints.maxHeight;
                 return Center(
                   child: SizedBox(
                     width: pageWidth,
@@ -252,7 +375,7 @@ class _MushafPageState extends State<MushafPage> {
                                         page: index + 1,
                                         colors: palette,
                                         tajweed: false,
-                                        maxFontSize: (36 * widget.textScale).clamp(24, 46).toDouble(),
+                                        maxFontSize: (46 * widget.textScale).clamp(30, 52).toDouble(),
                                         highlightedAyahs: {
                                           if (selectedId != null) selectedId,
                                         },
@@ -362,7 +485,7 @@ class _MushafPageState extends State<MushafPage> {
 Path("lib/widgets/mushaf_page.dart").write_text(widget, encoding="utf-8")
 
 # Delete any already-restored image files; subsequent builds no longer create them.
-for obsolete in (Path("assets/mushaf_pages"),):
+for obsolete in (Path("assets/mushaf_pages"), Path("assets/madinah_pages.json")):
     if obsolete.exists():
         shutil.rmtree(obsolete)
 
@@ -440,7 +563,7 @@ Path("DATA_SOURCES.md").write_text("""# Quran text and page layout
 - The bundled print layout records the word positions for all 604 pages. The first two opening pages use 8 centred lines; pages 3–604 use 15 lines.
 - Package source: https://github.com/sherifshabans/mushaf-text
 - Package code: MIT. The KFGQPC font is redistributed byte-for-byte under the Complex's terms; it is not modified.
-- The app retains its compact Madinah JSON for existing search and verse features; the old 604 WebP page scans are no longer used.
+- Verse search and lookup use the same bundled KFGQPC Hafs data; no duplicate generated JSON or 604 page images are packaged.
 """, encoding="utf-8")
 
 print("Installed the native text Mushaf, pinch zoom, ayah tap callbacks, and 604-page integrity tests.")
