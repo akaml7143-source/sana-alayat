@@ -1,4 +1,4 @@
-name: Build Sana Alayat APK
+name: Build My Quran Friend APK
 # Verify the literal Tanzil text, independent 604-page reflow, and responsive rendering before release packaging.
 
 on:
@@ -148,6 +148,7 @@ jobs:
           xz -dc scripts/replace_home_with_html_design.py.xz > /tmp/replace_home_with_html_design.py
           python3 /tmp/replace_home_with_html_design.py
           python3 scripts/remove_unused_home_helpers.py
+          python3 scripts/apply_app_branding.py
 
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
@@ -194,6 +195,27 @@ jobs:
       - name: Generate Android platform
         run: flutter create . --platforms=android --org com.kamel.sana
 
+      - name: Apply app name and launcher icon
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/res/drawable
+          cp ap_icon.png android/app/src/main/res/drawable/ap_icon.png
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text(encoding="utf-8")
+          source = source.replace('android:label="sana_alayat"', 'android:label="القرآن صديقي"')
+          source = source.replace('android:label="sana-alayat"', 'android:label="القرآن صديقي"')
+          source = source.replace('android:label="Flutter Demo"', 'android:label="القرآن صديقي"')
+          if 'android:icon=' in source:
+              import re
+              source = re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/ap_icon"', source, count=1)
+          else:
+              source = source.replace('<application', '<application\n        android:icon="@drawable/ap_icon"', 1)
+          source = source.replace('android:roundIcon="@mipmap/ic_launcher"', 'android:roundIcon="@drawable/ap_icon"')
+          path.write_text(source, encoding="utf-8")
+          PY
+
       - name: Resolve dependencies
         run: flutter pub get
 
@@ -207,12 +229,14 @@ jobs:
         run: flutter test test/mushaf_text_integrity_test.dart --no-pub
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/My_Quran_Friend.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sana-Alayat-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: My-Quran-Friend-APK
+          path: build/app/outputs/flutter-apk/My_Quran_Friend.apk
           if-no-files-found: error
           retention-days: 14
