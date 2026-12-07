@@ -138,8 +138,12 @@ if state_start < 0 or state_end < 0:
 reader_args = """            onBookmark: toggleMark,
             isDone: completedPages.contains(page),
             textScale: scale,
-            textColor: colors.onSurface,
-            pageBackgroundColor: colors.surface,
+            textColor: Theme.of(context).brightness == Brightness.dark
+                ? colors.onSurface
+                : const Color(0xFF1A1208),
+            pageBackgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? colors.surface
+                : const Color(0xFFFAF6EB),
             selectedVerse: selected,
             isVerseHidden: (s, v) => memo && !revealed.contains((s, v)),
             selectedVerseColor: gold.withValues(alpha: 0.35),
@@ -303,7 +307,9 @@ class _MushafPageState extends State<MushafPage> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Column(
+      child: ColoredBox(
+        color: palette.paper,
+        child: Column(
         children: [
           SizedBox(
             height: 43,
@@ -499,6 +505,7 @@ class _MushafPageState extends State<MushafPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
