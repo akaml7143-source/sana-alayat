@@ -820,6 +820,8 @@ main_path.write_text(main_source, encoding="utf-8")
 
 widget = r'''import 'package:flutter/material.dart';
 import 'package:mushaf_text/mushaf_text.dart' as mushaf;
+// ignore: implementation_imports
+import 'package:mushaf_text/src/mushaf_layout.dart' show MushafLineIndex;
 
 import '../madinah_quran.dart';
 
@@ -876,6 +878,8 @@ class _MushafPageState extends State<MushafPage> {
   late double _sliderPage;
   List<mushaf.Ayah> _pageAyahs = const <mushaf.Ayah>[];
   bool _pageInfoLoading = true;
+  bool _rendererReady = false;
+  Object? _rendererError;
 
   @override
   void initState() {
@@ -883,6 +887,7 @@ class _MushafPageState extends State<MushafPage> {
     _lastNotifiedPage = widget.page;
     _sliderPage = widget.page.toDouble();
     _pageController = PageController(initialPage: widget.page - 1);
+    _prepareRenderer();
     _loadPageInfo(widget.page);
   }
 
@@ -899,6 +904,24 @@ class _MushafPageState extends State<MushafPage> {
           _pageController.jumpToPage(widget.page - 1);
         }
       });
+    }
+  }
+
+  Future<void> _prepareRenderer() async {
+    try {
+      // Load these from the package cache before putting its painter on screen.
+      // Otherwise the first frame is just the paper background while the
+      // asynchronous asset reads are still running.
+      await mushaf.Quran.ayahs();
+      await MushafLineIndex.load();
+      if (!mounted) return;
+      setState(() {
+        _rendererReady = true;
+        _rendererError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _rendererError = error);
     }
   }
 
@@ -1038,6 +1061,23 @@ class _MushafPageState extends State<MushafPage> {
                       itemCount: 604,
                       onPageChanged: _pageChanged,
                       itemBuilder: (context, index) {
+                        if (!_rendererReady) {
+                          return ColoredBox(
+                            color: palette.paper,
+                            child: Center(
+                              child: _rendererError == null
+                                  ? const CircularProgressIndicator()
+                                  : Padding(
+                                      padding: const EdgeInsets.all(20),
+                                      child: Text(
+                                        'تعذر تحميل المصحف. أعد فتح الصفحة.\\n$_rendererError',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(color: palette.ink),
+                                      ),
+                                    ),
+                            ),
+                          );
+                        }
                         final selectedId = index + 1 == widget.page ? _selectedAyahId : null;
                         return Center(
                           child: InteractiveViewer(
@@ -1191,6 +1231,8 @@ Path("test/mushaf_text_integrity_test.dart").write_text(r'''import 'package:flut
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_text/mushaf_text.dart';
+// ignore: implementation_imports
+import 'package:mushaf_text/src/mushaf_layout.dart' show MushafLineIndex;
 import '../lib/madinah_quran.dart';
 
 void main() {
@@ -1235,6 +1277,13 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    // The package's asset reads are real async IO. Warm them outside the fake
+    // test clock before the first page is built, as its own render test does.
+    await tester.runAsync(() async {
+      await Quran.ayahs();
+      await MushafLineIndex.load();
+    });
+
     for (final page in <int>[1, 2, 3, 166, 604]) {
       await tester.pumpWidget(
         MaterialApp(
@@ -1248,11 +1297,10 @@ void main() {
           ),
         ),
       );
-      // Allow the package's bundled Uthmanic text/layout assets to finish
-      // loading before checking its real painter (pumpAndSettle alone may
-      // return while an asynchronous asset Future is still unresolved).
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle();
+      // A few frames are enough once the bundled assets have been warmed.
+      for (var frame = 0; frame < 4; frame++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
       expect(tester.takeException(), isNull, reason: 'Failed to render page $page');
       final visiblePageText = tester
           .widgetList<Text>(find.byType(Text))
