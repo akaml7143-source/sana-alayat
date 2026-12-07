@@ -227,6 +227,12 @@ class SettingsPage extends StatelessWidget {
           () => push(context, const KhatmaProgressPage())),
       (Icons.search, 'البحث في القرآن',
           () => push(context, SearchPage(open: open))),
+      (Icons.headphones_rounded, 'استوديو الاستماع القرآني',
+          () => push(context, const AudioStudioPage())),
+      (Icons.extension_rounded, 'تحدي اكتشاف الآية',
+          () => push(context, const AyahChallengePage())),
+      (Icons.edit_note_rounded, 'دفتر التدبر الشخصي',
+          () => push(context, const ReflectionNotebookPage())),
       (Icons.palette_outlined, 'المظهر', () {
         showModalBottomSheet<void>(
           context: context,
@@ -1287,10 +1293,12 @@ p.write_text(s)
 # ---------- Homepage redesign requested by the user ----------
 # Replace only the home screen; keep the reader, stored progress, and destinations intact.
 s = Path("lib/main.dart").read_text()
+if "package:flutter/services.dart" not in s:
+    s = s.replace("import 'package:flutter/material.dart';", "import 'package:flutter/material.dart';\\nimport 'package:flutter/services.dart';", 1)
 home_start = s.index("// ---------- الرئيسية ----------")
 home_end = s.index("// ---------- الإعدادات الموحدة ----------", home_start)
 home_replacement = r'''
-// ---------- الرئيسية: تصميم سنا الآيات الجديد ----------
+// ---------- الرئيسية: تصميم سنا الآيات المعتمد ----------
 class Home extends StatefulWidget {
   const Home({super.key});
   @override
@@ -1298,244 +1306,219 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  static const bg = Color(0xFFF5F5F0);
+  static const green = Color(0xFF0D7A70);
+  static const greenDark = Color(0xFF08574F);
+  static const gold = Color(0xFFD6B25E);
+  static const ink = Color(0xFF0B2E2A);
+
   Future<void> open(int page, {(int, int)? focus}) async {
     await Navigator.push(context,
-        MaterialPageRoute(builder: (_) => Reader(page, focus: focus)));
+      MaterialPageRoute(builder: (_) => Reader(page, focus: focus)));
     if (mounted) setState(() {});
+  }
+
+  void toast(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    const mainColor = Color(0xFF1E564C);
-    const accentColor = Color(0xFFD4AF37);
-    const background = Color(0xFFF5F5F5);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? const Color(0xFF152522) : Colors.white;
+    final foreground = dark ? const Color(0xFFEEF5F3) : ink;
     final last = (prefs.getInt('last') ?? 1).clamp(1, totalPages);
-    final cs = Theme.of(context).colorScheme;
-    final (surah, verse) = verseOfTheDay();
+    final today = verseOfTheDay();
+    final ayah = '﴿' + quran.getVerse(today.$1, today.$2) + '﴾';
+    final reference = qcf.getSurahNameArabic(today.$1) + ' : ' + arabicDigits(today.$2);
 
     return Scaffold(
-      backgroundColor: mode.value == 'dark'
-          ? Theme.of(context).scaffoldBackgroundColor
-          : background,
+      backgroundColor: dark ? const Color(0xFF0F1A18) : bg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          tooltip: 'الإعدادات',
-          icon: const Icon(Icons.settings_outlined, color: mainColor),
-          onPressed: () => push(context, SettingsPage(open: open)),
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsetsDirectional.only(end: 12),
-            child: CircleAvatar(
-              radius: 19,
-              backgroundColor: Color(0x1A1E564C),
-              child: Icon(Icons.person_outline, color: mainColor),
-            ),
+        title: Text('سنا الآيات',
+          style: TextStyle(fontWeight: FontWeight.w800, color: foreground)),
+        actions: [
+          IconButton(
+            tooltip: 'الإعدادات',
+            onPressed: () => push(context, SettingsPage(open: open)),
+            icon: Icon(Icons.settings_outlined, color: foreground),
           ),
+          const SizedBox(width: 5),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
         children: [
-          const SizedBox(height: 4),
-          Text(
-            '﴿' + quran.getVerse(surah, verse) + '﴾',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 22,
-              height: 1.9,
-              fontWeight: FontWeight.w700,
-              color: mainColor,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            qcf.getSurahNameArabic(surah) + ' - الآية ' + arabicDigits(verse),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: mainColor.withValues(alpha: 0.72)),
-          ),
-          const SizedBox(height: 22),
-
-          _darkCard(
-            color: mainColor,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  const Icon(Icons.menu_book_rounded, size: 43, color: accentColor),
-                  const SizedBox(width: 13),
-                  const Expanded(
-                    child: Text('القُرآن الكَرِيم',
-                      style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.white)),
-                  ),
-                ]),
-                const SizedBox(height: 9),
-                Text(
-                  'آخر قراءة: صفحة ' + arabicDigits(last),
-                  style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.86)),
-                ),
-                const SizedBox(height: 15),
-                _goldButton(title: 'مُتَابَعة القِرَاءَة', onPressed: () => open(last)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
+          _card(green, Column(children: [
+            Row(children: const [
+              Icon(Icons.auto_awesome, color: gold, size: 25),
+              SizedBox(width: 8),
+              Expanded(child: Text('آية اليوم',
+                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800))),
+            ]),
+            const SizedBox(height: 8),
+            Text(ayah, textAlign: TextAlign.center,
+              style: const TextStyle(fontFamily: 'Amiri', color: Colors.white, fontSize: 21, height: 1.6)),
+            Text(reference, style: const TextStyle(color: gold, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 5),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+              _action('نسخ', Icons.copy, () async {
+                await Clipboard.setData(ClipboardData(text: '$ayah\n[$reference]'));
+                toast('تم نسخ الآية');
+              }),
+              _action('مشاركة', Icons.share_outlined, () async {
+                await Clipboard.setData(ClipboardData(text: '$ayah\n[$reference] — سنا الآيات'));
+                toast('نُسخت الآية لتتمكن من مشاركتها');
+              }),
+              _action('افتح', Icons.menu_book, () => open(last, focus: today)),
+            ]),
+          ])),
+          const SizedBox(height: 9),
+          _card(green, Column(children: [
+            Row(children: [
+              const Icon(Icons.menu_book_rounded, color: gold, size: 34),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('القرآن الكريم', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                Text('آخر قراءة: صفحة ' + arabicDigits(last),
+                  style: const TextStyle(color: Color(0xFFCFE8E4), fontSize: 13)),
+              ])),
+            ]),
+            const SizedBox(height: 9),
+            _goldButton('متابعة القراءة', () => open(last)),
+          ])),
+          const SizedBox(height: 9),
           ValueListenableBuilder<Set<int>>(
             valueListenable: done,
             builder: (_, pages, __) {
-              final progress = (pages.length / totalPages).clamp(0.0, 1.0);
-              return _darkCard(
-                color: mainColor,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'الخَتْمة القُرآنية لِكَي لَا يُهْجَر',
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
-                        backgroundColor: Colors.white.withValues(alpha: 0.25),
-                        valueColor: const AlwaysStoppedAnimation<Color>(accentColor),
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      'أتممت ' + arabicDigits(pages.length) + ' من ٦٠٤ صفحة (' +
-                          arabicDigits((progress * 100).round()) + '٪)',
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.86)),
-                    ),
-                    const SizedBox(height: 13),
-                    _goldButton(
-                      title: 'عَرْض الخَتْمة',
-                      onPressed: () => push(context, const KhatmaProgressPage()),
-                    ),
-                  ],
-                ),
-              );
+              final ratio = (pages.length / totalPages).clamp(0.0, 1.0);
+              return _card(green, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: const [
+                  Icon(Icons.favorite, color: gold, size: 25),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('لكي لا يُهجر (ختمة قرآنية)',
+                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800))),
+                ]),
+                Text('أتممت ' + arabicDigits(pages.length) + ' من ٦٠٤ صفحة',
+                  style: const TextStyle(color: Color(0xFFCFE8E4), fontSize: 13)),
+                const SizedBox(height: 7),
+                ClipRRect(borderRadius: BorderRadius.circular(20),
+                  child: LinearProgressIndicator(value: ratio, minHeight: 7,
+                    backgroundColor: Colors.white24,
+                    valueColor: const AlwaysStoppedAnimation<Color>(gold))),
+                const SizedBox(height: 9),
+                _goldButton('افتح الختمة', () => push(context, const KhatmaProgressPage())),
+              ]));
             },
           ),
-          const SizedBox(height: 14),
-
-          _numberedFeature(
-            number: '١.',
-            title: 'استوديو الاستماع القرآني',
-            subtitle: 'استمع إلى تلاواتك المفضلة',
-            icon: Icons.headphones_rounded,
-            color: mainColor,
-            onTap: () => push(context, const AudioStudioPage()),
-          ),
-          const SizedBox(height: 12),
-          _numberedFeature(
-            number: '٢.',
-            title: 'تحدي اكتشاف الآية',
-            subtitle: 'اختبر معلوماتك القرآنية',
-            icon: Icons.extension_rounded,
-            color: mainColor,
-            onTap: () => push(context, const AyahChallengePage()),
-          ),
-          const SizedBox(height: 12),
-          _numberedFeature(
-            number: '٣.',
-            title: 'دفتر التدبر الشخصي',
-            subtitle: 'دوّن خواطرك وتأملاتك',
-            icon: Icons.edit_note_rounded,
-            color: mainColor,
-            onTap: () => push(context, const ReflectionNotebookPage()),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 9),
+          _featureCard(surface, foreground, Icons.menu_book_outlined,
+            'أحكام التلاوة والتجويد', 'تعلّم قواعد التلاوة بإتقان',
+            () => push(context, const TajweedPage())),
+          const SizedBox(height: 9),
+          _featureCard(surface, foreground, Icons.quiz_outlined,
+            'أسئلة وأجوبة', 'عن أحكام التلاوة والحفظ',
+            () => push(context, const QuickQuestionsPage())),
+          const SizedBox(height: 9),
           ValueListenableBuilder<Set<int>>(
             valueListenable: done,
-            builder: (_, __, ___) => _streakCard(computeStats(), cs),
+            builder: (_, __, ___) {
+              final stats = computeStats();
+              final visits = prefs.getInt('sana_visits') ?? 1;
+              return _card(greenDark, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: const [
+                  Icon(Icons.local_fire_department, color: gold, size: 27),
+                  SizedBox(width: 8),
+                  Text('المواظبة', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                ]),
+                Text('دخلت للتطبيق ' + arabicDigits(visits) + ' مرة',
+                  style: const TextStyle(color: Color(0xFFCFE8E4), fontSize: 13)),
+                Text(stats.streak == 0 ? 'استمر بالدخول ليطمئن قلبك' : daysText(stats.streak) + ' متتالية',
+                  style: const TextStyle(color: Colors.white, fontSize: 14)),
+                const SizedBox(height: 4),
+                const Text('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+                  style: TextStyle(fontFamily: 'Amiri', color: gold, fontSize: 17)),
+              ]));
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _darkCard({required Color color, required Widget child}) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
+  Widget _card(Color color, Widget child) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(19),
+      boxShadow: const [BoxShadow(color: Color(0x140B2E2A), blurRadius: 14, offset: Offset(0, 5))]),
     child: child,
   );
 
-  Widget _goldButton({required String title, required VoidCallback onPressed}) =>
-      SizedBox(
-        width: double.infinity,
-        height: 46,
-        child: ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFD4AF37),
-            foregroundColor: Colors.black,
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        ),
-      );
+  Widget _goldButton(String label, VoidCallback action) => SizedBox(
+    width: double.infinity, height: 38,
+    child: ElevatedButton(onPressed: action,
+      style: ElevatedButton.styleFrom(backgroundColor: gold, foregroundColor: const Color(0xFF162314),
+        elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99))),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14))),
+  );
 
-  Widget _numberedFeature({
-    required String number,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) => Material(
-    color: cardColor(context),
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 15),
+  Widget _action(String label, IconData icon, VoidCallback action) => TextButton.icon(
+    onPressed: action, icon: Icon(icon, size: 16, color: gold),
+    label: Text(label, style: const TextStyle(color: gold, fontWeight: FontWeight.w700)),
+  );
+
+  Widget _featureCard(Color surface, Color foreground, IconData icon,
+      String title, String subtitle, VoidCallback action) => Material(
+    color: surface, borderRadius: BorderRadius.circular(17),
+    child: InkWell(onTap: action, borderRadius: BorderRadius.circular(17),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(children: [
-          Text(number, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-          const SizedBox(width: 13),
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
-              const SizedBox(height: 4),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color)),
-            ],
-          )),
-          Icon(icon, color: color, size: 25),
+          Container(width: 38, height: 38,
+            decoration: BoxDecoration(color: gold.withOpacity(0.16), shape: BoxShape.circle),
+            child: Icon(icon, color: gold, size: 22)),
+          const SizedBox(width: 11),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 15)),
+            Text(subtitle, style: TextStyle(color: foreground.withOpacity(0.68), fontSize: 12)),
+          ])),
+          Icon(Icons.chevron_left, color: foreground.withOpacity(0.65)),
         ]),
       ),
     ),
   );
-
-  Widget _streakCard(Stats stats, ColorScheme cs) {
-    final message = stats.streak == 0
-        ? 'ابدأ اليوم بصفحة، فكل بداية مباركة'
-        : daysText(stats.streak) + ' متتالية' +
-            (stats.readToday ? '' : ' — ورد اليوم بانتظارك');
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(color: cardColor(context), borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.local_fire_department_rounded, color: Color(0xFFD4AF37)),
-          const SizedBox(width: 8),
-          const Text('المواظبة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-        ]),
-        const SizedBox(height: 7),
-        Text(message),
-        Text('هذا الأسبوع: ' + arabicDigits(stats.week) + ' صفحة'),
-      ]),
-    );
-  }
 }
 
+class QuickQuestionsPage extends StatelessWidget {
+  const QuickQuestionsPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('أسئلة وأجوبة')),
+    body: ListView(padding: const EdgeInsets.all(16), children: const [
+      _QaItem(question: 'ما حروف الإظهار الحلقي؟', answer: 'الهمزة والهاء والعين والحاء والغين والخاء.'),
+      _QaItem(question: 'ما حروف الإدغام؟', answer: 'يرملون، وينقسم إلى إدغام بغنة وإدغام بغير غنة.'),
+      _QaItem(question: 'ما حروف القلقلة؟', answer: 'مجموعة في قولنا: قطب جد.'),
+      _QaItem(question: 'كيف أثبّت حفظي؟', answer: 'بالمراجعة المنتظمة، وربط الآيات، والاستماع إلى القراءة الصحيحة.'),
+    ]),
+  );
+}
+
+class _QaItem extends StatelessWidget {
+  const _QaItem({required this.question, required this.answer});
+  final String question;
+  final String answer;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 10),
+    child: ExpansionTile(title: Text(question, style: const TextStyle(fontWeight: FontWeight.bold)),
+      children: [Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Align(alignment: Alignment.centerRight, child: Text(answer)))],
+    ),
+  );
+}
 '''
 s = s[:home_start] + home_replacement + s[home_end:]
 Path("lib/main.dart").write_text(s)
@@ -1763,7 +1746,7 @@ class _KhatmaHeartCell extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: isRead ? teal : emptyFill),
+                tween: ColorTween(end: isRead ? const Color(0xFF8B0000) : emptyFill),
                 duration: const Duration(milliseconds: 350),
                 builder: (context, color, child) =>
                     Icon(Icons.favorite, size: size, color: color),
@@ -1771,7 +1754,7 @@ class _KhatmaHeartCell extends StatelessWidget {
               Icon(
                 Icons.favorite_border,
                 size: size,
-                color: isRead ? teal : emptyLine,
+                color: isRead ? const Color(0xFF8B0000) : emptyLine,
               ),
               Padding(
                 padding: EdgeInsets.only(top: size * 0.03),
