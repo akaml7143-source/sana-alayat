@@ -119,6 +119,10 @@ jobs:
           xz -t /tmp/patch_sana_followup.py.xz
           xz -dc /tmp/patch_sana_followup.py.xz > /tmp/patch_sana_followup.py
           python3 /tmp/patch_sana_followup.py
+          cat scripts/settings_patch_parts/part*.b64 | base64 -d > /tmp/apply_settings_and_khatmat.py.xz
+          xz -t /tmp/apply_settings_and_khatmat.py.xz
+          xz -dc /tmp/apply_settings_and_khatmat.py.xz > /tmp/apply_settings_and_khatmat.py
+          python3 /tmp/apply_settings_and_khatmat.py
           # Keep the Arabic paragraph as valid Dart string literals.
           python3 - <<'PY'
           from pathlib import Path
