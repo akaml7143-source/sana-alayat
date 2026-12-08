@@ -788,12 +788,12 @@ class QuranStatsPage extends StatelessWidget {
                         ),
                       ),
                       GridView.count(
-                        crossAxisCount: 2,
+                        crossAxisCount: 3,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         mainAxisSpacing: 5,
                         crossAxisSpacing: 5,
-                        childAspectRatio: 3.05,
+                        childAspectRatio: 1.12,
                         children: [
                           _QuranStatTile(
                             icon: Icons.login_rounded,
@@ -806,6 +806,22 @@ class QuranStatsPage extends StatelessWidget {
                             label: 'أيام الاستخدام',
                           ),
                           _QuranStatTile(
+                            icon: Icons.graphic_eq_rounded,
+                            value: _qpfArabicDigits(stats.listeningSessions.toString()),
+                            label: 'جلسات الاستماع',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 5,
+                        crossAxisSpacing: 5,
+                        childAspectRatio: 2.05,
+                        children: [
+                          _QuranStatTile(
                             icon: Icons.timer_outlined,
                             value: _qpfDuration(stats.usageSeconds),
                             label: 'وقت الاستخدام',
@@ -817,33 +833,9 @@ class QuranStatsPage extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(top: 5, bottom: 7),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: scheme.primaryContainer.withOpacity(0.72),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.graphic_eq_rounded, color: scheme.primary, size: 22),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'جلسات الاستماع',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                            ),
-                            const Spacer(),
-                            Text(
-                              _qpfArabicDigits(stats.listeningSessions.toString()),
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-                            ),
-                          ],
-                        ),
-                      ),
                       _contentCard(
                         context,
-                        heading: 'الآية الكريمة',
+                        heading: 'قال الله تعالى (عزّ وجل) في محكم كتابه الكريم',
                         content: const Column(
                           children: [
                             Text(
@@ -867,17 +859,6 @@ class QuranStatsPage extends StatelessWidget {
                             ),
                             Text(
                               'المصدر: الكافي، الشيخ الكليني، ج٢، ص٤٩٩.',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(fontSize: 9.5),
-                            ),
-                            SizedBox(height: 3),
-                            Text(
-                              'قال رسول الله (صلى الله عليه وآله): «خياركم من تعلّم القرآن وعلّمه».',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(fontFamily: 'Amiri', fontSize: 12.5, height: 1.4),
-                            ),
-                            Text(
-                              'المصدر: وسائل الشيعة، الحرّ العاملي، ج٦، أبواب قراءة القرآن، ح٧٦٤١؛ نقلاً عن أمالي الطوسي، ج١، ص٣٦٧.',
                               textAlign: TextAlign.right,
                               style: TextStyle(fontSize: 9.5),
                             ),
