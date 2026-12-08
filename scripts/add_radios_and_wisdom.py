@@ -1782,3 +1782,273 @@ app = app.rstrip() + school_widgets + "\n"
 main_file.write_text(app, encoding="utf-8")
 print("Added Firdaws Quran School with four expandable interactive classes.")
 
+
+# ---------- التعديلات النهائية: الهوية، الختمات، الاختبار، المدرسة، ومشغلات الإذاعات ----------
+from pathlib import Path
+_follow_path = Path("lib/main.dart")
+_follow = _follow_path.read_text(encoding="utf-8")
+
+def _replace_once(old, new, label):
+    global _follow
+    count = _follow.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected one match, found {count}")
+    _follow = _follow.replace(old, new, 1)
+
+# ألوان الهوية في أقسام التطبيق، مع ترك واجهة المصحف وخلايا القلوب الحمراء كما هي.
+_replace_once(
+"""    ).copyWith(surface: bg, onSurface: fg),
+    scaffoldBackgroundColor: bg,
+    appBarTheme: AppBarTheme(backgroundColor: bg, foregroundColor: fg),""",
+"""    ).copyWith(
+      primary: teal,
+      onPrimary: Colors.white,
+      secondary: gold,
+      onSecondary: teal,
+      tertiary: gold,
+      surface: bg,
+      onSurface: fg,
+    ),
+    scaffoldBackgroundColor: bg,
+    appBarTheme: AppBarTheme(backgroundColor: bg, foregroundColor: fg),
+    cardTheme: CardThemeData(
+      color: dark ? const Color(0xFF1C5969) : const Color(0xFFFBF5E6),
+      surfaceTintColor: gold.withOpacity(0.08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: gold.withOpacity(dark ? 0.8 : 0.65)),
+      ),
+    ),""",
+"global petrol/gold theme")
+_follow = _follow.replace("      return Colors.white;\n  }\n}\n\nclass App", "      return const Color(0xFFFBF5E6);\n  }\n}\n\nclass App", 1)
+
+# بطاقة اختبر نفسك: تبقى أسئلة الأحكام والحفظ فقط.
+_replace_once(
+"""              ListTile(
+                leading: const Icon(Icons.extension_rounded),
+                title: const Text('تحدي اكتشاف الآية'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  push(context, const AyahChallengePage());
+                },
+              ),
+""",
+"",
+"remove ayah challenge option")
+
+# إزالة بدء ختمة جديدة من صفحة لكي لا يهجر فقط؛ يبقى زر الإضافة في الختمات والإنجاز.
+_replace_once(
+"""              if (d.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                      onPressed: () => confirmReset(context),
+                      child: const Text('بدء ختمة جديدة')),
+                ),
+""",
+"",
+"remove khatma reset button from لكي لا يهجر")
+_kstart = _follow.index("  Future<void> confirmReset(BuildContext context) async {", _follow.index("class KhatmaPage"))
+_kend = _follow.index("\n  @override\n  Widget build(BuildContext context)", _kstart)
+_follow = _follow[:_kstart] + _follow[_kend:]
+
+# مشغل الموقع الرسمي يفتح داخل التطبيق بدلاً من إخراج المستخدم إلى المتصفح.
+if "package:webview_flutter/webview_flutter.dart" not in _follow:
+    _replace_once(
+        "import 'package:url_launcher/url_launcher.dart';\n",
+        "import 'package:webview_flutter/webview_flutter.dart';\n",
+        "replace url launcher import with webview",
+    )
+else:
+    _follow = _follow.replace("import 'package:url_launcher/url_launcher.dart';\n", "")
+_replace_once(
+"""      onTap: () async {
+        final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        if (!opened && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذّر فتح الموقع الرسمي حالياً.')),
+          );
+        }
+      },""",
+"""      onTap: () {
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => OfficialRadioWebPage(title: name, url: url),
+        ));
+      },""",
+"official radio in-app navigation")
+_follow = _follow.replace("url: 'https://www.dar-alquran.org/'),", "url: 'https://www.dar-alquran.org/sound'),", 1)
+_follow = _follow.replace("url: 'https://www.youtube.com/@إذاعةالفرقان-ن7م'),", "url: 'https://www.youtube.com/@إذاعةالفرقان-ن7م/live'),", 1)
+
+# الصف الأول يعرض كل محاور ملف التجويد المعتمد داخل المشروع مع أمثلة قرآنية متعددة.
+_beg_start = _follow.index("  Widget beginner(BuildContext context) => Column(children: [", _follow.index("class FirdawsClassPage"))
+_beg_end = _follow.index("\n\n  static const makharij", _beg_start)
+_beginner = r"""  Widget beginner(BuildContext context) => Column(children: [
+    for (final section in tajweed)
+      lesson(context, section.$1, section.$2.join('\n'),
+        _tajweedExamples[section.$1] ?? 'تُطبّق القاعدة على مواضعها في التلاوة مع التلقي والمشافهة.'),
+  ]);
+
+  static const Map<String, String> _tajweedExamples = {
+    'الاستعاذة والبسملة': 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ • بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+    'النون الساكنة والتنوين': 'مِنْ هَادٍ • مَنْ يَعْمَلْ • مِنْ رَبِّهِمْ • مِنْ بَعْدِ • مِنْ قَبْلُ • عَلِيمٌ حَكِيمٌ • غَفُورٌ رَحِيمٌ',
+    'الميم الساكنة': 'تَرْمِيهِمْ بِحِجَارَةٍ • لَهُمْ مَا يَشَاءُونَ • أَنْعَمْتَ عَلَيْهِمْ • هُمْ فِيهَا',
+    'الغنة والقلقلة': 'إِنَّ • ثُمَّ • يَجْعَلُونَ • أَحَدْ عند الوقف • الْفَلَقْ عند الوقف',
+    'اللامات': 'الْقَمَرُ • الشَّمْسُ • قُلِ اللَّهُمَّ • بِاللَّهِ',
+    'التفخيم والترقيق': 'قَالَ • خَلَقَ • سَبِيلِ اللَّهِ • بِسْمِ اللَّهِ',
+    'أحكام الراء': 'رَبِّ • رِزْقًا • قُرْآنًا • مِرْيَةٍ',
+    'المدود': 'قَالَ • يَقُولُ • قِيلَ • جَاءَ • بِمَا أُنْزِلَ • الضَّالِّينَ',
+    'مواضع أداء خاصة لحفص': 'عِوَجًا • مَرْقَدِنَا • مَنْ رَاقٍ • بَلْ رَانَ • مَجْرَاهَا • تَأْمَنَّا',
+  };"""
+_follow = _follow[:_beg_start] + _beginner + _follow[_beg_end:]
+
+# أمثلة متعددة لكل حكم من أحكام النون والميم الساكنتين.
+_noon_start = _follow.index("  Widget noonRules(BuildContext context) => Column(children: [", _follow.index("class FirdawsClassPage"))
+_noon_end = _follow.index("\n\n  Widget maddRules", _noon_start)
+_noon = r"""  Widget noonRules(BuildContext context) => Column(children: [
+    lesson(context, '١. الإظهار الحلقي',
+      'حروفه: ء، هـ، ع، ح، غ، خ. تُظهر النون الساكنة أو التنوين بوضوح من غير إدغام.',
+      'مَنْ آمَنَ • مِنْ هَادٍ • أَنْعَمْتَ • مِنْ عِلْمٍ • عَلِيمٌ حَكِيمٌ • سَمِيعٌ عَلِيمٌ • مِنْ غِلٍّ • مِنْ خَيْرٍ'),
+    lesson(context, '٢. الإدغام بغنة',
+      'حروفه: ي، ن، م، و، وتُدغم النون أو التنوين مع غنة مقدارها حركتان، ويكون في كلمتين.',
+      'مَنْ يَعْمَلْ • مِنْ نِعْمَةٍ • مِنْ مَاءٍ • مِنْ وَالٍ • وُجُوهٌ يَوْمَئِذٍ • قَوْمًا يَعْلَمُونَ'),
+    lesson(context, '٣. الإدغام بغير غنة',
+      'حرفاه: ل، ر. تُدغم النون أو التنوين فيهما من غير غنة.',
+      'مِنْ لَدُنْهُ • مِنْ رَبِّهِمْ • هُدًى لِلْمُتَّقِينَ • غَفُورٌ رَحِيمٌ • سَمِيعٌ لِمَنْ'),
+    lesson(context, '٤. الإقلاب',
+      'حرفه الباء فقط؛ تُقلب النون الساكنة أو التنوين ميماً مخفاة مع الغنة.',
+      'مِنْ بَعْدِ • أَنْبِئْهُمْ • سَمِيعٌ بَصِيرٌ • عَلِيمٌ بِذَاتِ الصُّدُورِ • لَنَسْفَعًا بِالنَّاصِيَةِ'),
+    lesson(context, '٥. الإخفاء الحقيقي',
+      'حروفه خمسة عشر حرفاً: ص ذ ث ك ج ش ق س د ط ز ف ت ض ظ. يكون النطق بين الإظهار والإدغام مع غنة.',
+      'مِنْ قَبْلُ • أَنْفُسَكُمْ • مِنْ شَرِّ • مِنْ ذَكَرٍ • قَوْمًا طَاغِينَ • رِيحًا صَرْصَرًا • ظِلًّا ظَلِيلًا • أَنْتُمْ'),
+    lesson(context, '٦. الإظهار المطلق',
+      'تُظهر النون الساكنة إذا اجتمعت مع الواو أو الياء في كلمة واحدة في الكلمات الأربع المشهورة.',
+      'الدُّنْيَا • بُنْيَانٌ • صِنْوَانٌ • قِنْوَانٌ'),
+    lesson(context, '٧. أحكام الميم الساكنة',
+      'الإخفاء الشفوي مع الباء، والإدغام الشفوي مع الميم، والإظهار الشفوي مع بقية الحروف.',
+      'تَرْمِيهِمْ بِحِجَارَةٍ • لَهُمْ مَا يَشَاءُونَ • أَنْعَمْتَ عَلَيْهِمْ • هُمْ فِيهَا'),
+  ]);"""
+_follow = _follow[:_noon_start] + _noon + _follow[_noon_end:]
+
+# أمثلة كثيرة للمدود الرئيسة والملحقة.
+_madd_start = _follow.index("  Widget maddRules(BuildContext context) => Column(children: [", _follow.index("class FirdawsClassPage"))
+_madd_end = _follow.index("\n\n  @override\n  Widget build", _madd_start)
+_madd = r"""  Widget maddRules(BuildContext context) => Column(children: [
+    lesson(context, '١. المد الطبيعي (الأصلي)',
+      'لا تقوم ذات حرف المد إلا به، ولا يتوقف على همز أو سكون، ومقداره حركتان.',
+      'قَالَ • كَانَ • يَقُولُ • نُوحِيهَا • قِيلَ • فِي'),
+    lesson(context, '٢. المد الواجب المتصل',
+      'أن يأتي الهمز بعد حرف المد في الكلمة نفسها، ومقداره أربع أو خمس حركات من طريق الشاطبية.',
+      'جَاءَ • السَّمَاءِ • سُوءَ • هَنِيئًا • الْمَلَائِكَةُ'),
+    lesson(context, '٣. المد الجائز المنفصل',
+      'أن يأتي حرف المد في آخر كلمة والهمز في أول الكلمة التالية، ومقداره أربع أو خمس حركات من طريق الشاطبية.',
+      'بِمَا أُنْزِلَ • يَا أَيُّهَا • إِنَّا أَعْطَيْنَاكَ • قُوا أَنْفُسَكُمْ'),
+    lesson(context, '٤. مد البدل',
+      'أن تتقدم الهمزة على حرف المد في كلمة واحدة، ومقداره حركتان في رواية حفص من طريق الشاطبية.',
+      'آمَنُوا • إِيمَانًا • أُوتُوا • آدَمَ • إِيتَاءِ'),
+    lesson(context, '٥. المد العارض للسكون',
+      'أن يأتي بعد حرف المد حرف متحرك يسكن لأجل الوقف. يجوز مده حركتين أو أربعاً أو ستاً.',
+      'الْعَالَمِينَ • الرَّحِيمِ • نَسْتَعِينُ • يُؤْمِنُونَ عند الوقف'),
+    lesson(context, '٦. المد اللازم الكلمي',
+      'أن يأتي بعد حرف المد سكون أصلي في الكلمة، ومقداره ست حركات.',
+      'الضَّالِّينَ • الْحَاقَّةُ • الصَّاخَّةُ'),
+    lesson(context, '٧. المد اللازم الحرفي',
+      'يكون في الحروف المقطعة في أوائل السور، ومقداره ست حركات في حروفه اللازمة.',
+      'الم • كهيعص • طسم • ن'),
+    lesson(context, '٨. مد اللين',
+      'واو أو ياء ساكنتان مفتوح ما قبلهما، وبعدهما سكون عارض للوقف. يجوز مده حركتين أو أربعاً أو ستاً.',
+      'خَوْفٍ • الْبَيْتِ • قُرَيْشٍ عند الوقف'),
+    lesson(context, '٩. صلة هاء الضمير',
+      'الصغرى حركتان إذا لم يأت بعدها همز، والكبرى أربع أو خمس حركات إذا جاء بعدها همز.',
+      'إِنَّهُ كَانَ • مَالَهُ أَخْلَدَهُ • بِهِ أَحَدًا'),
+    lesson(context, '١٠. مد العوض',
+      'يكون عند الوقف على تنوين الفتح، ويُعوض عنه ألف بمقدار حركتين، ما عدا التاء المربوطة.',
+      'عَلِيمًا عند الوقف • حَكِيمًا عند الوقف • غَفُورًا عند الوقف'),
+    lesson(context, '١١. مد التمكين',
+      'يكون عند اجتماع ياءين، الأولى مشددة مكسورة والثانية مدية، لبيان الياء من غير إدغام.',
+      'النَّبِيِّينَ • حُيِّيْتُمْ'),
+  ]);"""
+_follow = _follow[:_madd_start] + _madd + _follow[_madd_end:]
+
+# مثال قرآني لكل حرف داخل بطاقة مخرجه وصفاته.
+_letter_anchor = "  static const hams = {"
+_letter_examples = r"""  static const Map<String, String> letterExamples = {
+    'ء':'أَنْعَمْتَ • سَأَلَ', 'ا':'قَالَ • كَانَ', 'ب':'بِسْمِ • رَبِّ', 'ت':'تَابَ • أَنْتُمْ',
+    'ث':'ثَوَابًا • الْكَوْثَرَ', 'ج':'جَنَّةٍ • جَعَلَ', 'ح':'الْحَمْدُ • حَكِيمٌ', 'خ':'خَلَقَ • خَيْرٌ',
+    'د':'دِينِ • قَدْ', 'ذ':'ذَٰلِكَ • إِذَا', 'ر':'رَبِّ • الرَّحْمَٰنِ', 'ز':'زُلْزِلَتْ • زَكَرِيَّا',
+    'س':'السَّمَاءِ • سَمِيعٌ', 'ش':'شَمْسٍ • شَاءَ', 'ص':'صِرَاطَ • صَبَرُوا', 'ض':'الضَّالِّينَ • أَرْضِ',
+    'ط':'طَيِّبًا • طَغَىٰ', 'ظ':'ظَلَمُوا • عَظِيمٌ', 'ع':'عَلِيمٌ • عَبْدًا', 'غ':'غَفُورٌ • غَيْرِ',
+    'ف':'فَلَقِ • فَتْحًا', 'ق':'قُلْ • الْقُرْآنُ', 'ك':'كِتَابٌ • كَانَ', 'ل':'اللَّهُ • لَيْلَةِ',
+    'م':'مَالِكِ • مُؤْمِنُونَ', 'ن':'نَعْبُدُ • النَّاسِ', 'ه':'هُدًى • هَٰذَا', 'و':'وَالضُّحَىٰ • يَقُولُ',
+    'ي':'يَوْمِ • قِيلَ',
+  };
+"""
+_replace_once(_letter_anchor, _letter_examples + _letter_anchor, "letter examples map")
+_replace_once(
+"""              const SizedBox(height: 5),
+              const Align(alignment: Alignment.centerRight,
+                child: Text('تدرّب على الحرف ضمن تلاوة واضحة مع مراعاة مخرجه وصفاته.')),
+              const SizedBox(height: 5),
+              const Align(alignment: Alignment.centerRight,
+                child: Text('التسجيل الصوتي الفردي المعتمد لهذا الحرف سيضاف عند توفير عينة موثوقة.',
+                  style: TextStyle(fontSize: 11, color: Colors.blueGrey))),""",
+"""              const SizedBox(height: 5),
+              Align(alignment: Alignment.centerRight,
+                child: Text('أمثلة قرآنية: ' + (letterExamples[letter] ?? ''))),
+              const SizedBox(height: 5),
+              const Align(alignment: Alignment.centerRight,
+                child: Text('اقرأ المثال بصوت واضح، وراعِ المخرج والصفة، ثم اعرض نطقك على معلّم متقن. التسجيل الصوتي المعتمد يضاف عند توفير مصدر موثوق.',
+                  style: TextStyle(fontSize: 11, color: Colors.blueGrey, height: 1.5))),""",
+"letter examples display")
+
+# صفحة مشغل داخل التطبيق للمصادر الرسمية؛ صفحات الويب تتضمن مشغلاتها الخاصة.
+if "class OfficialRadioWebPage extends StatefulWidget" not in _follow:
+    _follow += r'''
+
+class OfficialRadioWebPage extends StatefulWidget {
+  const OfficialRadioWebPage({super.key, required this.title, required this.url});
+  final String title;
+  final String url;
+  @override
+  State<OfficialRadioWebPage> createState() => _OfficialRadioWebPageState();
+}
+
+class _OfficialRadioWebPageState extends State<OfficialRadioWebPage> {
+  late final WebViewController _controller;
+  int _progress = 0;
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(
+        onProgress: (value) { if (mounted) setState(() => _progress = value); },
+      ))
+      ..loadRequest(Uri.parse(widget.url));
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.title)),
+    body: Column(children: [
+      if (_progress < 100) LinearProgressIndicator(value: _progress / 100, color: gold, backgroundColor: teal.withOpacity(0.15)),
+      Expanded(child: WebViewWidget(controller: _controller)),
+    ]),
+  );
+}
+'''
+_follow_path.write_text(_follow, encoding="utf-8")
+
+# اعتماد webview_flutter بدلاً من فتح مواقع الإذاعات خارج التطبيق.
+_pubspec_path = Path("pubspec.yaml")
+_pubspec = _pubspec_path.read_text(encoding="utf-8")
+if "  webview_flutter:" not in _pubspec:
+    if "  url_launcher: ^6.3.2\n" in _pubspec:
+        _pubspec = _pubspec.replace("  url_launcher: ^6.3.2\n", "  webview_flutter: ^4.10.0\n", 1)
+    else:
+        _anchor = "  wakelock_plus: ^1.2.8\n"
+        if _pubspec.count(_anchor) != 1:
+            raise SystemExit("Could not add webview_flutter dependency")
+        _pubspec = _pubspec.replace(_anchor, _anchor + "  webview_flutter: ^4.10.0\n", 1)
+_pubspec = _pubspec.replace("  url_launcher: ^6.3.2\n", "")
+_pubspec_path.write_text(_pubspec, encoding="utf-8")
+print("Applied final brand, khatma, quiz, expanded tajweed school and in-app radio web players.")
+
