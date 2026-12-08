@@ -1633,7 +1633,7 @@ class FirdawsClassPage extends StatelessWidget {
   static const hams = {'ف','ح','ث','ه','ش','خ','ص','س','ك','ت'};
   static const shidda = {'ء','ج','د','ق','ط','ب','ك','ت'};
   static const tawassut = {'ل','ن','ع','م','ر'};
-  static const istiلا = {'خ','ص','ض','غ','ط','ق','ظ'};
+  static const istila = {'خ','ص','ض','غ','ط','ق','ظ'};
   static const itbaq = {'ص','ض','ط','ظ'};
   static const idhlaq = {'ف','ر','م','ن','ل','ب'};
   static const qalqala = {'ق','ط','ب','ج','د'};
@@ -1642,7 +1642,7 @@ class FirdawsClassPage extends StatelessWidget {
     final result = <String>[
       hams.contains(letter) ? 'الهمس' : 'الجهر',
       shidda.contains(letter) ? 'الشدة' : tawassut.contains(letter) ? 'التوسط' : 'الرخاوة',
-      istiلا.contains(letter) ? 'الاستعلاء' : 'الاستفال',
+      istila.contains(letter) ? 'الاستعلاء' : 'الاستفال',
       itbaq.contains(letter) ? 'الإطباق' : 'الانفتاح',
       idhlaq.contains(letter) ? 'الإذلاق' : 'الإصمات',
     ];
