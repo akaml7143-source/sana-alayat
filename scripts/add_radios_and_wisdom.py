@@ -1331,3 +1331,149 @@ design_source = design_source[:stats_class_start] + new_stats_page
 design_path.write_text(design_source, encoding="utf-8")
 print("Applied the approved lower-home discover card and emerald/gold statistics screen.")
 
+
+# ---------- الهوية البصرية البترولية الملكية + روابط الإذاعات الرسمية ----------
+from pathlib import Path
+
+main_file = Path("lib/main.dart")
+app = main_file.read_text(encoding="utf-8")
+replacements = {
+    "const teal = Color(0xFF0A7A73);": "const teal = Color(0xFF123E50);",
+    "const gold = Color(0xFFD9B260);": "const gold = Color(0xFFDCC99B);",
+    "0xFF0F1C1B": "0xFF0C2630",
+    "0xFFF1F6F5": "0xFFF2F4F1",
+    "0xFFF4ECD8": "0xFFF5F1E8",
+    "0xFFF4F5EE": "0xFFF5F1E8",
+    "0xFF14211F": "0xFF173D4B",
+    "0xFF1A2B29": "0xFF1C5969",
+    "0xFF0A6A61": "0xFF1C5969",
+    "0xFFD9B260": "0xFFDCC99B",
+    "0xFFDDB85F": "0xFFDCC99B",
+    "0xFF087D70": "0xFF123E50",
+    "0xFF07564D": "0xFF1C5969",
+    "0xFFFFF0CC": "0xFFF5F1E8",
+    "0xFFF5F5F0": "0xFFF5F1E8",
+    "0xFF0B2E2A": "0xFF123E50",
+    "0xFF174E43": "0xFF1C5969",
+    "0xFFE2C77F": "0xFFDCC99B",
+    "0xFFF7E8C0": "0xFFF5F1E8",
+    "0xFFE5D8B5": "0xFFE8E0CC",
+    "0xFFD9C99E": "0xFFE8E0CC",
+}
+for old, new in replacements.items():
+    app = app.replace(old, new)
+
+old_tajweed_card = """                            Expanded(
+                              flex: 100,
+                              child: _homeCard(
+                                onTap: () => push(context, const TajweedPage()),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    _homeFeatureHeading(Icons.graphic_eq_rounded, 'أحكام التلاوة والتجويد', 'تعلّم قواعد التلاوة بإتقان', scale),
+                                    _homeButton('تعلم الأحكام', () => push(context, const TajweedPage()), scale),
+                                  ],
+                                ),
+                              ),
+                            ),"""
+new_tajweed_card = """                            Expanded(
+                              flex: 100,
+                              child: _homeCard(
+                                onTap: () => push(context, const FirdawsQuranSchoolPage()),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    _homeFeatureHeading(Icons.school_rounded, 'مدرسة الفردوس القرآنية', 'تعلّم التجويد في أربعة صفوف تفاعلية', scale),
+                                    _homeButton('ادخل المدرسة', () => push(context, const FirdawsQuranSchoolPage()), scale),
+                                  ],
+                                ),
+                              ),
+                            ),"""
+if app.count(old_tajweed_card) != 1:
+    raise SystemExit("Could not uniquely locate the existing Tajweed home card")
+app = app.replace(old_tajweed_card, new_tajweed_card, 1)
+
+if "package:url_launcher/url_launcher.dart" not in app:
+    app = app.replace(
+        "import 'package:shared_preferences/shared_preferences.dart';",
+        "import 'package:shared_preferences/shared_preferences.dart';\nimport 'package:url_launcher/url_launcher.dart';",
+        1,
+    )
+
+radio_note = """          Text(
+            'ملاحظة: استمرار التشغيل بالخلفية يعتمد على اتصال الإنترنت وتوفر خادم الإذاعة. قد لا يرسل البث اسم القارئ أو السورة في كل الأوقات.',"""
+radio_section = r"""          const SizedBox(height: 16),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: Text('إذاعات من مصادرها الرسمية', textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(height: 7),
+          _officialStationCard(context,
+            icon: Icons.mosque_rounded,
+            name: 'إذاعة دار القرآن الكريم – العتبة الحسينية',
+            subtitle: 'الموقع الرسمي لدار القرآن الكريم',
+            url: 'https://www.dar-alquran.org/'),
+          _officialStationCard(context,
+            icon: Icons.radio_rounded,
+            name: 'إذاعة الفرقان',
+            subtitle: 'القناة الرسمية لإذاعة الفرقان – شبكة الإعلام العراقي',
+            url: 'https://www.youtube.com/@إذاعةالفرقان-ن7م'),
+          _officialStationCard(context,
+            icon: Icons.radio_rounded,
+            name: 'إذاعة الكفيل',
+            subtitle: 'البث الرسمي • FM 95.3 في عدد من المحافظات',
+            url: 'https://www.radio.alkafeel.net/'),
+""" + radio_note
+if app.count(radio_note) != 1:
+    raise SystemExit("Could not locate the radio page footer for official station links")
+app = app.replace(radio_note, radio_section, 1)
+
+radio_class_anchor = "class QuranRadioPage extends StatefulWidget {"
+official_helper = r'''
+Widget _officialStationCard(
+  BuildContext context, {
+  required IconData icon,
+  required String name,
+  required String subtitle,
+  required String url,
+}) {
+  final colors = Theme.of(context).colorScheme;
+  return Card(
+    margin: const EdgeInsets.only(bottom: 7),
+    child: ListTile(
+      leading: CircleAvatar(
+        backgroundColor: colors.primaryContainer,
+        child: Icon(icon, color: colors.onPrimaryContainer),
+      ),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: Text(subtitle),
+      trailing: Icon(Icons.open_in_new_rounded, color: colors.primary),
+      onTap: () async {
+        final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        if (!opened && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذّر فتح الموقع الرسمي حالياً.')),
+          );
+        }
+      },
+    ),
+  );
+}
+
+'''
+if app.count(radio_class_anchor) != 1:
+    raise SystemExit("Could not locate QuranRadioPage declaration")
+app = app.replace(radio_class_anchor, official_helper + radio_class_anchor, 1)
+
+main_file.write_text(app, encoding="utf-8")
+pubspec_file = Path("pubspec.yaml")
+pubspec = pubspec_file.read_text(encoding="utf-8")
+if "  url_launcher:" not in pubspec:
+    anchor = "  audio_service: ^0.18.19\n"
+    if pubspec.count(anchor) != 1:
+        raise SystemExit("Could not locate dependency insertion point for url_launcher")
+    pubspec = pubspec.replace(anchor, anchor + "  url_launcher: ^6.3.2\n", 1)
+pubspec_file.write_text(pubspec, encoding="utf-8")
+print("Applied petrol/champagne theme and official radio station links.")
+
