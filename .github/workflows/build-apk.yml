@@ -160,6 +160,7 @@ jobs:
           gzip -dc /tmp/apply_final_user_requirements.py.gz > /tmp/apply_final_user_requirements.py
           python3 /tmp/apply_final_user_requirements.py
           python3 scripts/fix_dark_palette.py
+          python3 scripts/fix_analyzer_warning.py
 
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
