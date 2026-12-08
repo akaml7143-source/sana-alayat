@@ -912,3 +912,422 @@ print("Added the Discover screen, persistent app-use and background-listening co
 
 exec(stats_patch)
 
+
+# ---------- التصميم النهائي المعتمد: خانة الإحصائيات أسفل الرئيسية ----------
+from pathlib import Path
+
+design_path = Path("lib/main.dart")
+design_source = design_path.read_text(encoding="utf-8")
+
+# Remove the obsolete discover prompt that was placed below the app title.
+old_top_discover = """                      SizedBox(height: 3 * scale),
+                      Text(
+                        'كم مرة دخلت للقرآن؟',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          color: gold,
+                          fontSize: 15 * scale,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 2 * scale),
+                      SizedBox(
+                        height: 29 * scale,
+                        child: OutlinedButton.icon(
+                          onPressed: showWisdom,
+                          icon: Icon(Icons.lightbulb_outline_rounded, size: 16 * scale),
+                          label: Text('اكتشف', style: TextStyle(fontSize: 11 * scale, fontWeight: FontWeight.w800)),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: foreground,
+                            padding: EdgeInsets.symmetric(horizontal: 16 * scale),
+                            visualDensity: VisualDensity.compact,
+                            side: BorderSide(color: gold.withOpacity(0.85)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: gap),
+"""
+if design_source.count(old_top_discover) != 1:
+    raise SystemExit("Could not uniquely locate the old top discover prompt")
+design_source = design_source.replace(
+    old_top_discover,
+    "                      SizedBox(height: gap),\n",
+    1,
+)
+
+# The lower home card now contains only the new heading and entry button.
+home_panel_start = design_source.find(
+    "                            Expanded(\n                              flex: 155,"
+)
+if home_panel_start < 0:
+    raise SystemExit("Could not locate the current lower home panel")
+home_panel_end_marker = (
+    "                            ),\n"
+    "                          ],\n"
+    "                        ),\n"
+    "                      ),"
+)
+home_panel_end = design_source.find(home_panel_end_marker, home_panel_start)
+if home_panel_end < 0:
+    raise SystemExit("Could not locate the end of the current lower home panel")
+
+new_home_panel = """                            Expanded(
+                              flex: 100,
+                              child: _homeCard(
+                                onTap: showWisdom,
+                                color: const Color(0xFF0A6A61),
+                                child: Container(
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: gold.withOpacity(0.95), width: 1.3),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  padding: EdgeInsets.symmetric(horizontal: 12 * scale, vertical: 7 * scale),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'هل تعلم كم مرة دخلت للتطبيق؟',
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontFamily: 'Amiri',
+                                          fontSize: 17 * scale,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      SizedBox(height: 7 * scale),
+                                      SizedBox(
+                                        width: 220 * scale,
+                                        child: _homeButton('ادخل لترى', showWisdom, scale),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+"""
+# Keep the surrounding children-list closing tokens after the old Expanded.
+design_source = (
+    design_source[:home_panel_start]
+    + new_home_panel
+    + design_source[home_panel_end + len("                            ),\n"):]
+)
+
+# These values belonged only to the old home card; the sayings now live on the stats page.
+obsolete_quote_start = design_source.find("    const imamQuote =\n", design_source.find("Widget build(BuildContext context)"))
+if obsolete_quote_start >= 0:
+    obsolete_quote_end = design_source.find("\n\n    return Scaffold(", obsolete_quote_start)
+    if obsolete_quote_end < 0:
+        raise SystemExit("Could not isolate the obsolete home quotation constants")
+    design_source = design_source[:obsolete_quote_start] + design_source[obsolete_quote_end + 2:]
+
+design_path.write_text(design_source, encoding="utf-8")
+
+# App usage pauses only when the app actually leaves the foreground. The audio
+# timer remains independent and continues while the background player is active.
+old_lifecycle_pause = """    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {"""
+new_lifecycle_pause = """    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {"""
+if design_source.count(old_lifecycle_pause) != 1:
+    raise SystemExit("Could not uniquely locate the app-usage lifecycle pause logic")
+design_source = design_source.replace(old_lifecycle_pause, new_lifecycle_pause, 1)
+
+# Replace the former compact statistics view with the approved emerald/gold design.
+stats_class_start = design_source.find("class _QuranStatTile extends StatelessWidget {")
+if stats_class_start < 0:
+    raise SystemExit("Could not locate the existing statistics tile and page classes")
+
+new_stats_page = r'''
+class QuranStatsPage extends StatelessWidget {
+  const QuranStatsPage({super.key});
+
+  static const Color _pageBackground = Color(0xFFF5F5F0);
+  static const Color _emerald = Color(0xFF087D70);
+  static const Color _deepEmerald = Color(0xFF07564D);
+  static const Color _gold = Color(0xFFDDB85F);
+  static const Color _ivory = Color(0xFFFFF0CC);
+
+  Widget _metricCard({
+    required IconData icon,
+    required String value,
+    required String label,
+  }) {
+    return Expanded(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 82),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+        decoration: BoxDecoration(
+          color: _deepEmerald,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _gold.withOpacity(0.65), width: 1),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: _gold, size: 23),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: _ivory,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _ivory,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _contentCard({
+    required String heading,
+    required Widget content,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: _emerald,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: _gold, width: 1.1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B2E2A),
+            blurRadius: 5,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            heading,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _gold,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 5),
+          content,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = QuranUsageStats.instance;
+
+    return Scaffold(
+      backgroundColor: _pageBackground,
+      appBar: AppBar(
+        backgroundColor: _pageBackground,
+        foregroundColor: _deepEmerald,
+        centerTitle: true,
+        toolbarHeight: 46,
+        elevation: 0,
+        title: const Text(
+          'إحصائياتك القرآنية',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+        ),
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final content = SizedBox(
+              width: constraints.maxWidth,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 3, 10, 8),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: stats.revision,
+                  builder: (context, _, __) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: _emerald,
+                            borderRadius: BorderRadius.circular(17),
+                            border: Border.all(color: _gold, width: 1.5),
+                          ),
+                          child: Column(
+                            children: [
+                              const Text(
+                                'هذا عدد دخولك للتطبيق',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: _ivory,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 9),
+                              Row(
+                                children: [
+                                  _metricCard(
+                                    icon: Icons.login_rounded,
+                                    value: _qpfArabicDigits(stats.visits.toString()),
+                                    label: 'مرات الدخول',
+                                  ),
+                                  const SizedBox(width: 6),
+                                  _metricCard(
+                                    icon: Icons.calendar_month_rounded,
+                                    value: _qpfArabicDigits(stats.daysUsed.toString()),
+                                    label: 'أيام الاستخدام',
+                                  ),
+                                  const SizedBox(width: 6),
+                                  _metricCard(
+                                    icon: Icons.headphones_rounded,
+                                    value: _qpfArabicDigits(stats.listeningSessions.toString()),
+                                    label: 'جلسات الاستماع',
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 7),
+                              Row(
+                                children: [
+                                  _metricCard(
+                                    icon: Icons.timer_outlined,
+                                    value: _qpfDuration(stats.usageSeconds),
+                                    label: 'وقت الاستخدام',
+                                  ),
+                                  const SizedBox(width: 7),
+                                  _metricCard(
+                                    icon: Icons.graphic_eq_rounded,
+                                    value: _qpfDuration(stats.listeningSeconds),
+                                    label: 'وقت الاستماع',
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        _contentCard(
+                          heading: 'قال الله تعالى (عزّ وجل) في محكم كتابه الكريم',
+                          content: const Column(
+                            children: [
+                              Text(
+                                '﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Amiri',
+                                  color: _ivory,
+                                  fontSize: 19,
+                                  height: 1.45,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'الرعد: ٢٨',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: _ivory, fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _contentCard(
+                          heading: 'من أقوال الرسول الأكرم (صلى الله عليه وآله)',
+                          content: const Column(
+                            children: [
+                              Text(
+                                '«مَن أُعطي لساناً ذاكراً فقد أُعطي خير الدنيا والآخرة»',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Amiri',
+                                  color: _ivory,
+                                  fontSize: 15,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'الكافي – الشيخ الكليني – ج٢، ص٤٩٩',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: _ivory, fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ),
+                        _contentCard(
+                          heading: 'من أقوال الإمام علي (عليه السلام)',
+                          content: const Column(
+                            children: [
+                              Text(
+                                '«اذكروا الله في كلّ مكان، فإنّه معكم، وقال (عليه السلام): أكثروا ذكر الله عزّ وجلّ إذا دخلتم الأسواق، وعند اشتغال الناس، فإنّه كفّارة للذنوب، وزيادة في الحسنات، ولا تكتبوا في الغافلين.»',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Amiri',
+                                  color: _ivory,
+                                  fontSize: 12.5,
+                                  height: 1.5,
+                                ),
+                              ),
+                              Text(
+                                'الخصال؛ بحار الأنوار، ج٩٠، ص١٥٤',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: _ivory, fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            );
+
+            // This page is intentionally non-scrollable; scale its complete
+            // contents to fit smaller phones while retaining every section.
+            return Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: content,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+'''
+design_source = design_source[:stats_class_start] + new_stats_page
+design_path.write_text(design_source, encoding="utf-8")
+print("Applied the approved lower-home discover card and emerald/gold statistics screen.")
+
