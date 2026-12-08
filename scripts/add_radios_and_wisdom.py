@@ -1477,3 +1477,308 @@ if "  url_launcher:" not in pubspec:
 pubspec_file.write_text(pubspec, encoding="utf-8")
 print("Applied petrol/champagne theme and official radio station links.")
 
+
+# ---------- مدرسة الفردوس القرآنية: أربعة صفوف تفاعلية ----------
+from pathlib import Path
+
+main_file = Path("lib/main.dart")
+app = main_file.read_text(encoding="utf-8")
+if "class FirdawsQuranSchoolPage extends StatelessWidget" in app:
+    raise SystemExit("Firdaws Quran School already exists; refusing duplicate insertion")
+
+school_widgets = r'''
+
+class _FirdawsClassInfo {
+  const _FirdawsClassInfo(this.icon, this.title, this.subtitle);
+  final IconData icon;
+  final String title;
+  final String subtitle;
+}
+
+class FirdawsQuranSchoolPage extends StatelessWidget {
+  const FirdawsQuranSchoolPage({super.key});
+
+  static const Color petrol = Color(0xFF123E50);
+  static const Color petrolLight = Color(0xFF1C5969);
+  static const Color champagne = Color(0xFFDCC99B);
+
+  static const classes = <_FirdawsClassInfo>[
+    _FirdawsClassInfo(Icons.menu_book_rounded, 'الصف الأول: دروس التجويد', 'من المبتدئ إلى المتقدم'),
+    _FirdawsClassInfo(Icons.record_voice_over_rounded, 'الصف الثاني: مخارج الحروف وصفاتها', 'مخرج كل حرف وصفاته وأمثلة'),
+    _FirdawsClassInfo(Icons.graphic_eq_rounded, 'الصف الثالث: أحكام النون الساكنة والتنوين', 'الإظهار والإدغام والإقلاب والإخفاء'),
+    _FirdawsClassInfo(Icons.waves_rounded, 'الصف الرابع: أحكام المدود', 'المد الطبيعي والمد الفرعي'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('مدرسة الفردوس القرآنية')),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [petrol, petrolLight]),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: champagne),
+            ),
+            child: const Column(children: [
+              Icon(Icons.school_rounded, color: champagne, size: 42),
+              SizedBox(height: 8),
+              Text('مرحباً بك في مدرسة الفردوس القرآنية',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+              SizedBox(height: 6),
+              Text('رحلة تعليمية متدرجة لفهم أحكام التلاوة وتحسين القراءة خطوةً بعد خطوة.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE8E0CC), height: 1.6)),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < classes.length; i++)
+            Card(
+              color: petrolLight,
+              margin: const EdgeInsets.only(bottom: 9),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: champagne.withOpacity(0.7)),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                leading: CircleAvatar(
+                  backgroundColor: champagne,
+                  child: Text((i + 1).toString(),
+                    style: const TextStyle(color: petrol, fontWeight: FontWeight.w900)),
+                ),
+                title: Text(classes[i].title,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                subtitle: Text(classes[i].subtitle,
+                  style: const TextStyle(color: Color(0xFFE8E0CC), fontSize: 11)),
+                trailing: Icon(classes[i].icon, color: champagne, size: 25),
+                onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => FirdawsClassPage(classIndex: i))),
+              ),
+            ),
+          const Text(
+            'التعليم وفق رواية حفص عن عاصم. الوصف المكتوب يعين على الفهم، ولا يغني عن التلقي والمشافهة على معلّم متقن.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class FirdawsClassPage extends StatelessWidget {
+  const FirdawsClassPage({super.key, required this.classIndex});
+  final int classIndex;
+
+  static const titles = ['دروس التجويد', 'مخارج الحروف وصفاتها', 'أحكام النون الساكنة والتنوين', 'أحكام المدود'];
+
+  Widget lesson(BuildContext context, String title, String explanation, String example) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ExpansionTile(
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        children: [
+          Align(alignment: Alignment.centerRight,
+            child: Text(explanation, style: const TextStyle(height: 1.8))),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: colors.primaryContainer.withOpacity(0.55),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Text('مثال قرآني: ' + example, textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.6)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget beginner(BuildContext context) => Column(children: [
+    lesson(context, 'المستوى الأول: التأسيس',
+      'معنى التجويد، وفضل التلاوة، وآداب القراءة، والاستعاذة والبسملة، والتعرف إلى الحركات والسكون والشدة والتنوين.',
+      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'),
+    lesson(context, 'المستوى الثاني: أحكام الحروف',
+      'التفريق بين الحروف المتقاربة، وفهم صفاتها اللازمة، والتدرب على النطق السليم دون تكلف.',
+      'قُلْ هُوَ اللَّهُ أَحَدٌ'),
+    lesson(context, 'المستوى الثالث: التطبيق',
+      'تطبيق أحكام النون الساكنة والتنوين والميم الساكنة والقلقلة والمدود في آيات مختارة.',
+      'مِنْ شَرِّ مَا خَلَقَ'),
+    lesson(context, 'المستوى المتقدم: إتقان التلاوة',
+      'جمع الأحكام في مقاطع متصلة، وملاحظة الوقف والابتداء، ومراجعة الأداء بالتلقي على معلّم متقن.',
+      'وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا'),
+  ]);
+
+  static const makharij = <String, String>{
+    'ء':'أقصى الحلق','ه':'أقصى الحلق','ع':'وسط الحلق','ح':'وسط الحلق','غ':'أدنى الحلق','خ':'أدنى الحلق',
+    'ق':'أقصى اللسان مع الحنك الأعلى','ك':'أقصى اللسان أسفل من مخرج القاف قليلاً',
+    'ج':'وسط اللسان','ش':'وسط اللسان','ي':'وسط اللسان، والياء المدية من الجوف',
+    'ض':'إحدى حافتي اللسان مع الأضراس العليا','ل':'حافتا اللسان إلى طرفه مع لثة الأسنان العليا',
+    'ن':'طرف اللسان مع لثة الثنايا العليا','ر':'طرف اللسان قريباً من مخرج النون',
+    'ط':'طرف اللسان مع أصول الثنايا العليا','د':'طرف اللسان مع أصول الثنايا العليا','ت':'طرف اللسان مع أصول الثنايا العليا',
+    'ص':'طرف اللسان قرب الثنايا السفلى','ز':'طرف اللسان قرب الثنايا السفلى','س':'طرف اللسان قرب الثنايا السفلى',
+    'ظ':'طرف اللسان مع أطراف الثنايا العليا','ذ':'طرف اللسان مع أطراف الثنايا العليا','ث':'طرف اللسان مع أطراف الثنايا العليا',
+    'ف':'بطن الشفة السفلى مع أطراف الثنايا العليا','ب':'انطباق الشفتين','م':'انطباق الشفتين مع الغنة من الخيشوم',
+    'و':'الشفتان، والواو المدية من الجوف','ا':'الجوف: الألف المدية',
+  };
+  static const hams = {'ف','ح','ث','ه','ش','خ','ص','س','ك','ت'};
+  static const shidda = {'ء','ج','د','ق','ط','ب','ك','ت'};
+  static const tawassut = {'ل','ن','ع','م','ر'};
+  static const istiلا = {'خ','ص','ض','غ','ط','ق','ظ'};
+  static const itbaq = {'ص','ض','ط','ظ'};
+  static const idhlaq = {'ف','ر','م','ن','ل','ب'};
+  static const qalqala = {'ق','ط','ب','ج','د'};
+
+  String qualities(String letter) {
+    final result = <String>[
+      hams.contains(letter) ? 'الهمس' : 'الجهر',
+      shidda.contains(letter) ? 'الشدة' : tawassut.contains(letter) ? 'التوسط' : 'الرخاوة',
+      istiلا.contains(letter) ? 'الاستعلاء' : 'الاستفال',
+      itbaq.contains(letter) ? 'الإطباق' : 'الانفتاح',
+      idhlaq.contains(letter) ? 'الإذلاق' : 'الإصمات',
+    ];
+    if (qalqala.contains(letter)) result.add('القلقلة عند السكون');
+    if ('سزص'.contains(letter)) result.add('الصفير');
+    if (letter == 'ر') result.add('التكرير (يُحذر من المبالغة)');
+    if (letter == 'ش') result.add('التفشي');
+    if (letter == 'ض') result.add('الاستطالة');
+    if ('لن'.contains(letter)) result.add('الانحراف');
+    if ('من'.contains(letter)) result.add('الغنة');
+    return result.join(' • ');
+  }
+
+  Widget lettersPage(BuildContext context) {
+    final letters = makharij.keys.toList();
+    return Column(children: [
+      const Padding(
+        padding: EdgeInsets.only(bottom: 8),
+        child: Text(
+          'اختر الحرف لعرض مخرجه وصفاته. أمثلة النطق الصوتية الفردية تحتاج إلى تسجيلات تعليمية معتمدة.',
+          style: TextStyle(height: 1.6),
+        ),
+      ),
+      for (final letter in letters)
+        Card(
+          margin: const EdgeInsets.only(bottom: 5),
+          child: ExpansionTile(
+            leading: CircleAvatar(
+              backgroundColor: const Color(0xFFDCC99B),
+              child: Text(letter, style: const TextStyle(color: Color(0xFF123E50), fontSize: 21, fontWeight: FontWeight.w900)),
+            ),
+            title: Text('حرف ' + letter, style: const TextStyle(fontWeight: FontWeight.w900)),
+            subtitle: Text(makharij[letter]!),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            children: [
+              Align(alignment: Alignment.centerRight,
+                child: Text('الصفات: ' + qualities(letter), style: const TextStyle(height: 1.8))),
+              const SizedBox(height: 5),
+              const Align(alignment: Alignment.centerRight,
+                child: Text('تدرّب على الحرف ضمن تلاوة واضحة مع مراعاة مخرجه وصفاته.')),
+              const SizedBox(height: 5),
+              const Align(alignment: Alignment.centerRight,
+                child: Text('التسجيل الصوتي الفردي المعتمد لهذا الحرف سيضاف عند توفير عينة موثوقة.',
+                  style: TextStyle(fontSize: 11, color: Colors.blueGrey))),
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  Widget noonRules(BuildContext context) => Column(children: [
+    lesson(context, '١. الإظهار الحلقي',
+      'حروفه: ء، هـ، ع، ح، غ، خ. إذا جاء أحدها بعد النون الساكنة أو التنوين يُنطق صوت النون واضحاً من غير إدغام.',
+      'مَنْ آمَنَ • مِنْ هَادٍ • عَلِيمٌ حَكِيمٌ'),
+    lesson(context, '٢. الإدغام',
+      'حروفه مجموعة في «يرملون». بغنة في ي، ن، م، و؛ وبغير غنة في ل، ر. ويكون عند التقاء النون الساكنة أو التنوين بالحرف في الكلمة التالية.',
+      'مَنْ يَعْمَلْ • مِنْ رَبِّهِمْ • غَفُورٌ رَحِيمٌ'),
+    lesson(context, '٣. الإقلاب',
+      'حرفه الباء فقط؛ تُقلب النون الساكنة أو التنوين ميماً مخفاة مع الغنة عند الباء.',
+      'مِنْ بَعْدِ • سَمِيعٌ بَصِيرٌ'),
+    lesson(context, '٤. الإخفاء الحقيقي',
+      'حروفه خمسة عشر حرفاً، وهي ما بقي بعد حروف الإظهار والإدغام والإقلاب. يكون النطق بين الإظهار والإدغام مع الغنة.',
+      'مِنْ قَبْلُ • أَنْفُسَكُمْ • قَوْمًا طَاغِينَ'),
+    lesson(context, 'تنبيه: الإظهار المطلق',
+      'تُراعى أحكام الإظهار المطلق في الكلمات: الدنيا، بنيان، صنوان، قنوان؛ فلا تُدغم النون الساكنة فيها.',
+      'الدُّنْيَا • بُنْيَانٌ'),
+  ]);
+
+  Widget maddRules(BuildContext context) => Column(children: [
+    lesson(context, 'المد الطبيعي (الأصلي)',
+      'لا تقوم ذات حرف المد إلا به، ولا يتوقف على همز أو سكون. مقداره حركتان. حروفه الألف والواو والياء بشروطها.',
+      'قَالَ • يَقُولُ • قِيلَ'),
+    lesson(context, 'المد الواجب المتصل',
+      'أن يأتي الهمز بعد حرف المد في الكلمة نفسها. يمد أربعاً أو خمس حركات من طريق الشاطبية.',
+      'جَاءَ • السَّمَاءِ'),
+    lesson(context, 'المد الجائز المنفصل',
+      'أن يأتي حرف المد في آخر كلمة والهمز في أول الكلمة التالية. يمد أربعاً أو خمس حركات من طريق الشاطبية.',
+      'بِمَا أُنْزِلَ'),
+    lesson(context, 'مد البدل',
+      'أن تتقدم الهمزة على حرف المد في كلمة واحدة، ومقداره حركتان في رواية حفص من طريق الشاطبية.',
+      'آمَنُوا • إِيمَانًا • أُوتُوا'),
+    lesson(context, 'المد العارض للسكون',
+      'أن يأتي بعد حرف المد حرف متحرك يسكن لأجل الوقف. يجوز مده حركتين أو أربعاً أو ستاً.',
+      'الْعَالَمِينَ عند الوقف'),
+    lesson(context, 'المد اللازم',
+      'أن يأتي بعد حرف المد سكون أصلي ثابت وصلاً ووقفاً، ومقداره ست حركات.',
+      'الضَّالِّينَ'),
+    lesson(context, 'مد اللين',
+      'واو أو ياء ساكنتان مفتوح ما قبلهما، وبعدهما سكون عارض للوقف. يجوز مده حركتين أو أربعاً أو ستاً عند الوقف.',
+      'خَوْفٍ • الْبَيْتِ عند الوقف'),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget body = switch (classIndex) {
+      0 => beginner(context),
+      1 => lettersPage(context),
+      2 => noonRules(context),
+      _ => maddRules(context),
+    };
+    return Scaffold(
+      appBar: AppBar(title: Text(titles[classIndex])),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 26),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF123E50),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: const Color(0xFFDCC99B)),
+            ),
+            child: Text(
+              'الصف ' + arabicDigits(classIndex + 1) + ' • ' + titles[classIndex],
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+          ),
+          body,
+          if (classIndex == 1)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'ملاحظة: لم نضع صوتاً آلياً بديلاً عن التلاوة الصحيحة؛ ستُربط أمثلة صوتية مسجلة من مصدر تعليمي موثوق عند توفيرها.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: Colors.blueGrey, height: 1.5),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+'''
+app = app.rstrip() + school_widgets + "\n"
+main_file.write_text(app, encoding="utf-8")
+print("Added Firdaws Quran School with four expandable interactive classes.")
+
