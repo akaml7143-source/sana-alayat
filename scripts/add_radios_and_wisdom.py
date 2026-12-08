@@ -760,7 +760,6 @@ class QuranStatsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = QuranUsageStats.instance;
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
