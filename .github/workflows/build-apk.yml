@@ -222,6 +222,22 @@ jobs:
       - name: Configure Android background radio playback
         run: python3 scripts/configure_android_audio.py
 
+      - name: Disable broken Android lint vital task in WebView dependency
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = [Path('android/build.gradle.kts'), Path('android/build.gradle')]
+          root = next((p for p in candidates if p.exists()), None)
+          if root is None:
+              raise SystemExit('Android root Gradle build file not found')
+          source = root.read_text(encoding='utf-8')
+          marker = '// Disable release lint task: upstream Android Lint crashes on Java 17 with List.removeLast().'
+          if marker not in source:
+              source += '''\n\n// Disable release lint task: upstream Android Lint crashes on Java 17 with List.removeLast().\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) {\n            enabled = false\n        }\n    }\n}\n'''
+              root.write_text(source, encoding='utf-8')
+          print(f'Configured {root} to skip only Android lintVital tasks.')
+          PY
+
       - name: Resolve dependencies
         run: flutter pub get
 
