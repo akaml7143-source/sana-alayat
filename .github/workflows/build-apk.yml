@@ -159,6 +159,7 @@ jobs:
           base64 -d scripts/apply_final_user_requirements.py.gz.b64 > /tmp/apply_final_user_requirements.py.gz
           gzip -dc /tmp/apply_final_user_requirements.py.gz > /tmp/apply_final_user_requirements.py
           python3 /tmp/apply_final_user_requirements.py
+          python3 scripts/fix_dark_palette.py
 
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
