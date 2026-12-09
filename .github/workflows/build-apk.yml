@@ -1,4 +1,5 @@
 name: Build My Quran Friend APK
+# Rebuild after correcting the interactive makharij map widget.
 # Verify the literal Tanzil text, independent 604-page reflow, and responsive rendering before release packaging.
 
 on:
