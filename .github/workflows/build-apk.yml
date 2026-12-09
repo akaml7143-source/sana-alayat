@@ -162,6 +162,9 @@ jobs:
           python3 scripts/fix_dark_palette.py
           python3 scripts/fix_analyzer_warning.py
 
+      - name: Add Firdaws makharij lessons and interactive map
+        run: python3 scripts/add_firdaws_makharij.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
