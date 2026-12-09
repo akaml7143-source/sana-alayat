@@ -166,9 +166,33 @@ class _FirdawsInteractiveMapPageState extends State<FirdawsInteractiveMapPage> {
 
   Widget _point(double left, double top, String zone) {
     final selected = _selected == zone;
-    return Positioned(left: left, top: top, child: Material(
-      color: selected ? _petrol : Colors.white, elevation: 2, shape: const CircleBorder(),
-      child: InkWell(customBorder: const CircleBorder(), onTap: () => setState(() => _selected = zone), child: SizedBox(width: 49, height: 49, child: Center(child: Text(zone == 'الشفتان' ? 'شفاه' : zone, textAlign: TextAlign.center, style: TextStyle(color: selected ? Colors.white : _petrol, fontSize: 9, fontWeight: FontWeight.w900))))),
+    return Positioned(
+      left: left,
+      top: top,
+      child: Material(
+        color: selected ? _petrol : Colors.white,
+        elevation: 2,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => setState(() => _selected = zone),
+          child: SizedBox(
+            width: 49,
+            height: 49,
+            child: Center(
+              child: Text(
+                zone == 'الشفتان' ? 'شفاه' : zone,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: selected ? Colors.white : _petrol,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
