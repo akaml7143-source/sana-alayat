@@ -224,8 +224,13 @@ jobs:
       - name: Embed licensed Shia tafsir texts and switch radios to native playback
         run: |
           set -euo pipefail
-          base64 -d scripts/apply_embedded_shia_and_radio.py.gz.b64 > /tmp/apply_embedded_shia_and_radio.py.gz
+          cat scripts/embedded_tafsir_parts/part*.b64 > /tmp/embedded-tafsir-installer.b64
+          printf '%s  %s\n' '0a4f5fc4069dbeed5a3ff55af091cfa28f7f51d7eea4bc37a2d01282b875e67d' '/tmp/embedded-tafsir-installer.b64' | sha256sum -c -
+          test "$(wc -c < /tmp/embedded-tafsir-installer.b64)" -eq 17032
+          base64 -d /tmp/embedded-tafsir-installer.b64 > /tmp/apply_embedded_shia_and_radio.py.gz
+          gzip -t /tmp/apply_embedded_shia_and_radio.py.gz
           gzip -dc /tmp/apply_embedded_shia_and_radio.py.gz > scripts/apply_embedded_shia_and_radio.py
+          printf '%s  %s\n' '826ce9cfc5dcf834cd4ff353ec3b276ff67105ebfb5cf3457934a29fbb93bb8e' 'scripts/apply_embedded_shia_and_radio.py' | sha256sum -c -
           python3 scripts/apply_embedded_shia_and_radio.py
 
       - name: Verify the duplicate page JSON and scan assets are removed
