@@ -56,6 +56,31 @@ elif not all(token in source for token in (
     "2 => const FirdawsTajweedRulesPage()",
 )):
     raise SystemExit("Could not locate the original Firdaws index-based route or a complete replacement")
+# Preserve the interactive mouth map as a separate support lesson. It lives in
+# firdaws_makharij.dart; the main school archive does not include its tile yet.
+map_anchor = """          const Text(
+            'التعليم وفق رواية حفص عن عاصم. الوصف المكتوب يعين على الفهم، ولا يغني عن التلقي والمشافهة على معلّم متقن.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, height: 1.5),
+          ),
+"""
+map_tile = """          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.map_rounded)),
+              title: const Text('خريطة مخارج الحروف التفاعلية',
+                  style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: const Text('استكشف الجوف والحلق واللسان والشفتين والخيشوم'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => const FirdawsInteractiveMapPage())),
+            ),
+          ),
+"""
+if "خريطة مخارج الحروف التفاعلية" not in source:
+    if source.count(map_anchor) != 1:
+        raise SystemExit("Could not find the Firdaws school end-note to preserve the map")
+    source = source.replace(map_anchor, map_tile + map_anchor, 1)
 # Keep the support map separate and accurate after the curriculum consolidation.
 source = source.replace(
     "تعلّم التجويد في أربعة صفوف تفاعلية",
