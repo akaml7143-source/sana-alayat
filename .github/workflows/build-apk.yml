@@ -354,6 +354,9 @@ jobs:
       - name: Inspect pinned licensed Shia tafsir databases
         run: python3 scripts/audit_embedded_tafsir_sources.py
 
+      - name: Apply offline Arabic tafsir reader and remove PDF downloads
+        run: python3 scripts/patch_local_tafsir_ui.py
+
       - name: Generate Android platform
         run: flutter create . --platforms=android --org com.kamel.sana
 

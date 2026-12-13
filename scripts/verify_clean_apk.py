@@ -21,6 +21,11 @@ with zipfile.ZipFile(apk) as archive:
         )
     required = (
         "assets/flutter_assets/assets/fonts/Alexandria-VariableFont_wght.ttf",
+        "assets/flutter_assets/assets/tafsir/sqlite/almizan_ar.db",
+        "assets/flutter_assets/assets/tafsir/sqlite/amthal_ar.db",
+        "assets/flutter_assets/assets/tafsir/sqlite/safi_ar.db",
+        "assets/flutter_assets/assets/tafsir/sqlite/SOURCES_AND_LICENSES.txt",
+
         "assets/flutter_assets/assets/fonts/OFL.txt",
         "assets/flutter_assets/assets/fonts/kfgqpc_uthmanic_hafs_v22.ttf",
         "assets/flutter_assets/packages/mushaf_text/assets/mushaf/hafs.tsv",
@@ -57,11 +62,29 @@ with zipfile.ZipFile(apk) as archive:
         )
 
 size = apk.stat().st_size
-if size > 40 * 1024 * 1024:
+if size > 180 * 1024 * 1024:
     raise SystemExit(
         f"arm64-only APK remains unexpectedly large: {size / 1024 / 1024:.1f} MiB"
     )
+
+with zipfile.ZipFile(apk) as archive:
+    expected_tafsir_sizes = {
+        "assets/flutter_assets/assets/tafsir/sqlite/almizan_ar.db": 26828800,
+        "assets/flutter_assets/assets/tafsir/sqlite/amthal_ar.db": 113025024,
+        "assets/flutter_assets/assets/tafsir/sqlite/safi_ar.db": 32714752,
+    }
+    for name, expected_size in expected_tafsir_sizes.items():
+        actual_size = archive.getinfo(name).file_size
+        if actual_size != expected_size:
+            raise SystemExit(
+                f"Bundled Shia tafsir database is incomplete: {name}: "
+                f"{actual_size} bytes, expected {expected_size}"
+            )
+    if "assets/flutter_assets/assets/tafsir/openiti/SOURCES_AND_LICENSES.txt" not in names:
+        raise SystemExit("OpenITI source and licence notices are missing")
+    if "assets/flutter_assets/assets/fonts/OFL.txt" not in names:
+        raise SystemExit("Alexandria OFL licence is missing")
 print(
-    f"Clean APK verified: {size / 1024 / 1024:.1f} MiB; Alexandria UI + V22 Mushaf fonts registered; "
+    f"Clean APK verified: {size / 1024 / 1024:.1f} MiB; Alexandria + V22 fonts and three complete local Arabic Shia SQLite tafsir databases are embedded; "
     "no qcf_quran assets or legacy MushafHafs font; arm64-v8a only."
 )
