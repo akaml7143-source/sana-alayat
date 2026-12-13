@@ -14,6 +14,8 @@ s = main.read_text(encoding='utf-8')
 
 # Firdaws: map each tile to the page named on its card. The prior patch skipped
 # this because it checked whether a class existed, not whether routing was fixed.
+# The current curriculum installer already owns this route block.
+# Keep compatibility with older source bundles that still contain the stale route.
 old = '''                onTap: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => i == 1
                       ? const MakharijLettersPage()
@@ -29,9 +31,19 @@ new = '''                onTap: () => Navigator.push(context, MaterialPageRoute(
                     4 => const FirdawsClassPage(classIndex: 3),
                     _ => const FirdawsClassPage(classIndex: 0),
                   })),'''
-if s.count(old) != 1:
-    raise SystemExit('Firdaws stale route block not found exactly once')
-s = s.replace(old, new, 1)
+if "const FirdawsFirstGradePage()" not in s:
+    if s.count(old) != 1:
+        raise SystemExit('Firdaws stale route block not found exactly once')
+    s = s.replace(old, new, 1)
+else:
+    for required_route in (
+        "const FirdawsFirstGradePage()",
+        "const MakharijLettersPage()",
+        "const FirdawsTajweedRulesPage()",
+        "const FirdawsInteractiveMapPage()",
+    ):
+        if required_route not in s:
+            raise SystemExit("Firdaws route is incomplete: " + required_route)
 
 # Remove redundant import: MediaItem is re-exported by just_audio_background.
 s, n = re.subn(r"(?m)^import 'package:audio_service/audio_service\.dart' show MediaItem;\n", '', s)
