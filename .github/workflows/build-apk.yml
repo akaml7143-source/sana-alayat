@@ -39,6 +39,9 @@ jobs:
           mkdir -p scripts test
           cp -a /tmp/sana-build-scripts/. scripts/
 
+      - name: Audit repository files and embedded source archives
+        run: python3 scripts/verify_repository_integrity.py
+
       - name: Restore the reviewed plain-text Madinah renderer
         run: |
           set -euo pipefail
@@ -396,6 +399,7 @@ jobs:
           flutter test test/tafsir_page_test.dart --no-pub
           flutter test test/app_font_test.dart --no-pub
           flutter test test/embedded_tafsir_test.dart --no-pub
+          flutter test test/firdaws_curriculum_test.dart --no-pub
 
       - name: Build release APK
         run: |
