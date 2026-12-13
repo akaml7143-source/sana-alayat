@@ -194,6 +194,12 @@ jobs:
           for old, new in (
               ("await tester.view.resetPhysicalSize();", "tester.view.resetPhysicalSize();"),
               ("await tester.view.resetDevicePixelRatio();", "tester.view.resetDevicePixelRatio();"),
+              (
+                  "    await tester.tap(find.text('أهل البيت (روائي)'));",
+                  "    await tester.ensureVisible(find.text('أهل البيت (روائي)'));\\n"
+                  "    await tester.pumpAndSettle();\\n"
+                  "    await tester.tap(find.text('أهل البيت (روائي)'));",
+              ),
           ):
               if source.count(old) != 1:
                   raise SystemExit(f"Expected exactly one test cleanup call: {old}")
