@@ -208,6 +208,9 @@ jobs:
           print("Verified Tafsir widget test view cleanup calls.")
           PY
 
+      - name: Install Shia-only tafsir source routing and tests
+        run: python3 scripts/install_shia_tafsir_sources.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
