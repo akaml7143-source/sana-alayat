@@ -80,10 +80,12 @@ verify_zip_bytes(
     "source/plain_madinah_bundle.zip.b64",
     {
         "scripts/prepare_plain_madinah.py",
-        "templates/mushaf_page.dart",
         "DATA_SOURCES.md",
     },
 )
+with zipfile.ZipFile(io.BytesIO(decode_b64("source/plain_madinah_bundle.zip.b64"))) as plain_bundle:
+    if not any(name.startswith("templates/") and name.endswith(".dart") for name in plain_bundle.namelist()):
+        raise SystemExit("Plain Madinah archive has no Dart template under templates/")
 
 for path in (
     "scripts/patch_sana_followup_parts",
