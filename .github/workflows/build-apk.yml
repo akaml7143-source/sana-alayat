@@ -272,6 +272,9 @@ jobs:
       - name: Repair generated Dart source before analysis
         run: python3 scripts/repair_generated_dart.py
 
+      - name: Verify requested radio, tafsir, and ayah-action contracts
+        run: python3 scripts/verify_feature_contracts.py
+
       - name: Save final patched source snapshot
         uses: actions/upload-artifact@v4
         with:
