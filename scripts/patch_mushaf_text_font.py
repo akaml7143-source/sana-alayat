@@ -83,6 +83,93 @@ if package_count != 1:
     raise SystemExit(f"Expected one package-font override; found {package_count}")
 if "fontFamily: mushafFontFamily" not in source or "package: _fontPackage" not in source:
     raise SystemExit("Could not verify the renderer's actual TextStyle font binding")
+
+def patch_renderer_once(old: str, new: str, label: str) -> None:
+    global source
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected one renderer anchor, found {count}")
+    source = source.replace(old, new, 1)
+
+# Add true long-press hit testing and hidden-ayah painting to the pinned renderer.
+patch_renderer_once(
+    "    this.onAyahTap,\\n    this.onTajweedTap,",
+    "    this.onAyahTap,\\n    this.onAyahLongPress,\\n    this.hiddenAyahs = const <int>{},\\n    this.onTajweedTap,",
+    "renderer constructor interaction API",
+)
+patch_renderer_once(
+    "  final void Function(int ayahId)? onAyahTap;\\n",
+    "  final void Function(int ayahId)? onAyahTap;\\n\\n"
+    "  /// Called when a verse is long-pressed.\\n"
+    "  final void Function(int ayahId)? onAyahLongPress;\\n\\n"
+    "  /// Ayah ids whose words are concealed while remaining hit-testable.\\n"
+    "  final Set<int> hiddenAyahs;\\n",
+    "renderer interaction fields",
+)
+patch_renderer_once(
+    "          onTapUp: (details) => _onTap(drawing, details.localPosition),\\n"
+    "          child: CustomPaint(",
+    "          onTapUp: (details) => _onTap(drawing, details.localPosition),\\n"
+    "          onLongPressStart: widget.onAyahLongPress == null\\n"
+    "              ? null\\n"
+    "              : (details) => _onLongPress(drawing, details.localPosition),\\n"
+    "          child: CustomPaint(",
+    "renderer long-press gesture",
+)
+patch_renderer_once(
+    "  // ── layout ───────────────────────────────────────────────────────────────",
+    "  void _onLongPress(_PageDrawing drawing, Offset pos) {\\n"
+    "    final hit = drawing.hitTest(pos);\\n"
+    "    if (hit == null) return;\\n"
+    "    widget.onAyahLongPress?.call(hit.token.token.ayahId);\\n"
+    "  }\\n\\n"
+    "  // ── layout ───────────────────────────────────────────────────────────────",
+    "renderer long-press hit test",
+)
+patch_renderer_once(
+    "                widget.focusIndex, widget.highlightedAyahs),",
+    "                widget.focusIndex, widget.highlightedAyahs, widget.hiddenAyahs),",
+    "renderer painter hidden-ayah argument",
+)
+patch_renderer_once(
+    "    this.highlighted,\\n  );",
+    "    this.highlighted,\\n    this.hidden,\\n  );",
+    "painter hidden-ayah constructor",
+)
+patch_renderer_once(
+    "  final Set<int> highlighted;\\n",
+    "  final Set<int> highlighted;\\n"
+    "  final Set<int> hidden;\\n",
+    "painter hidden-ayah field",
+)
+patch_renderer_once(
+    "          if (highlighted.contains(t.token.ayahId)) {",
+    "          if (highlighted.contains(t.token.ayahId) &&\\n"
+    "              !hidden.contains(t.token.ayahId)) {",
+    "painter highlight concealment",
+)
+patch_renderer_once(
+    "    for (final line in drawing.verses) {\\n"
+    "      for (final t in line.tokens) {\\n"
+    "        t.painter.paint(canvas, Offset(t.left, line.textTop));\\n"
+    "      }\\n"
+    "    }",
+    "    for (final line in drawing.verses) {\\n"
+    "      for (final t in line.tokens) {\\n"
+    "        if (!hidden.contains(t.token.ayahId)) {\\n"
+    "          t.painter.paint(canvas, Offset(t.left, line.textTop));\\n"
+    "        }\\n"
+    "      }\\n"
+    "    }",
+    "painter conceal ayah glyphs",
+)
+patch_renderer_once(
+    "      old.highlighted != highlighted;",
+    "      old.highlighted != highlighted ||\\n"
+    "      old.hidden != hidden;",
+    "painter repaint on hidden state",
+)
+
 renderer.write_text(source, encoding="utf-8")
 
 lines = package_meta.splitlines(keepends=True)
