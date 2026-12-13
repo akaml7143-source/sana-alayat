@@ -73,6 +73,21 @@ if (first_index, second_index, rules_index) != (0, 1, 2) or map_index < 3:
 old_tap = """                onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => FirdawsClassPage(classIndex: i))),
 """
+previous_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => i == 1
+                      ? const MakharijLettersPage()
+                      : i == 4
+                          ? const FirdawsInteractiveMapPage()
+                          : FirdawsClassPage(classIndex: i))),"""
+legacy_deep_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => switch (i) {
+                    0 => const FirdawsClassPage(classIndex: 0),
+                    1 => const MakharijLettersPage(),
+                    2 => const FirdawsInteractiveMapPage(),
+                    3 => const FirdawsClassPage(classIndex: 2),
+                    4 => const FirdawsClassPage(classIndex: 3),
+                    _ => const FirdawsClassPage(classIndex: 0),
+                  })),"""
 new_tap = """                onTap: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => i == 0
                       ? const FirdawsFirstGradePage()
@@ -82,21 +97,26 @@ new_tap = """                onTap: () => Navigator.push(context, MaterialPageRo
                               ? const FirdawsTajweedRulesPage()
                               : i == MAP_INDEX
                                   ? const FirdawsInteractiveMapPage()
-                                  : FirdawsClassPage(classIndex: i - 2))),
-"""
+                                  : FirdawsClassPage(classIndex: i - 2))),"""
 new_tap = new_tap.replace("MAP_INDEX", str(map_index))
-if "const FirdawsTajweedRulesPage()" not in source:
-    if source.count(old_tap) != 1:
-        raise SystemExit("Could not find the original Firdaws navigation block")
-    source = source.replace(old_tap, new_tap, 1)
-else:
-    # Refresh the map index if row positions changed while preserving this route.
-    route_pattern = re.compile(
-        r"(?s)(builder: _ => i == 0.*?FirdawsClassPage\(classIndex: i - 2\)\)\)\)),"
-    )
-    if not route_pattern.search(source):
-        # The row already has a route; the feature contract below validates it.
-        pass
+expected_routes = (
+    "const FirdawsFirstGradePage()" in source
+    and "const MakharijLettersPage()" in source
+    and "const FirdawsTajweedRulesPage()" in source
+    and "const FirdawsInteractiveMapPage()" in source
+    and "FirdawsClassPage(classIndex: i - 2)" in source
+    and "i == 0" in source and "i == 1" in source and "i == 2" in source
+    and ("i == " + str(map_index)) in source
+)
+if not expected_routes:
+    candidates = (old_tap, previous_route, legacy_deep_route)
+    matches = [candidate for candidate in candidates if source.count(candidate) == 1]
+    if len(matches) != 1:
+        raise SystemExit(
+            "The final Firdaws route is missing or ambiguous. "
+            + "Matched known route forms: " + str(len(matches))
+        )
+    source = source.replace(matches[0], new_tap, 1)
 
 path.write_text(source, encoding="utf-8")
 print(

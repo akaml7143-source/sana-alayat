@@ -278,6 +278,9 @@ jobs:
       - name: Finalize and validate tafsir licence notices
         run: python3 scripts/finalize_tafsir_licenses.py
 
+      - name: Reapply Firdaws classroom rows after all source patches
+        run: python3 scripts/add_firdaws_makharij.py
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
@@ -349,7 +352,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "26"
+          BUILD_OFFSET: "40"
         run: |
           python3 - <<'PY'
           import os

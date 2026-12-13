@@ -135,7 +135,7 @@ require("const FirdawsFirstGradePage()" in source and "i == 0" in source,
         "First-grade spelling page is not connected to the first row")
 require("const MakharijLettersPage()" in source and "i == 1" in source,
         "Second-grade Makharij page was not preserved")
-require("const FirdawsInteractiveMapPage()" in source and "i == 3" in source,
+require(re.search(r"i == 3\\s*\\?\\s*const FirdawsInteractiveMapPage", source) is not None,
         "Interactive map is not connected after the first three learning rows")
 require(Path("test/firdaws_tajweed_rules_test.dart").is_file(),
         "Detailed Tajweed rules widget test is missing")
