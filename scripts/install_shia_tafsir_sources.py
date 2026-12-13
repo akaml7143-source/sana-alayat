@@ -72,7 +72,7 @@ class _TafsirReaderPageState extends State<TafsirReaderPage> {
           child: Card(child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(children: [
-              Text("سورة $surahName • الآية \${arabicDigits(widget.ayah)}",
+              Text("سورة $surahName • الآية ${arabicDigits(widget.ayah)}",
                 style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Text("﴿$verse﴾", textAlign: TextAlign.center,
