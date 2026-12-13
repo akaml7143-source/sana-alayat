@@ -153,8 +153,16 @@ main.write_text(s, encoding='utf-8')
 helper.write_text(r'''/// Normalizes Arabic spelling marks for search only.
 /// Displayed Quran text is never changed by this helper.
 String removeArabicDiacritics(String value) => value
-    .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
-    .replaceAll(RegExp(r'[أإآٱ]'), 'ا');
+    .replaceAll('وٰ', 'ا')
+    .replaceAll('ىٰ', 'ى')
+    .replaceAll('ٰ', 'ا')
+    .replaceAll(RegExp(r'[\u064B-\u065F\u06D6-\u06ED\u0640]'), '')
+    .replaceAll(RegExp(r'[۞۩۝ء]'), '')
+    .replaceAll(RegExp(r'[أإآٱٲ]'), 'ا')
+    .replaceAll(RegExp(r'[ىئ]'), 'ي')
+    .replaceAll('ؤ', 'و')
+    .replaceAll('ک', 'ك')
+    .replaceAll('ہ', 'ه');
 ''', encoding='utf-8')
 
 # Pin the Quran lookup dataset and remove the unnecessary direct audio_service dep.
@@ -173,14 +181,20 @@ test.parent.mkdir(parents=True, exist_ok=True)
 test.write_text(r'''import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_text/mushaf_text.dart' as mushaf;
 import 'package:quran/quran.dart' as quran_api;
+import 'package:sana_alayat/quran_text_utils.dart';
 
 String canonicalQuranText(String value) => value
-    .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]'), '')
-    .replaceAll(RegExp(r'[۞۩۝]'), '')
+    .replaceAll('وٰ', 'ا')
+    .replaceAll('ىٰ', 'ى')
+    .replaceAll('ٰ', 'ا')
+    .replaceAll(RegExp(r'[\u064B-\u065F\u06D6-\u06ED\u0640]'), '')
+    .replaceAll(RegExp(r'[۞۩۝ء]'), '')
     .replaceAll(RegExp(r'[أإآٱٲ]'), 'ا')
     .replaceAll(RegExp(r'[ىئ]'), 'ي')
     .replaceAll('ؤ', 'و')
-    .replaceAll(RegExp(r'\\s+'), '');
+    .replaceAll('ک', 'ك')
+    .replaceAll('ہ', 'ه')
+    .replaceAll(RegExp(r'\s+'), '');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -219,10 +233,12 @@ void main() {
     expect(pageMismatches, isEmpty, reason: 'اختلاف الصفحات: $pageMismatches');
   });
 
-  test('search matches ordinary spelling to common Uthmani forms', () {
-    expect(canonicalQuranText('ٱلْحَمْدُ لِلَّهِ'), 'الحمدلله');
-    expect(canonicalQuranText('إِيَّاكَ نَعْبُدُ'), 'اياكنعبد');
-    expect(canonicalQuranText('الْقُرْآنُ'), 'القران');
+  test('search normalization handles common Uthmani forms', () {
+    expect(removeArabicDiacritics('ٱلْحَمْدُ لِلَّهِ'), 'الحمد لله');
+    expect(removeArabicDiacritics('إِيَّاكَ نَعْبُدُ'), 'اياك نعبد');
+    expect(removeArabicDiacritics('الْقُرْآنُ'), 'القران');
+    expect(removeArabicDiacritics('ٱلْعَٰلَمِينَ'), 'العالمين');
+    expect(removeArabicDiacritics('ٱلصَّلَوٰةَ'), 'الصلاة');
   });
 }
 ''', encoding='utf-8')
