@@ -108,6 +108,37 @@ require("خريطة مخارج الحروف التفاعلية" in source,
         "The interactive Makharij map row was not preserved")
 require(Path("test/firdaws_curriculum_test.dart").is_file(),
         "First-grade curriculum widget test is missing")
+# The complete rules catalogue occupies a single dedicated third-grade row.
+rules_page = Path("lib/firdaws_tajweed_rules.dart")
+require(rules_page.is_file(), "Detailed Tajweed rules page is missing")
+rules_text = rules_page.read_text(encoding="utf-8")
+chapter_count = len(re.findall(r"_RuleChapter\('", rules_text))
+require(chapter_count == 9, f"Expected 9 Tajweed chapters; found {chapter_count}")
+for token in (
+    "أحكام النون الساكنة والتنوين", "الإظهار الحلقي", "الإدغام بغنة",
+    "الإدغام بغير غنة", "الإقلاب", "الإخفاء الحقيقي",
+    "أحكام الميم الساكنة", "الإخفاء الشفوي", "الإدغام الشفوي",
+    "الإظهار الشفوي", "النون والميم المشددتان", "القلقلة",
+    "المد الطبيعي الأصلي", "المد الواجب المتصل", "المد الجائز المنفصل",
+    "المد اللازم", "المد العارض للسكون", "مد اللين", "مد البدل",
+    "مد الصلة الصغرى والكبرى", "مد العوض", "مد التمكين",
+    "حروف الاستعلاء", "لام لفظ الجلالة", "أحكام الراء",
+    "اللام القمرية", "اللام الشمسية", "همزة القطع", "همزة الوصل",
+    "الوقف التام", "الوقف الكافي", "الوقف الحسن", "الوقف القبيح",
+):
+    require(token in rules_text, "Detailed Tajweed rules page is missing: " + token)
+require("الصف الثالث: أحكام التجويد مرتبة" in source,
+        "The dedicated Tajweed row is missing from the school list")
+require("const FirdawsTajweedRulesPage()" in source and "i == 2" in source,
+        "Third-grade Tajweed page is not connected to its row")
+require("const FirdawsFirstGradePage()" in source and "i == 0" in source,
+        "First-grade spelling page is not connected to the first row")
+require("const MakharijLettersPage()" in source and "i == 1" in source,
+        "Second-grade Makharij page was not preserved")
+require("const FirdawsInteractiveMapPage()" in source and "i == 3" in source,
+        "Interactive map is not connected after the first three learning rows")
+require(Path("test/firdaws_tajweed_rules_test.dart").is_file(),
+        "Detailed Tajweed rules widget test is missing")
 
 print("FEATURE_CONTRACTS_OK")
 print('Firdaws curriculum: 28 letters, 4 movements, sukun, shadda, tanween, and 7 waqf/saktah marks.')
