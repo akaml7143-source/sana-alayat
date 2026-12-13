@@ -211,6 +211,9 @@ jobs:
       - name: Install Shia-only tafsir source routing and tests
         run: python3 scripts/install_shia_tafsir_sources.py
 
+      - name: Apply requested Mushaf reader refinements
+        run: python3 scripts/apply_user_reader_refinements.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
