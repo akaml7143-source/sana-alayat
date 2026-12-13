@@ -143,8 +143,8 @@ void main() {
     final tapped = <(int, int)>[];
     final longPressed = <(int, int)>[];
 
-    await tester.view.setPhysicalSize(const Size(390, 844));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -181,8 +181,8 @@ void main() {
     expect(longPressed, isNotEmpty,
         reason: 'A long press must use onVerseLongPress');
 
-    await tester.view.resetPhysicalSize();
-    await tester.view.resetDevicePixelRatio();
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 }
 ''', encoding='utf-8')
