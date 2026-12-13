@@ -20,12 +20,8 @@ broken_license = "return databaseLicense + '" + "\n\n" + "' + openItiLicense;"
 valid_license = r"return databaseLicense + '\n\n' + openItiLicense;"
 replace_if_present(broken_license, valid_license, "repair tafsir license separator")
 
-# Keep the renamed OpenITI widget's constructor identical to its class name.
-replace_if_present(
-    "  const _EmbeddedTafsirAyahPanel({required this.surah, required this.ayah});",
-    "  const _OpenItiTafsirAyahPanel({required this.surah, required this.ayah});",
-    "repair OpenITI panel constructor",
-)
+# The OpenITI panel is renamed by patch_local_tafsir_ui.py. The wrapper
+# constructor must keep the _EmbeddedTafsirAyahPanel name unchanged.
 
 # A radio installer wrote the two characters backslash+n outside the Text call.
 replace_if_present(r"Text(\n", "Text(\n", "repair radio footer Text call")
