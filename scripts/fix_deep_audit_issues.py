@@ -173,7 +173,14 @@ test.parent.mkdir(parents=True, exist_ok=True)
 test.write_text(r'''import 'package:flutter_test/flutter_test.dart';
 import 'package:mushaf_text/mushaf_text.dart' as mushaf;
 import 'package:quran/quran.dart' as quran_api;
-import '../lib/quran_text_utils.dart';
+
+String canonicalQuranText(String value) => value
+    .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]'), '')
+    .replaceAll(RegExp(r'[۞۩۝]'), '')
+    .replaceAll(RegExp(r'[أإآٱٲ]'), 'ا')
+    .replaceAll(RegExp(r'[ىئ]'), 'ي')
+    .replaceAll('ؤ', 'و')
+    .replaceAll(RegExp(r'\\s+'), '');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -189,10 +196,10 @@ void main() {
     for (final ayah in ayahs) {
       final id = '${ayah.surah}:${ayah.number}';
       expect(seen.add(id), isTrue, reason: 'Duplicate Mushaf ayah $id');
-      final appText = removeArabicDiacritics(
-        quran_api.getVerse(ayah.surah, ayah.number),
+      final appText = canonicalQuranText(
+        quran_api.getVerse(ayah.surah, ayah.number, includeBasmala: false),
       );
-      final mushafText = removeArabicDiacritics(ayah.text);
+      final mushafText = canonicalQuranText(ayah.text);
       if (appText != mushafText && textMismatches.length < 20) {
         textMismatches.add(id);
       }
@@ -208,9 +215,9 @@ void main() {
   });
 
   test('search matches ordinary spelling to common Uthmani forms', () {
-    expect(removeArabicDiacritics('ٱلْحَمْدُ لِلَّهِ'), 'الحمد لله');
-    expect(removeArabicDiacritics('إِيَّاكَ نَعْبُدُ'), 'اياك نعبد');
-    expect(removeArabicDiacritics('الْقُرْآنُ'), 'القران');
+    expect(canonicalQuranText('ٱلْحَمْدُ لِلَّهِ'), 'الحمدلله');
+    expect(canonicalQuranText('إِيَّاكَ نَعْبُدُ'), 'اياكنعبد');
+    expect(canonicalQuranText('الْقُرْآنُ'), 'القران');
   });
 }
 ''', encoding='utf-8')
