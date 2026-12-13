@@ -83,7 +83,34 @@ license_text = license_path.read_text(encoding="utf-8")
 for term in ("OpenITI", "CC BY-NC-SA 4.0", "غير التجاري"):
     require(term in license_text, "OpenITI licence notice does not contain: " + term)
 
+# First-grade foundation: all Arabic letters, short movements, sukun, and stop signs.
+first_grade = Path("lib/firdaws_first_grade.dart")
+require(first_grade.is_file(), "First-grade spelling and waqf lesson page is missing")
+lesson = first_grade.read_text(encoding="utf-8")
+letter_count = len(re.findall(r"_PracticeLetter\('[^']+'", lesson))
+require(letter_count == 28, f"Expected 28 Arabic letter lessons; found {letter_count}")
+for token in (
+    "الصف الأول: التهجّي والحركات",
+    "الفتحة", "الكسرة", "الضمة", "السكون",
+    "الشدة", "التنوين", "حروف المد",
+    "الوقف اللازم", "لا تقف", "الوقف الجائز",
+    "الوصل أولى", "الوقف أولى", "تعانق الوقف", "السكتة",
+    "علامة نهاية الآية ۝", "علامة السجدة ۩",
+):
+    require(token in lesson, "First-grade lesson is missing: " + token)
+require("const FirdawsFirstGradePage()" in source,
+        "The first-grade row is not routed to the new spelling lesson")
+require("الصف الأول: التهجّي والحركات وعلامات الوقف" in source,
+        "The first school row title was not updated")
+require("الصف الثاني: مخارج الحروف وصفاتها" in source,
+        "The existing second row (Makharij) was not preserved")
+require("خريطة مخارج الحروف التفاعلية" in source,
+        "The interactive Makharij map row was not preserved")
+require(Path("test/firdaws_curriculum_test.dart").is_file(),
+        "First-grade curriculum widget test is missing")
+
 print("FEATURE_CONTRACTS_OK")
+print('Firdaws curriculum: 28 letters, 4 movements, sukun, shadda, tanween, and 7 waqf/saktah marks.')
 print("Radio catalog retained:", len(station_ids), "stations; one in-app player; no WebView")
 print("Long-press actions include meanings, tafsir, and exact-ayah playback")
 print("Offline tafsir assets present: 3 SQLite books + 5 OpenITI texts")
