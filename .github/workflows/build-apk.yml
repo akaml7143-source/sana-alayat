@@ -233,6 +233,39 @@ jobs:
           printf '%s  %s\n' '826ce9cfc5dcf834cd4ff353ec3b276ff67105ebfb5cf3457934a29fbb93bb8e' 'scripts/apply_embedded_shia_and_radio.py' | sha256sum -c -
           python3 scripts/apply_embedded_shia_and_radio.py
 
+      - name: Fix runtime-dependent radio footer and verify offline tafsir assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("lib/main.dart")
+          source = path.read_text(encoding="utf-8")
+          marker = "كل الإذاعات مدرجة هنا وتستخدم المشغّل الداخلي نفسه."
+          at = source.find(marker)
+          if at < 0:
+              raise SystemExit("Radio player footer text was not found")
+          start = source.rfind("const Text(", 0, at)
+          if start < 0 or at - start > 180:
+              raise SystemExit("Could not safely isolate the radio footer Text widget")
+          source = source[:start] + source[start:].replace("const Text(", "Text(", 1)
+          path.write_text(source, encoding="utf-8")
+          pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
+          required = [
+              "assets/tafsir/openiti/books/safi.txt.gz",
+              "assets/tafsir/openiti/books/qummi.txt.gz",
+              "assets/tafsir/openiti/books/tibyan.txt.gz",
+              "assets/tafsir/openiti/books/noor_thaqalayn.txt.gz",
+              "assets/tafsir/openiti/books/ayyashi.txt.gz",
+              "assets/tafsir/openiti/verse_index.json.gz",
+              "assets/tafsir/openiti/SOURCES_AND_LICENSES.txt",
+          ]
+          missing = [item for item in required if item not in pubspec]
+          if missing:
+              raise SystemExit("Offline Shia tafsir assets not declared: " + ", ".join(missing))
+          print("Fixed the radio footer analyzer error and verified all five offline tafsir books are declared.")
+          PY
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
