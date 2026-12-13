@@ -187,6 +187,20 @@ jobs:
           base64 -d scripts/add_tafsir_and_word_meanings.py.gz.b64 > /tmp/add_tafsir_and_word_meanings.py.gz
           gzip -dc /tmp/add_tafsir_and_word_meanings.py.gz > scripts/add_tafsir_and_word_meanings.py
           python3 scripts/add_tafsir_and_word_meanings.py
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("test/tafsir_page_test.dart")
+          source = path.read_text(encoding="utf-8")
+          for old, new in (
+              ("await tester.view.resetPhysicalSize();", "tester.view.resetPhysicalSize();"),
+              ("await tester.view.resetDevicePixelRatio();", "tester.view.resetDevicePixelRatio();"),
+          ):
+              if source.count(old) != 1:
+                  raise SystemExit(f"Expected exactly one test cleanup call: {old}")
+              source = source.replace(old, new, 1)
+          path.write_text(source, encoding="utf-8")
+          print("Verified Tafsir widget test view cleanup calls.")
+          PY
 
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
