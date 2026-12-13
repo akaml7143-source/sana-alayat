@@ -108,7 +108,7 @@ require("خريطة مخارج الحروف التفاعلية" in source,
         "The interactive Makharij map row was not preserved")
 require(Path("test/firdaws_curriculum_test.dart").is_file(),
         "First-grade curriculum widget test is missing")
-# The complete rules catalogue occupies a single dedicated third-grade row.
+# The complete rules catalogue occupies one consolidated third-grade school row.
 rules_page = Path("lib/firdaws_tajweed_rules.dart")
 require(rules_page.is_file(), "Detailed Tajweed rules page is missing")
 rules_text = rules_page.read_text(encoding="utf-8")
@@ -127,16 +127,31 @@ for token in (
     "الوقف التام", "الوقف الكافي", "الوقف الحسن", "الوقف القبيح",
 ):
     require(token in rules_text, "Detailed Tajweed rules page is missing: " + token)
-require("الصف الثالث: أحكام التجويد مرتبة" in source,
-        "The dedicated Tajweed row is missing from the school list")
-require("const FirdawsTajweedRulesPage()" in source and "i == 2" in source,
-        "Third-grade Tajweed page is not connected to its row")
-require("const FirdawsFirstGradePage()" in source and "i == 0" in source,
-        "First-grade spelling page is not connected to the first row")
-require("const MakharijLettersPage()" in source and "i == 1" in source,
-        "Second-grade Makharij page was not preserved")
-require(re.search(r"i == 3\\s*\\?\\s*const FirdawsInteractiveMapPage", source) is not None,
-        "Interactive map is not connected after the first three learning rows")
+
+classes_match = re.search(
+    r"(?s)static const classes = <_FirdawsClassInfo>\[(.*?)\n\s*\];",
+    source,
+)
+require(classes_match is not None, "Firdaws learning rows are missing")
+classes_block = classes_match.group(1)
+class_titles = re.findall(r"_FirdawsClassInfo\([^,]+,\s*'([^']+)'", classes_block)
+require(len(class_titles) == 3, f"Expected three consolidated school rows; found {len(class_titles)}")
+require(class_titles == [
+    "الصف الأول: التهجّي والحركات وعلامات الوقف",
+    "الصف الثاني: مخارج الحروف وصفاتها",
+    "الصف الثالث: أحكام التجويد كاملة",
+], "Firdaws class titles or their order are incorrect")
+for route in (
+    "0 => const FirdawsFirstGradePage()",
+    "1 => const MakharijLettersPage()",
+    "2 => const FirdawsTajweedRulesPage()",
+):
+    require(route in source, "Firdaws row navigation is missing: " + route)
+require("خريطة مخارج الحروف التفاعلية" in source
+        and "const FirdawsInteractiveMapPage()" in source,
+        "The interactive Makharij support map was not preserved")
+require(Path("test/firdaws_curriculum_test.dart").is_file(),
+        "First-grade curriculum widget test is missing")
 require(Path("test/firdaws_tajweed_rules_test.dart").is_file(),
         "Detailed Tajweed rules widget test is missing")
 
