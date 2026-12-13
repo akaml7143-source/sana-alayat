@@ -272,6 +272,9 @@ jobs:
       - name: Repair generated Dart source before analysis
         run: python3 scripts/repair_generated_dart.py
 
+      - name: Finalize and validate tafsir licence notices
+        run: python3 scripts/finalize_tafsir_licenses.py
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
@@ -292,6 +295,8 @@ jobs:
             DATA_SOURCES.md
             pubspec.yaml
             assets/tafsir/sqlite/SOURCES_AND_LICENSES.txt
+            assets/tafsir/openiti/SOURCES_AND_LICENSES.txt
+            scripts/finalize_tafsir_licenses.py
           if-no-files-found: error
           retention-days: 2
 
@@ -341,7 +346,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "24"
+          BUILD_OFFSET: "25"
         run: |
           python3 - <<'PY'
           import os

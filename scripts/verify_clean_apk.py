@@ -25,6 +25,7 @@ with zipfile.ZipFile(apk) as archive:
         "assets/flutter_assets/assets/tafsir/sqlite/amthal_ar.db",
         "assets/flutter_assets/assets/tafsir/sqlite/safi_ar.db",
         "assets/flutter_assets/assets/tafsir/sqlite/SOURCES_AND_LICENSES.txt",
+        "assets/flutter_assets/assets/tafsir/openiti/SOURCES_AND_LICENSES.txt",
 
         "assets/flutter_assets/assets/fonts/OFL.txt",
         "assets/flutter_assets/assets/fonts/kfgqpc_uthmanic_hafs_v22.ttf",
@@ -80,8 +81,12 @@ with zipfile.ZipFile(apk) as archive:
                 f"Bundled Shia tafsir database is incomplete: {name}: "
                 f"{actual_size} bytes, expected {expected_size}"
             )
-    if "assets/flutter_assets/assets/tafsir/openiti/SOURCES_AND_LICENSES.txt" not in names:
-        raise SystemExit("OpenITI source and licence notices are missing")
+    openiti_notice = archive.read(
+        "assets/flutter_assets/assets/tafsir/openiti/SOURCES_AND_LICENSES.txt"
+    ).decode("utf-8")
+    for term in ("OpenITI", "CC BY-NC-SA 4.0", "غير التجاري"):
+        if term not in openiti_notice:
+            raise SystemExit("OpenITI APK licence notice is incomplete: " + term)
     if "assets/flutter_assets/assets/fonts/OFL.txt" not in names:
         raise SystemExit("Alexandria OFL licence is missing")
 print(

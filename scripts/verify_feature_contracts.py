@@ -75,6 +75,14 @@ for obsolete in ("app/build.gradle",
                  "build.gradle", "settings.gradle", "gradle.properties"):
     require(not Path(obsolete).exists(), "Legacy unused Android scaffold remains: " + obsolete)
 
+
+license_path = Path("assets/tafsir/openiti/SOURCES_AND_LICENSES.txt")
+if not license_path.is_file():
+    raise SystemExit("OpenITI attribution and licence file is missing")
+license_text = license_path.read_text(encoding="utf-8")
+for term in ("OpenITI", "CC BY-NC-SA 4.0", "غير التجاري"):
+    require(term in license_text, "OpenITI licence notice does not contain: " + term)
+
 print("FEATURE_CONTRACTS_OK")
 print("Radio catalog retained:", len(station_ids), "stations; one in-app player; no WebView")
 print("Long-press actions include meanings, tafsir, and exact-ayah playback")
