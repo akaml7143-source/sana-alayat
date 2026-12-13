@@ -272,6 +272,9 @@ jobs:
           python3 -m pip install --quiet fonttools
           python3 scripts/patch_mushaf_text_font.py
 
+      - name: Verify every Uthmani verse against pinned Tanzil Hafs reference
+        run: python3 scripts/verify_uthmani_mushaf_source.py
+
       - name: Remove stale generated Flutter template test
         run: rm -f test/widget_test.dart
 
