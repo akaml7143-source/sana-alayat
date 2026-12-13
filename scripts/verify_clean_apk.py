@@ -20,6 +20,8 @@ with zipfile.ZipFile(apk) as archive:
             f"Legacy qcf_quran assets are still bundled ({len(forbidden)} files)"
         )
     required = (
+        "assets/flutter_assets/assets/fonts/Alexandria-VariableFont_wght.ttf",
+        "assets/flutter_assets/assets/fonts/OFL.txt",
         "assets/flutter_assets/assets/fonts/kfgqpc_uthmanic_hafs_v22.ttf",
         "assets/flutter_assets/packages/mushaf_text/assets/mushaf/hafs.tsv",
         "assets/flutter_assets/packages/mushaf_text/assets/mushaf/layout.txt",
@@ -37,6 +39,8 @@ with zipfile.ZipFile(apk) as archive:
         archive.read("assets/flutter_assets/FontManifest.json").decode("utf-8")
     )
     families = {item.get("family") for item in font_manifest}
+    if "Alexandria" not in families:
+        raise SystemExit("Alexandria UI font is missing from the final APK FontManifest")
     if "KFGQPCUthmanicHafsV22" not in families:
         raise SystemExit("V22 is missing from the final APK FontManifest")
     if "packages/mushaf_text/MushafHafs" in families:
@@ -58,6 +62,6 @@ if size > 40 * 1024 * 1024:
         f"arm64-only APK remains unexpectedly large: {size / 1024 / 1024:.1f} MiB"
     )
 print(
-    f"Clean APK verified: {size / 1024 / 1024:.1f} MiB; V22 registered; "
+    f"Clean APK verified: {size / 1024 / 1024:.1f} MiB; Alexandria UI + V22 Mushaf fonts registered; "
     "no qcf_quran assets or legacy MushafHafs font; arm64-v8a only."
 )

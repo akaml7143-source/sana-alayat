@@ -214,6 +214,13 @@ jobs:
       - name: Apply requested Mushaf reader refinements
         run: python3 scripts/apply_user_reader_refinements.py
 
+      - name: Apply December 13 user refinements
+        run: |
+          set -euo pipefail
+          base64 -d scripts/apply_user_dec13_updates.py.gz.b64 > /tmp/apply_user_dec13_updates.py.gz
+          gzip -dc /tmp/apply_user_dec13_updates.py.gz > scripts/apply_user_dec13_updates.py
+          python3 scripts/apply_user_dec13_updates.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
@@ -347,6 +354,7 @@ jobs:
           flutter test test/quran_data_consistency_test.dart --no-pub
           flutter test test/reader_interactions_test.dart --no-pub
           flutter test test/tafsir_page_test.dart --no-pub
+          flutter test test/app_font_test.dart --no-pub
 
       - name: Build release APK
         run: |
