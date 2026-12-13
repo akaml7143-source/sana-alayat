@@ -181,6 +181,13 @@ jobs:
       - name: Install the sole KFGQPC Uthmanic Hafs V22 Mushaf font
         run: python3 scripts/install_kfgqpc_font.py
 
+      - name: Add verified tafsir navigation and inline word meanings
+        run: |
+          set -euo pipefail
+          base64 -d scripts/add_tafsir_and_word_meanings.py.gz.b64 > /tmp/add_tafsir_and_word_meanings.py.gz
+          gzip -dc /tmp/add_tafsir_and_word_meanings.py.gz > scripts/add_tafsir_and_word_meanings.py
+          python3 scripts/add_tafsir_and_word_meanings.py
+
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
@@ -208,6 +215,7 @@ jobs:
             test/mushaf_text_integrity_test.dart
             test/quran_data_consistency_test.dart
             test/reader_interactions_test.dart
+            test/tafsir_page_test.dart
             DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
@@ -293,6 +301,7 @@ jobs:
           flutter test test/mushaf_text_integrity_test.dart --no-pub
           flutter test test/quran_data_consistency_test.dart --no-pub
           flutter test test/reader_interactions_test.dart --no-pub
+          flutter test test/tafsir_page_test.dart --no-pub
 
       - name: Build release APK
         run: |
