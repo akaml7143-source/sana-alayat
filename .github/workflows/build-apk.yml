@@ -278,6 +278,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Inspect pinned licensed Shia tafsir databases
+        run: python3 scripts/audit_embedded_tafsir_sources.py
+
       - name: Generate Android platform
         run: flutter create . --platforms=android --org com.kamel.sana
 
