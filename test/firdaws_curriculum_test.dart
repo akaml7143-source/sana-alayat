@@ -28,16 +28,16 @@ void main() {
     expect(find.text('بِ'), findsOneWidget);
     expect(find.text('بَ'), findsNothing);
 
-    await tester.ensureVisible(find.text('الوقف اللازم'));
+    await tester.dragUntilVisible(find.text('الوقف اللازم'), find.byType(Scrollable).first, const Offset(0, -600), maxIteration: 20);
     await tester.pumpAndSettle();
     expect(find.text('الوقف اللازم'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('تعانق الوقف'));
+    await tester.dragUntilVisible(find.text('تعانق الوقف'), find.byType(Scrollable).first, const Offset(0, -600), maxIteration: 20);
     await tester.pumpAndSettle();
     expect(find.text('تعانق الوقف'), findsOneWidget);
     expect(find.text('السكتة'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('علامة السجدة ۩'));
+    await tester.dragUntilVisible(find.text('علامة السجدة ۩'), find.byType(Scrollable).first, const Offset(0, -600), maxIteration: 20);
     await tester.pumpAndSettle();
     expect(find.text('علامة السجدة ۩'), findsOneWidget);
 
