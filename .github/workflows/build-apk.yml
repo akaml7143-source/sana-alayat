@@ -271,6 +271,9 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Restore the exact miniature-waw notation in Isra 17:7
+        run: python3 scripts/patch_mushaf_orthographic_mark.py
+
       - name: Verify and bind the Mushaf page painter to KFGQPC V22
         run: |
           python3 -m pip install --quiet fonttools
