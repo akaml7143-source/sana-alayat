@@ -291,6 +291,17 @@ jobs:
               1,
           )
           test_path.write_text(tests, encoding="utf-8")
+          embedded_test_path = Path("test/embedded_tafsir_test.dart")
+          embedded_tests = embedded_test_path.read_text(encoding="utf-8")
+          old_license_phrase = "contains('غير التجاري')"
+          new_license_phrase = "contains('عدم الاستخدام التجاري')"
+          if embedded_tests.count(old_license_phrase) != 1:
+              raise SystemExit("Expected exactly one stale OpenITI license wording assertion")
+          embedded_test_path.write_text(
+              embedded_tests.replace(old_license_phrase, new_license_phrase, 1),
+              encoding="utf-8",
+          )
+          print("Aligned embedded tafsir license assertion with the exact bundled attribution wording.")
           print("Aligned tafsir tests: Mizan and Amthal remain PDF catalogs; Safi is verified in the bundled offline library.")
           PY
 
@@ -322,6 +333,7 @@ jobs:
             test/quran_data_consistency_test.dart
             test/reader_interactions_test.dart
             test/tafsir_page_test.dart
+            test/embedded_tafsir_test.dart
             DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
