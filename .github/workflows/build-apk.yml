@@ -196,8 +196,8 @@ jobs:
               ("await tester.view.resetDevicePixelRatio();", "tester.view.resetDevicePixelRatio();"),
               (
                   "    await tester.tap(find.text('أهل البيت (روائي)'));",
-                  "    await tester.ensureVisible(find.text('أهل البيت (روائي)'));\\n"
-                  "    await tester.pumpAndSettle();\\n"
+                  "    await tester.ensureVisible(find.text('أهل البيت (روائي)'));\n"
+                  "    await tester.pumpAndSettle();\n"
                   "    await tester.tap(find.text('أهل البيت (روائي)'));",
               ),
           ):
