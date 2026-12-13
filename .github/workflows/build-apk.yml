@@ -303,15 +303,6 @@ jobs:
           )
           print("Aligned embedded tafsir license assertion with the exact bundled attribution wording.")
           print("Aligned tafsir tests: Mizan and Amthal remain PDF catalogs; Safi is verified in the bundled offline library.")
-          embedded_test_path = Path("test/embedded_tafsir_test.dart")
-          embedded_tests = embedded_test_path.read_text(encoding="utf-8")
-          old_term = "contains('غير التجاري')"
-          new_term = "contains('عدم الاستخدام التجاري')"
-          if embedded_tests.count(old_term) != 1:
-              raise SystemExit("Expected exactly one outdated translation assertion in embedded tafsir test")
-          embedded_tests = embedded_tests.replace(old_term, new_term, 1)
-          embedded_test_path.write_text(embedded_tests, encoding="utf-8")
-          print("Aligned license test wording with the exact Arabic text shipped in the OpenITI attribution file.")
           PY
 
       - name: Verify the duplicate page JSON and scan assets are removed
