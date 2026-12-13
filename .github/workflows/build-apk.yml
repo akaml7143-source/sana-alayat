@@ -233,24 +233,6 @@ jobs:
           printf '%s  %s\n' '826ce9cfc5dcf834cd4ff353ec3b276ff67105ebfb5cf3457934a29fbb93bb8e' 'scripts/apply_embedded_shia_and_radio.py' | sha256sum -c -
           python3 scripts/apply_embedded_shia_and_radio.py
 
-      - name: Fix radio helper text analyzer error
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("lib/main.dart")
-          source = path.read_text(encoding="utf-8")
-          old = """          const Text(
-            'كل الإذاعات مدرجة هنا وتستخدم المشغّل الداخلي نفسه. إذاعة لا يظهر لها رابط صوتي مباشر موثّق تبقى في القائمة مع بيان حالتها؛ لا يفتح التطبيق متصفحاً ولا يستبدل بثها برابط مجهول.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 11, height: 1.5),
-          ),"""
-          new = old.replace("const Text(", "Text(", 1)
-          if source.count(old) != 1:
-              raise SystemExit("Expected exactly one non-constant radio helper Text widget")
-          path.write_text(source.replace(old, new, 1), encoding="utf-8")
-          print("Fixed the non-constant theme color in the radio helper Text.")
-          PY
-
       - name: Fix runtime-dependent radio footer and verify offline tafsir assets
         run: |
           set -euo pipefail
