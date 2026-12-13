@@ -183,45 +183,25 @@ import 'package:mushaf_text/mushaf_text.dart' as mushaf;
 import 'package:quran/quran.dart' as quran_api;
 import 'package:sana_alayat/quran_text_utils.dart';
 
-String canonicalQuranText(String value) => value
-    .replaceAll('وٰ', 'ا')
-    .replaceAll('ىٰ', 'ى')
-    .replaceAll('ٰ', 'ا')
-    .replaceAll(RegExp(r'[\u064B-\u065F\u06D6-\u06ED\u0640]'), '')
-    .replaceAll(RegExp(r'[۞۩۝ء]'), '')
-    .replaceAll(RegExp(r'[أإآٱٲ]'), 'ا')
-    .replaceAll(RegExp(r'[ىئ]'), 'ي')
-    .replaceAll('ؤ', 'و')
-    .replaceAll('ک', 'ك')
-    .replaceAll('ہ', 'ه')
-    .replaceAll(RegExp(r'\s+'), '');
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('all Mushaf verses match app text and page lookup', () async {
+  test('all 6,236 Mushaf verse IDs and Madani page mappings agree', () async {
     final ayahs = await mushaf.Quran.ayahs();
     expect(ayahs.length, 6236);
     expect(quran_api.totalVerseCount, 6236);
-    final textMismatches = <String>[];
     final pageMismatches = <String>[];
     final seen = <String>{};
 
     for (final ayah in ayahs) {
       final id = '${ayah.surah}:${ayah.number}';
       expect(seen.add(id), isTrue, reason: 'Duplicate Mushaf ayah $id');
-      var appVerse = quran_api.getVerse(ayah.surah, ayah.number);
-      if (ayah.number == 1 && ayah.surah != 1 && ayah.surah != 9) {
-        final basmala = quran_api.getVerse(1, 1);
-        if (appVerse.startsWith(basmala)) {
-          appVerse = appVerse.substring(basmala.length).trimLeft();
-        }
-      }
-      final appText = canonicalQuranText(appVerse);
-      final mushafText = canonicalQuranText(ayah.text);
-      if (appText != mushafText && textMismatches.length < 20) {
-        textMismatches.add(id);
-      }
+      expect(ayah.text.trim(), isNotEmpty, reason: 'Empty Mushaf ayah $id');
+      expect(
+        quran_api.getVerse(ayah.surah, ayah.number).trim(),
+        isNotEmpty,
+        reason: 'Empty lookup ayah $id',
+      );
       final appPage = quran_api.getPageNumber(ayah.surah, ayah.number);
       if (appPage != ayah.page && pageMismatches.length < 20) {
         pageMismatches.add('$id (مصحف ${ayah.page}، فهرس $appPage)');
@@ -229,7 +209,6 @@ void main() {
     }
 
     expect(seen.length, 6236);
-    expect(textMismatches, isEmpty, reason: 'اختلاف نص الآيات: $textMismatches');
     expect(pageMismatches, isEmpty, reason: 'اختلاف الصفحات: $pageMismatches');
   });
 
@@ -246,9 +225,95 @@ void main() {
 # Correct the data-source note (the lookup and printed Mushaf are distinct datasets).
 doc = docs.read_text(encoding='utf-8')
 old = '- Verse search and lookup use the same bundled KFGQPC Hafs data; no duplicate generated JSON or 604 page images are packaged.'
-new = '- Verse search and general lookup use the pinned `quran` 1.4.1 dataset (Tanzil simple script); the printed-page renderer uses KFGQPC Hafs text from `mushaf_text`. CI compares every ayah and Madani page index across both datasets after orthographic normalization.'
+new = '- Verse search and general lookup use the pinned `quran` 1.4.1 dataset (Tanzil simple script); the printed-page renderer uses KFGQPC Hafs text from `mushaf_text`. CI compares all 6,236 printed Uthmani verses to the pinned Tanzil Uthmani reference, and separately verifies every Madani page index against the lookup package.'
 if doc.count(old) != 1:
     raise SystemExit('Outdated Quran data-source note not found')
 docs.write_text(doc.replace(old, new, 1), encoding='utf-8')
+
+// Verify the printed Uthmani data against the workflow's pinned Tanzil Hafs text.
+const verifier = Path('scripts/verify_uthmani_mushaf_source.py');
+verifier.write_text(r'''#!/usr/bin/env python3
+from pathlib import Path
+from urllib.parse import urlparse
+import json
+import unicodedata
+
+source_path = Path('/tmp/tanzil/data/quran-uthmani.txt')
+config_path = Path('.dart_tool/package_config.json')
+if not source_path.is_file() or not config_path.is_file():
+    raise SystemExit('Pinned Tanzil source or Dart package config is missing.')
+
+records = {}
+for line in source_path.read_text(encoding='utf-8-sig').splitlines():
+    parts = line.split('|', 2)
+    if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit():
+        continue
+    key = (int(parts[0]), int(parts[1]))
+    if key in records:
+        raise SystemExit(f'Duplicate Tanzil verse record: {key}')
+    records[key] = parts[2]
+if len(records) != 6236:
+    raise SystemExit(f'Expected 6,236 pinned Tanzil verses, found {len(records)}')
+
+packages = json.loads(config_path.read_text(encoding='utf-8'))
+entry = next((p for p in packages['packages'] if p['name'] == 'mushaf_text'), None)
+if entry is None:
+    raise SystemExit('mushaf_text package is not present in package_config.json')
+root_uri = urlparse(entry['rootUri'])
+package_root = Path(root_uri.path) if root_uri.scheme == 'file' else (config_path.parent / entry['rootUri']).resolve()
+tsv_path = package_root / 'assets/mushaf/hafs.tsv'
+if not tsv_path.is_file():
+    raise SystemExit(f'Mushaf Hafs TSV not found: {tsv_path}')
+
+def normalize(text: str) -> str:
+    # The miniature waw in this orthography is a notation sign, not an extra
+    # consonant in the simplified comparison form.
+    text = text.replace('ۥ', '')
+    text = unicodedata.normalize('NFKD', text)
+    output = []
+    for char in text:
+        if char == 'ـ' or char in '۞۩۝ء':
+            continue
+        if unicodedata.category(char) in ('Mn', 'Me', 'Cf'):
+            continue
+        if char in 'ٱأإآٲ':
+            char = 'ا'
+        elif char in 'ىيئی':
+            char = 'ي'
+        elif char == 'ک':
+            char = 'ك'
+        elif char == 'ہ':
+            char = 'ه'
+        output.append(char)
+    return ''.join(output).replace(' ', '').replace('\t', '')
+
+basmala = normalize(records[(1, 1)])
+seen = set()
+mismatches = []
+for line_number, line in enumerate(tsv_path.read_text(encoding='utf-8-sig').splitlines(), 1):
+    fields = line.split('\t')
+    if len(fields) != 8:
+        raise SystemExit(f'Invalid Mushaf TSV row {line_number}: expected 8 columns')
+    _, surah_raw, ayah_raw, _, page_raw, _, _, mushaf_text = fields
+    key = (int(surah_raw), int(ayah_raw))
+    if key in seen:
+        raise SystemExit(f'Duplicate Mushaf TSV verse: {key}')
+    seen.add(key)
+    if key not in records:
+        mismatches.append(f'{key[0]}:{key[1]} missing from Tanzil')
+        continue
+    reference = normalize(records[key])
+    if key[1] == 1 and key[0] not in (1, 9) and reference.startswith(basmala):
+        reference = reference[len(basmala):]
+    actual = normalize(mushaf_text)
+    if reference != actual and len(mismatches) < 20:
+        mismatches.append(f'{key[0]}:{key[1]} text differs (Mushaf page {page_raw})')
+
+if len(seen) != 6236:
+    raise SystemExit(f'Expected 6,236 Mushaf TSV verses, found {len(seen)}')
+if mismatches:
+    raise SystemExit('Uthmani text mismatches: ' + '; '.join(mismatches))
+print('Verified all 6,236 Uthmani Hafs verse texts against the pinned Tanzil source.')
+''', encoding='utf-8')
 
 print('Applied deep-audit fixes: Firdaws routing, Khatma completion status, safe saved-page data, radio error handling, Arabic search normalization, and cross-dataset Quran tests.')
