@@ -31,9 +31,9 @@ if len(matches) != 1:
     )
 
 classes_block = """  static const classes = <_FirdawsClassInfo>[
-    _FirdawsClassInfo(Icons.menu_book_rounded, 'الصف الأول: التهجّي والحركات وعلامات الوقف', 'تعلّم الحروف بالحركات الأربع والسكون والشدة والتنوين، وتعرّف علامات الوقف'),
-    _FirdawsClassInfo(Icons.record_voice_over_rounded, 'الصف الثاني: مخارج الحروف وصفاتها', 'مخارج الحروف الثمانية والعشرون وصفاتها مع أمثلة وخريطة تفاعلية'),
-    _FirdawsClassInfo(Icons.rule_rounded, 'الصف الثالث: أحكام التجويد كاملة', 'أحكام النون والتنوين والميم والمدود والقلقلة والتفخيم والترقيق والوقف والابتداء'),
+    _FirdawsClassInfo(Icons.menu_book_rounded, 'الصف الأول: التهجّي والحركات وعلامات الوقف', 'تعلّم الحروف بالحركات الأربع والسكون والشدة والتنوين، وتعرّف علامات الوقف', 0),
+    _FirdawsClassInfo(Icons.record_voice_over_rounded, 'الصف الثاني: مخارج الحروف وصفاتها', 'مخارج الحروف الثمانية والعشرون وصفاتها مع أمثلة وخريطة تفاعلية', 1),
+    _FirdawsClassInfo(Icons.rule_rounded, 'الصف الثالث: أحكام التجويد كاملة', 'أحكام النون والتنوين والميم والمدود والقلقلة والتفخيم والترقيق والوقف والابتداء', 2),
   ];"""
 source = source[:matches[0].start()] + classes_block + source[matches[0].end():]
 
@@ -51,11 +51,11 @@ if route_target >= 0 and route_target - tap_start < 500:
     if line_end < 0:
         raise SystemExit("Firdaws class route has no line ending")
     new_route = """onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => switch (i) {
+                  builder: (_) => switch (item.classIndex) {
                     0 => const FirdawsFirstGradePage(),
                     1 => const MakharijLettersPage(),
                     2 => const FirdawsTajweedRulesPage(),
-                    _ => FirdawsClassPage(classIndex: i),
+                    _ => FirdawsClassPage(classIndex: item.classIndex),
                   })),"""
     source = source[:tap_start] + new_route + source[line_end:]
 elif not all(token in source for token in (

@@ -7,8 +7,8 @@ void main() {
 
   testWidgets('organized Tajweed curriculum exposes detailed rules by chapter',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(900, 1600));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(
       const MaterialApp(home: FirdawsTajweedRulesPage()),
     );

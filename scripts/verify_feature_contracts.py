@@ -150,6 +150,10 @@ for route in (
 require("خريطة مخارج الحروف التفاعلية" in source
         and "const FirdawsInteractiveMapPage()" in source,
         "The interactive Makharij support map was not preserved")
+require("switch (item.classIndex)" in source,
+        "Firdaws card routing must use the model's classIndex, not a missing loop variable")
+require("classIndex: item.classIndex" in source,
+        "Firdaws fallback route must use the model's classIndex")
 require(Path("test/firdaws_curriculum_test.dart").is_file(),
         "First-grade curriculum widget test is missing")
 require(Path("test/firdaws_tajweed_rules_test.dart").is_file(),
