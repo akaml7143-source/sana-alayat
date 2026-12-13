@@ -166,6 +166,9 @@ jobs:
       - name: Add Firdaws makharij lessons and interactive map
         run: python3 scripts/add_firdaws_makharij.py
 
+      - name: Remove unused legacy QCF font bundle and empty reader bridge
+        run: python3 scripts/clean_legacy_qcf.py
+
       - name: Install the sole KFGQPC Uthmanic Hafs V22 Mushaf font
         run: python3 scripts/install_kfgqpc_font.py
 
@@ -257,6 +260,11 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Verify and bind the Mushaf page painter to KFGQPC V22
+        run: |
+          python3 -m pip install --quiet fonttools
+          python3 scripts/patch_mushaf_text_font.py
+
       - name: Remove stale generated Flutter template test
         run: rm -f test/widget_test.dart
 
@@ -270,6 +278,9 @@ jobs:
         run: |
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/My_Quran_Friend.apk
+
+      - name: Verify the final APK contains only the requested Mushaf font
+        run: python3 scripts/verify_clean_apk.py build/app/outputs/flutter-apk/My_Quran_Friend.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
