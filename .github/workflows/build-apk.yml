@@ -341,10 +341,16 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_OFFSET: "23"
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
+          workflow_run = int(os.environ["BUILD_NUMBER"])
+          build_offset = int(os.environ["BUILD_OFFSET"])
+          app_build_number = workflow_run - build_offset
+          if app_build_number < 390:
+              raise SystemExit(f"Invalid app build number: {app_build_number}")
           path = Path("pubspec.yaml")
           lines = path.read_text(encoding="utf-8").splitlines()
           indexes = [i for i, line in enumerate(lines) if line.startswith("version:")]
@@ -352,9 +358,9 @@ jobs:
               raise SystemExit("Expected exactly one pubspec version")
           current = lines[indexes[0]].split(":", 1)[1].strip()
           base = current.split("+", 1)[0]
-          lines[indexes[0]] = "version: " + base + "+" + os.environ["BUILD_NUMBER"]
+          lines[indexes[0]] = "version: " + base + "+" + str(app_build_number)
           path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print("Android version updated for this workflow run.")
+          print(f"App build #{app_build_number}; GitHub Actions run #{workflow_run}.")
           PY
 
       - name: Resolve dependencies
