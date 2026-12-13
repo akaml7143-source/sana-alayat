@@ -37,29 +37,34 @@ classes_block = """  static const classes = <_FirdawsClassInfo>[
   ];"""
 source = source[:matches[0].start()] + classes_block + source[matches[0].end():]
 
-# Route cards by their stable classIndex, not by loop positions. All rulings
-# are now opened together from the third row; the map remains a separate aid.
-tap_pattern = re.compile(
-    r"onTap:\s*\(\)\s*=>\s*Navigator\.push\(context,\s*MaterialPageRoute\("
-    r"\s*builder:\s*\(_\)\s*=>.*?FirdawsClassPage\(classIndex:\s*item\.classIndex\)"
-    r"\s*\)\),",
-    re.S,
-)
-tap_matches = list(tap_pattern.finditer(source))
-if len(tap_matches) != 1:
-    raise SystemExit(
-        "Expected one Firdaws class-card navigation callback; found "
-        + str(len(tap_matches))
-    )
-new_tap = """onTap: () => Navigator.push(context, MaterialPageRoute(
+# Route cards by their stable classIndex. Match the exact callback present in
+# the base source archive, not an invented generic regex.
+old_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => item.classIndex == 1
+                    ? const MakharijLettersPage()
+                    : FirdawsClassPage(classIndex: item.classIndex))),
+"""
+new_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => switch (item.classIndex) {
                     0 => const FirdawsFirstGradePage(),
                     1 => const MakharijLettersPage(),
                     2 => const FirdawsTajweedRulesPage(),
                     _ => FirdawsClassPage(classIndex: item.classIndex),
-                  })),"""
-source = source[:tap_matches[0].start()] + new_tap + source[tap_matches[0].end():]
-
+                  })),
+"""
+if source.count(old_route) == 1:
+    source = source.replace(old_route, new_route, 1)
+else:
+    for token in (
+        "0 => const FirdawsFirstGradePage()",
+        "1 => const MakharijLettersPage()",
+        "2 => const FirdawsTajweedRulesPage()",
+    ):
+        if token not in source:
+            raise SystemExit(
+                "Could not locate the exact original Firdaws navigation block "
+                "or a complete replacement: " + token
+            )
 # Keep the support map separate and accurate after the curriculum consolidation.
 source = source.replace(
     "تعلّم التجويد في أربعة صفوف تفاعلية",
