@@ -22,15 +22,15 @@ matches = 0
 old = 'لِيَسُـُٔواْ'
 new = 'لِيَسُـۥٓـُٔوا۟'
 for index, line in enumerate(lines):
-    fields = line.split('\\t')
+    fields = line.split('\t')
     if len(fields) != 8 or fields[1] != '17' or fields[2] != '7':
         continue
     if fields[7].count(old) != 1:
         raise SystemExit('Unexpected Isra 17:7 orthography; refusing to patch blindly')
     fields[7] = fields[7].replace(old, new, 1)
-    lines[index] = '\\t'.join(fields)
+    lines[index] = '\t'.join(fields)
     matches += 1
 if matches != 1:
     raise SystemExit(f'Expected one Isra 17:7 record, found {matches}')
-tsv.write_text('\\n'.join(lines) + '\\n', encoding='utf-8')
+tsv.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print('Restored the printed Mushaf miniature-waw/maddah notation in Isra 17:7.')
