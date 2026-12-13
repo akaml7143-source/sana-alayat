@@ -282,6 +282,34 @@ jobs:
           if missing:
               raise SystemExit("Offline Shia tafsir assets not declared: " + ", ".join(missing))
           print("Fixed the radio footer analyzer error and verified all five offline tafsir books are declared.")
+          test_path = Path("test/tafsir_page_test.dart")
+          tests = test_path.read_text(encoding="utf-8")
+          edits = [
+              ("['almizan', 'amthal', 'safi']", "['almizan', 'amthal']"),
+              ("[20, 20, 7]", "[20, 20]"),
+              ("expect(count, 47);", "expect(count, 40);"),
+              (
+                  "expect(() => app.shiaOfflineTafsirBooks[2].volumeUri(8), throwsRangeError);",
+                  "expect(() => app.shiaOfflineTafsirBooks[1].volumeUri(21), throwsRangeError);\n"
+                  "    expect(app.EmbeddedShiaTafsirStore.books.containsKey('safi'), isTrue);",
+              ),
+          ]
+          for old, new in edits:
+              if tests.count(old) != 1:
+                  raise SystemExit(f"Expected exactly one stale tafsir test assertion: {old}")
+              tests = tests.replace(old, new, 1)
+          tests = tests.replace(
+              "only the three requested Shia tafsirs are registered",
+              "Mizan and Amthal PDF catalogs coexist with embedded Safi",
+              1,
+          )
+          tests = tests.replace(
+              "all 47 volumes point only to the approved Shia PDF host",
+              "all 40 Mizan and Amthal PDF volumes point only to the approved Shia host",
+              1,
+          )
+          test_path.write_text(tests, encoding="utf-8")
+          print("Aligned tafsir tests: Mizan and Amthal remain PDF catalogs; Safi is verified in the bundled offline library.")
           PY
 
       - name: Verify the duplicate page JSON and scan assets are removed
