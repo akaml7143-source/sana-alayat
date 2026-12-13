@@ -400,6 +400,7 @@ jobs:
           flutter test test/app_font_test.dart --no-pub
           flutter test test/embedded_tafsir_test.dart --no-pub
           flutter test test/firdaws_curriculum_test.dart --no-pub
+          flutter test test/firdaws_tajweed_rules_test.dart --no-pub
 
       - name: Build release APK
         run: |
