@@ -29,11 +29,11 @@ normalizer = """String normalizeTafsirSearchText(String value) {
 source = source[:start] + normalizer + source[end:]
 
 # Add the local SQLite dependency import.
-import_anchor = "import 'package:shared_preferences/shared_preferences.dart';\\n"
+import_anchor = "import 'package:shared_preferences/shared_preferences.dart';\n"
 if "import 'package:sqflite/sqflite.dart';" not in source:
     source = replace_once(
         source, import_anchor,
-        import_anchor + "import 'package:sqflite/sqflite.dart';\\n",
+        import_anchor + "import 'package:sqflite/sqflite.dart';\n",
         "sqflite import",
     )
 
@@ -193,7 +193,7 @@ class LocalArabicTafsirDatabase {
     final openItiLicense = await rootBundle.loadString(
       'assets/tafsir/openiti/SOURCES_AND_LICENSES.txt',
     );
-    return databaseLicense + '\\n\\n' + openItiLicense;
+    return databaseLicense + '\n\n' + openItiLicense;
   }
 }
 
@@ -439,7 +439,7 @@ insert = """            for (final entry in LocalArabicTafsirDatabase.books.entr
                   leading: const Icon(Icons.menu_book_rounded),
                   title: Text(entry.value.title,
                     style: const TextStyle(fontWeight: FontWeight.w900)),
-                  subtitle: Text(entry.value.author + '\\\\nمضمن بالكامل داخل التطبيق • لا يحتاج إلى تنزيل'),
+                  subtitle: Text(entry.value.author + '\\nمضمن بالكامل داخل التطبيق • لا يحتاج إلى تنزيل'),
                   isThreeLine: true,
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => Navigator.of(context).push(
@@ -488,7 +488,7 @@ new_license = """  static Future<String> loadLicense() async {
     final openItiLicense = await rootBundle.loadString(
       'assets/tafsir/openiti/SOURCES_AND_LICENSES.txt',
     );
-    return databaseLicense + '\\\\n\\\\n' + openItiLicense;
+    return databaseLicense + '\n\n' + openItiLicense;
   }
 """
 source = replace_once(source, old_license, new_license, "combine tafsir licences")
@@ -562,13 +562,13 @@ reader_code = """class TafsirReaderPage extends StatelessWidget {
 source = source[:reader_start] + reader_code + source[reader_end:]
 
 # Remove PDFium setup and import now that no user-facing PDF downloader exists.
-source = source.replace("import 'package:pdfrx/pdfrx.dart';\\n", "")
-source = source.replace("  await pdfrxFlutterInitialize();\\n", "")
+source = source.replace("import 'package:pdfrx/pdfrx.dart';\n", "")
+source = source.replace("  await pdfrxFlutterInitialize();\n", "")
 
 # Fix the exact invalid const identified in build #394.
 source = replace_once(
     source,
-    "          const Text(\\n            'كل الإذاعات مدرجة هنا",
+    "          const Text(\n            'كل الإذاعات مدرجة هنا",
     "          Text(\\n            'كل الإذاعات مدرجة هنا",
     "fix dynamic colour in radio player footer",
 )
@@ -578,7 +578,7 @@ main_path.write_text(source, encoding="utf-8")
 # Drop the dependency that only powered the now-removed manual PDF reader.
 pubspec_path = Path("pubspec.yaml")
 pubspec = pubspec_path.read_text(encoding="utf-8")
-pubspec = pubspec.replace("  pdfrx: 2.6.5\\n", "")
+pubspec = pubspec.replace("  pdfrx: 2.6.5\n", "")
 pubspec_path.write_text(pubspec, encoding="utf-8")
 
 # Replace the former download-catalog test suite with the offline SQLite contract.
