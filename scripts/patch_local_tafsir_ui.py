@@ -459,6 +459,13 @@ source = replace_once(
     "class _OpenItiTafsirAyahPanel extends StatelessWidget {",
     "rename supplementary OpenITI ayah panel",
 )
+source = replace_once(
+    source,
+    "  const _EmbeddedTafsirAyahPanel({required this.surah, required this.ayah});",
+    "  const _OpenItiTafsirAyahPanel({required this.surah, required this.ayah});",
+    "rename supplementary OpenITI panel constructor",
+)
+
 wrapper_anchor = "class EmbeddedShiaTafsirLibraryPage extends StatelessWidget {"
 wrapper = """class _EmbeddedTafsirAyahPanel extends StatelessWidget {
   const _EmbeddedTafsirAyahPanel({required this.surah, required this.ayah});
@@ -488,7 +495,7 @@ new_license = """  static Future<String> loadLicense() async {
     final openItiLicense = await rootBundle.loadString(
       'assets/tafsir/openiti/SOURCES_AND_LICENSES.txt',
     );
-    return databaseLicense + '\n\n' + openItiLicense;
+    return databaseLicense + '\\n\\n' + openItiLicense;
   }
 """
 source = replace_once(source, old_license, new_license, "combine tafsir licences")

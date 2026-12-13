@@ -133,7 +133,7 @@ method = r'''
       await quranRadioPlayer.seek(Duration(milliseconds: startMs));
 
       quranAyahStopSubscription = quranRadioPlayer
-          .createPositionStream(interval: const Duration(milliseconds: 160))
+          .positionStream
           .listen((position) {
         final tag = quranRadioPlayer.sequenceState.currentSource?.tag;
         if (tag is MediaItem &&
