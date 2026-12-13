@@ -175,6 +175,9 @@ jobs:
       - name: Apply deep audit fixes and install Quran cross-source tests
         run: python3 scripts/fix_deep_audit_issues.py
 
+      - name: Connect memorization concealment and verse long-press
+        run: python3 scripts/fix_reader_interactions.py
+
       - name: Install the sole KFGQPC Uthmanic Hafs V22 Mushaf font
         run: python3 scripts/install_kfgqpc_font.py
 
@@ -204,6 +207,7 @@ jobs:
             lib/widgets/mushaf_page.dart
             test/mushaf_text_integrity_test.dart
             test/quran_data_consistency_test.dart
+            test/reader_interactions_test.dart
             DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
@@ -285,6 +289,7 @@ jobs:
         run: |
           flutter test test/mushaf_text_integrity_test.dart --no-pub
           flutter test test/quran_data_consistency_test.dart --no-pub
+          flutter test test/reader_interactions_test.dart --no-pub
 
       - name: Build release APK
         run: |
