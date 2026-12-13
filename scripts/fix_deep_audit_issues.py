@@ -196,9 +196,14 @@ void main() {
     for (final ayah in ayahs) {
       final id = '${ayah.surah}:${ayah.number}';
       expect(seen.add(id), isTrue, reason: 'Duplicate Mushaf ayah $id');
-      final appText = canonicalQuranText(
-        quran_api.getVerse(ayah.surah, ayah.number, includeBasmala: false),
-      );
+      var appVerse = quran_api.getVerse(ayah.surah, ayah.number);
+      if (ayah.number == 1 && ayah.surah != 1 && ayah.surah != 9) {
+        final basmala = quran_api.getVerse(1, 1);
+        if (appVerse.startsWith(basmala)) {
+          appVerse = appVerse.substring(basmala.length).trimLeft();
+        }
+      }
+      final appText = canonicalQuranText(appVerse);
       final mushafText = canonicalQuranText(ayah.text);
       if (appText != mushafText && textMismatches.length < 20) {
         textMismatches.add(id);
