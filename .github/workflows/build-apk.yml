@@ -233,78 +233,6 @@ jobs:
           printf '%s  %s\n' '826ce9cfc5dcf834cd4ff353ec3b276ff67105ebfb5cf3457934a29fbb93bb8e' 'scripts/apply_embedded_shia_and_radio.py' | sha256sum -c -
           python3 scripts/apply_embedded_shia_and_radio.py
 
-      - name: Fix runtime-dependent radio footer and verify offline tafsir assets
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("lib/main.dart")
-          source = path.read_text(encoding="utf-8")
-          marker = "كل الإذاعات مدرجة هنا وتستخدم المشغّل الداخلي نفسه."
-          at = source.find(marker)
-          if at < 0:
-              raise SystemExit("Radio player footer text was not found")
-          start = source.rfind("const Text(", 0, at)
-          if start < 0 or at - start > 180:
-              raise SystemExit("Could not safely isolate the radio footer Text widget")
-          source = source[:start] + source[start:].replace("const Text(", "Text(", 1)
-          path.write_text(source, encoding="utf-8")
-          pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
-          required = [
-              "assets/tafsir/openiti/books/safi.txt.gz",
-              "assets/tafsir/openiti/books/qummi.txt.gz",
-              "assets/tafsir/openiti/books/tibyan.txt.gz",
-              "assets/tafsir/openiti/books/noor_thaqalayn.txt.gz",
-              "assets/tafsir/openiti/books/ayyashi.txt.gz",
-              "assets/tafsir/openiti/verse_index.json.gz",
-              "assets/tafsir/openiti/SOURCES_AND_LICENSES.txt",
-          ]
-          missing = [item for item in required if item not in pubspec]
-          if missing:
-              raise SystemExit("Offline Shia tafsir assets not declared: " + ", ".join(missing))
-          print("Fixed the radio footer analyzer error and verified all five offline tafsir books are declared.")
-          test_path = Path("test/tafsir_page_test.dart")
-          tests = test_path.read_text(encoding="utf-8")
-          edits = [
-              ("['almizan', 'amthal', 'safi']", "['almizan', 'amthal']"),
-              ("[20, 20, 7]", "[20, 20]"),
-              ("expect(count, 47);", "expect(count, 40);"),
-              (
-                  "expect(() => app.shiaOfflineTafsirBooks[2].volumeUri(8), throwsRangeError);",
-                  "expect(() => app.shiaOfflineTafsirBooks[1].volumeUri(21), throwsRangeError);\n"
-                  "    expect(app.EmbeddedShiaTafsirStore.books.containsKey('safi'), isTrue);",
-              ),
-          ]
-          for old, new in edits:
-              if tests.count(old) != 1:
-                  raise SystemExit(f"Expected exactly one stale tafsir test assertion: {old}")
-              tests = tests.replace(old, new, 1)
-          tests = tests.replace(
-              "only the three requested Shia tafsirs are registered",
-              "Mizan and Amthal PDF catalogs coexist with embedded Safi",
-              1,
-          )
-          tests = tests.replace(
-              "all 47 volumes point only to the approved Shia PDF host",
-              "all 40 Mizan and Amthal PDF volumes point only to the approved Shia host",
-              1,
-          )
-          test_path.write_text(tests, encoding="utf-8")
-          embedded_test_path = Path("test/embedded_tafsir_test.dart")
-          embedded_tests = embedded_test_path.read_text(encoding="utf-8")
-          old_license_phrase = "contains('غير التجاري')"
-          new_license_phrase = "contains('عدم الاستخدام التجاري')"
-          if embedded_tests.count(old_license_phrase) != 1:
-              raise SystemExit("Expected exactly one stale OpenITI license wording assertion")
-          embedded_test_path.write_text(
-              embedded_tests.replace(old_license_phrase, new_license_phrase, 1),
-              encoding="utf-8",
-          )
-          print("Aligned embedded tafsir license assertion with the exact bundled attribution wording.")
-          print("Aligned tafsir tests: Mizan and Amthal remain PDF catalogs; Safi is verified in the bundled offline library.")
-          PY
-
       - name: Verify the duplicate page JSON and scan assets are removed
         run: |
           test ! -e assets/madinah_pages.json
@@ -319,25 +247,6 @@ jobs:
 
       - name: Remove temporary Dart templates after installation
         run: rm -rf templates
-
-      - name: Save patched source snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: Sana-Source-Snapshot
-          path: |
-            lib/main.dart
-            lib/tajweed.dart
-            lib/quran_text_utils.dart
-            lib/widgets/mushaf_page.dart
-            test/mushaf_text_integrity_test.dart
-            test/quran_data_consistency_test.dart
-            test/reader_interactions_test.dart
-            test/tafsir_page_test.dart
-            test/embedded_tafsir_test.dart
-            DATA_SOURCES.md
-            pubspec.yaml
-          if-no-files-found: error
-          retention-days: 2
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -356,6 +265,26 @@ jobs:
 
       - name: Apply offline Arabic tafsir reader and remove PDF downloads
         run: python3 scripts/patch_local_tafsir_ui.py
+
+      - name: Save final patched source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sana-Source-Snapshot
+          path: |
+            lib/main.dart
+            lib/tajweed.dart
+            lib/quran_text_utils.dart
+            lib/widgets/mushaf_page.dart
+            test/mushaf_text_integrity_test.dart
+            test/quran_data_consistency_test.dart
+            test/reader_interactions_test.dart
+            test/tafsir_page_test.dart
+            test/embedded_tafsir_test.dart
+            DATA_SOURCES.md
+            pubspec.yaml
+            assets/tafsir/sqlite/SOURCES_AND_LICENSES.txt
+          if-no-files-found: error
+          retention-days: 2
 
       - name: Generate Android platform
         run: flutter create . --platforms=android --org com.kamel.sana
