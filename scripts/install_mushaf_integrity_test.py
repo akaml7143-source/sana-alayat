@@ -69,6 +69,12 @@ void main() {
     }
   });
 
+  test('Isra 17:7 retains the miniature waw and maddah notation', () async {
+    final ayahs = await mushaf.Quran.ayahs();
+    final verse = ayahs.firstWhere((ayah) => ayah.surah == 17 && ayah.number == 7);
+    expect(verse.text, contains('لِيَسُـۥٓـُٔوا۟'));
+  });
+
   test('all 604 pages preserve every ayah and line token position', () async {
     final layouts = await MushafLineIndex.load();
     expect(layouts.length, 604);
