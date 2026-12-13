@@ -266,6 +266,9 @@ jobs:
       - name: Apply offline Arabic tafsir reader and remove PDF downloads
         run: python3 scripts/patch_local_tafsir_ui.py
 
+      - name: Add verse-level audio to long-press actions
+        run: python3 scripts/add_verse_audio_action.py
+
       - name: Save final patched source snapshot
         uses: actions/upload-artifact@v4
         with:
