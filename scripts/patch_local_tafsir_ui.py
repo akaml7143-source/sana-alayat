@@ -15,13 +15,13 @@ end = source.index("class EmbeddedTafsirPassage", start)
 normalizer = """String normalizeTafsirSearchText(String value) {
   return value
       .replaceAll('ـ', '')
-      .replaceAll(RegExp(r'[\\\\u064B-\\\\u065F\\\\u0670\\\\u06D6-\\\\u06ED]'), '')
+      .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]'), '')
       .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
       .replaceAll('ى', 'ي')
       .replaceAll('ؤ', 'و')
       .replaceAll('ئ', 'ي')
-      .replaceAll(RegExp(r'[^\\\\u0621-\\\\u063A\\\\u0641-\\\\u064A\\\\s]'), ' ')
-      .replaceAll(RegExp(r'\\\\s+'), ' ')
+      .replaceAll(RegExp(r'[^\\u0621-\\u063A\\u0641-\\u064A\\s]'), ' ')
+      .replaceAll(RegExp(r'\\s+'), ' ')
       .trim();
 }
 
