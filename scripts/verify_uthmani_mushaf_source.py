@@ -33,25 +33,33 @@ if not tsv_path.is_file():
     raise SystemExit(f'Mushaf Hafs TSV not found: {tsv_path}')
 
 def normalize(text: str) -> str:
-    # Miniature waw in the Uthmani orthography is a notation mark here.
-    text = text.replace('ۥ', '')
+    # Preserve hamza as a letter and preserve the miniature waw used in
+    # Isra 17:7. Other vowel/stop marks have edition-specific Unicode forms.
     text = unicodedata.normalize('NFKD', text)
     output = []
     for char in text:
-        if char == 'ـ' or char in '۞۩۝ء':
+        codepoint = ord(char)
+        if codepoint in (0x0654, 0x0655):
+            output.append('ء')
+            continue
+        if codepoint == 0x06E5:
+            output.append(char)
+            continue
+        if char == 'ـ' or char == 'ٓ' or char in '۞۩۝':
             continue
         if unicodedata.category(char) in ('Mn', 'Me', 'Cf'):
             continue
-        if char in 'ٱأإآٲ':
-            char = 'ا'
-        elif char in 'ىيئی':
+        if char == 'ى':
             char = 'ي'
+        elif char == 'ٲ':
+            char = 'ا'
         elif char == 'ک':
             char = 'ك'
         elif char == 'ہ':
             char = 'ه'
         output.append(char)
-    return ''.join(output).replace(' ', '').replace('\t', '')
+    # Canonicalize hamza-on-alif versus a separate hamza followed by alif.
+    return ''.join(output).replace('اء', 'ءا').replace(' ', '').replace('\\t', '')
 
 basmala = normalize(records[(1, 1)])
 seen = set()
