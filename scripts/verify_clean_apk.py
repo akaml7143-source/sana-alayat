@@ -41,23 +41,23 @@ with zipfile.ZipFile(apk) as archive:
         raise SystemExit("V22 is missing from the final APK FontManifest")
     if "packages/mushaf_text/MushafHafs" in families:
         raise SystemExit("The legacy MushafHafs package font is still registered")
-    required_abis = {"arm64-v8a", "armeabi-v7a", "x86_64"}
+    required_abis = {"arm64-v8a"}
     bundled_abis = {
         name.split("/")[1]
         for name in names
         if name.startswith("lib/") and len(name.split("/")) > 2
     }
-    if not required_abis.issubset(bundled_abis):
+    if bundled_abis != required_abis:
         raise SystemExit(
-            f"Supported Android ABIs missing: {required_abis - bundled_abis}"
+            f"Expected only arm64-v8a libraries; found: {sorted(bundled_abis)}"
         )
 
 size = apk.stat().st_size
-if size > 90 * 1024 * 1024:
+if size > 40 * 1024 * 1024:
     raise SystemExit(
-        f"APK remains unexpectedly large after cleanup: {size / 1024 / 1024:.1f} MiB"
+        f"arm64-only APK remains unexpectedly large: {size / 1024 / 1024:.1f} MiB"
     )
 print(
     f"Clean APK verified: {size / 1024 / 1024:.1f} MiB; V22 registered; "
-    "no qcf_quran assets or legacy MushafHafs font; all 3 Android ABIs present."
+    "no qcf_quran assets or legacy MushafHafs font; arm64-v8a only."
 )

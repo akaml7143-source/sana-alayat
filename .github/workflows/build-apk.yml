@@ -296,6 +296,68 @@ jobs:
           print(f'Configured {root} to skip only Android lintVital tasks.')
           PY
 
+      - name: Set unique Android build number
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          path = Path("pubspec.yaml")
+          source = path.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r"(?m)^version: (\\d+\\.\\d+\\.\\d+)\\+\\d+$",
+              lambda match: f"version: {match.group(1)}+{os.environ['BUILD_NUMBER']}",
+              source,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not set the unique Android build number")
+          path.write_text(updated, encoding="utf-8")
+          print(f"Set Android version to {re.search(r'(?m)^version: (.+)
+      - name: Restore the exact miniature-waw notation in Isra 17:7
+        run: python3 scripts/patch_mushaf_orthographic_mark.py
+
+      - name: Verify and bind the Mushaf page painter to KFGQPC V22
+        run: |
+          python3 -m pip install --quiet fonttools
+          python3 scripts/patch_mushaf_text_font.py
+
+      - name: Verify every Uthmani verse against pinned Tanzil Hafs reference
+        run: python3 scripts/verify_uthmani_mushaf_source.py
+
+      - name: Remove stale generated Flutter template test
+        run: rm -f test/widget_test.dart
+
+      - name: Analyze Flutter project
+        run: flutter analyze --no-pub --no-fatal-infos
+
+      - name: Verify all Quran verses, page mappings, and 604 Mushaf pages
+        run: |
+          flutter test test/mushaf_text_integrity_test.dart --no-pub
+          flutter test test/quran_data_consistency_test.dart --no-pub
+          flutter test test/reader_interactions_test.dart --no-pub
+          flutter test test/tafsir_page_test.dart --no-pub
+
+      - name: Build release APK
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/My_Quran_Friend.apk
+
+      - name: Verify the final APK contains only the requested Mushaf font
+        run: python3 scripts/verify_clean_apk.py build/app/outputs/flutter-apk/My_Quran_Friend.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: My-Quran-Friend-APK
+          path: build/app/outputs/flutter-apk/My_Quran_Friend.apk
+          if-no-files-found: error
+          retention-days: 14
+, updated).group(1)}")
+          PY
+
       - name: Resolve dependencies
         run: flutter pub get
 
@@ -325,7 +387,7 @@ jobs:
 
       - name: Build release APK
         run: |
-          flutter build apk --release
+          flutter build apk --release --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/My_Quran_Friend.apk
 
       - name: Verify the final APK contains only the requested Mushaf font
