@@ -19,8 +19,8 @@ for anchor, line in imports:
             raise SystemExit("Could not find school-page import anchor: " + anchor.strip())
         source = source.replace(anchor, anchor + line, 1)
 
-# The actual generated school stores four fields per card. Replace its entire
-# list, rather than relying on an outdated three-field row or numeric offsets.
+# The actual generated school uses a three-field _FirdawsClassInfo and loops
+# with the list index i. Keep that constructor and connect the three rows.
 classes_pattern = re.compile(
     r"(?s)  static const classes = <_FirdawsClassInfo>\[.*?\n  \];"
 )
@@ -31,40 +31,31 @@ if len(matches) != 1:
     )
 
 classes_block = """  static const classes = <_FirdawsClassInfo>[
-    _FirdawsClassInfo(Icons.menu_book_rounded, 'الصف الأول: التهجّي والحركات وعلامات الوقف', 'تعلّم الحروف بالحركات الأربع والسكون والشدة والتنوين، وتعرّف علامات الوقف', 0),
-    _FirdawsClassInfo(Icons.record_voice_over_rounded, 'الصف الثاني: مخارج الحروف وصفاتها', 'مخارج الحروف الثمانية والعشرون وصفاتها مع أمثلة وخريطة تفاعلية', 1),
-    _FirdawsClassInfo(Icons.rule_rounded, 'الصف الثالث: أحكام التجويد كاملة', 'أحكام النون والتنوين والميم والمدود والقلقلة والتفخيم والترقيق والوقف والابتداء', 2),
+    _FirdawsClassInfo(Icons.menu_book_rounded, 'الصف الأول: التهجّي والحركات وعلامات الوقف', 'تعلّم الحروف بالحركات الأربع والسكون والشدة والتنوين، وتعرّف علامات الوقف'),
+    _FirdawsClassInfo(Icons.record_voice_over_rounded, 'الصف الثاني: مخارج الحروف وصفاتها', 'مخارج الحروف الثمانية والعشرون وصفاتها مع أمثلة وخريطة تفاعلية'),
+    _FirdawsClassInfo(Icons.rule_rounded, 'الصف الثالث: أحكام التجويد كاملة', 'أحكام النون والتنوين والميم والمدود والقلقلة والتفخيم والترقيق والوقف والابتداء'),
   ];"""
 source = source[:matches[0].start()] + classes_block + source[matches[0].end():]
 
-# Route cards by their stable classIndex. Match the exact callback present in
-# the base source archive, not an invented generic regex.
-old_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => item.classIndex == 1
-                    ? const MakharijLettersPage()
-                    : FirdawsClassPage(classIndex: item.classIndex))),
+old_route = """                onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => FirdawsClassPage(classIndex: i))),
 """
 new_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => switch (item.classIndex) {
+                  builder: (_) => switch (i) {
                     0 => const FirdawsFirstGradePage(),
                     1 => const MakharijLettersPage(),
                     2 => const FirdawsTajweedRulesPage(),
-                    _ => FirdawsClassPage(classIndex: item.classIndex),
+                    _ => FirdawsClassPage(classIndex: i),
                   })),
 """
 if source.count(old_route) == 1:
     source = source.replace(old_route, new_route, 1)
-else:
-    for token in (
-        "0 => const FirdawsFirstGradePage()",
-        "1 => const MakharijLettersPage()",
-        "2 => const FirdawsTajweedRulesPage()",
-    ):
-        if token not in source:
-            raise SystemExit(
-                "Could not locate the exact original Firdaws navigation block "
-                "or a complete replacement: " + token
-            )
+elif not all(token in source for token in (
+    "0 => const FirdawsFirstGradePage()",
+    "1 => const MakharijLettersPage()",
+    "2 => const FirdawsTajweedRulesPage()",
+)):
+    raise SystemExit("Could not locate the original Firdaws index-based route or a complete replacement")
 # Keep the support map separate and accurate after the curriculum consolidation.
 source = source.replace(
     "تعلّم التجويد في أربعة صفوف تفاعلية",
