@@ -39,8 +39,21 @@ new = (
 )
 if old in docs:
     docs = docs.replace(old, new, 1)
-elif new not in docs:
-    raise SystemExit("Could not reconcile the old tafsir rights statement in DATA_SOURCES.md")
+else:
+    # Installer versions may already have rewritten or removed this wording.
+    # Remove any stale standalone sentence that implies the SQLite books are absent.
+    lines = docs.splitlines()
+    kept = [
+        line for line in lines
+        if not (
+            "الميزان" in line
+            and "الأمثل" in line
+            and ("لم تُضمّن نصوص كاملة" in line or "لم يُضمّن الميزان" in line)
+        )
+    ]
+    docs = "\\n".join(kept)
+    if new not in docs:
+        docs = docs.rstrip() + "\\n\\n" + new + "\\n"
 docs_path.write_text(docs, encoding="utf-8")
 
 # Verify that the in-app asset declaration and the local licence file agree.
