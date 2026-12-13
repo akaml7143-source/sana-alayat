@@ -37,25 +37,33 @@ classes_block = """  static const classes = <_FirdawsClassInfo>[
   ];"""
 source = source[:matches[0].start()] + classes_block + source[matches[0].end():]
 
-old_route = """                onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => FirdawsClassPage(classIndex: i))),
-"""
-new_route = """                onTap: () => Navigator.push(context, MaterialPageRoute(
+# Re-route the first school card by locating its actual onTap in the school
+# widget. Earlier source refinements may reformat the original callback.
+school_start = source.find("class FirdawsQuranSchoolPage extends StatelessWidget")
+if school_start < 0:
+    raise SystemExit("Firdaws Quran School widget is missing")
+tap_start = source.find("onTap:", school_start)
+if tap_start < 0 or tap_start - school_start > 6000:
+    raise SystemExit("Could not find the first Firdaws class-row onTap")
+route_target = source.find("FirdawsClassPage(", tap_start)
+if route_target >= 0 and route_target - tap_start < 500:
+    line_end = source.find("\n", route_target)
+    if line_end < 0:
+        raise SystemExit("Firdaws class route has no line ending")
+    new_route = """onTap: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => switch (i) {
                     0 => const FirdawsFirstGradePage(),
                     1 => const MakharijLettersPage(),
                     2 => const FirdawsTajweedRulesPage(),
                     _ => FirdawsClassPage(classIndex: i),
-                  })),
-"""
-if source.count(old_route) == 1:
-    source = source.replace(old_route, new_route, 1)
+                  })),"""
+    source = source[:tap_start] + new_route + source[line_end:]
 elif not all(token in source for token in (
     "0 => const FirdawsFirstGradePage()",
     "1 => const MakharijLettersPage()",
     "2 => const FirdawsTajweedRulesPage()",
 )):
-    raise SystemExit("Could not locate the original Firdaws index-based route or a complete replacement")
+    raise SystemExit("First three Firdaws class-row routes are missing")
 # Preserve the interactive mouth map as a separate support lesson. It lives in
 # firdaws_makharij.dart; the main school archive does not include its tile yet.
 map_anchor = """          const Text(
