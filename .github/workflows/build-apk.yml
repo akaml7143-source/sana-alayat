@@ -172,6 +172,9 @@ jobs:
       - name: Install current full Quran integrity tests after archive restoration
         run: python3 scripts/install_mushaf_integrity_test.py
 
+      - name: Apply deep audit fixes and install Quran cross-source tests
+        run: python3 scripts/fix_deep_audit_issues.py
+
       - name: Install the sole KFGQPC Uthmanic Hafs V22 Mushaf font
         run: python3 scripts/install_kfgqpc_font.py
 
@@ -197,9 +200,10 @@ jobs:
           path: |
             lib/main.dart
             lib/tajweed.dart
-            lib/madinah_quran.dart
+            lib/quran_text_utils.dart
             lib/widgets/mushaf_page.dart
             test/mushaf_text_integrity_test.dart
+            test/quran_data_consistency_test.dart
             DATA_SOURCES.md
             pubspec.yaml
           if-no-files-found: error
@@ -274,8 +278,10 @@ jobs:
       - name: Analyze Flutter project
         run: flutter analyze --no-pub --no-fatal-infos
 
-      - name: Verify all 604 text-based Mushaf pages and rendered samples
-        run: flutter test test/mushaf_text_integrity_test.dart --no-pub
+      - name: Verify all Quran verses, page mappings, and 604 Mushaf pages
+        run: |
+          flutter test test/mushaf_text_integrity_test.dart --no-pub
+          flutter test test/quran_data_consistency_test.dart --no-pub
 
       - name: Build release APK
         run: |
