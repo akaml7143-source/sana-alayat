@@ -405,6 +405,17 @@ jobs:
           gzip -dc /tmp/build395-patch.py.gz > /tmp/build395-patch.py
           python3 -m py_compile /tmp/build395-patch.py
           python3 /tmp/build395-patch.py
+          # The clip URL is centralized in a tested helper; update the inherited source contract.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/verify_feature_contracts.py")
+          source = path.read_text(encoding="utf-8")
+          old = 'require("clip?ayah=$ayah" in source, "Direct per-ayah audio clip endpoint is missing")'
+          new = 'require("husaryAyahClipUri(surah, ayah)" in source, "Direct per-ayah audio clip endpoint is missing")'
+          if source.count(old) != 1:
+              raise SystemExit("Could not update the legacy per-ayah audio URL contract exactly once")
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          PY
 
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
@@ -483,7 +494,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "78"
+          BUILD_OFFSET: "79"
         run: |
           python3 - <<'PY'
           import os
