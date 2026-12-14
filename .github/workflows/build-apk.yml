@@ -295,6 +295,7 @@ jobs:
           gzip -dc /tmp/apply_dec15_user_updates.py.gz > /tmp/apply_dec15_user_updates.py
           python3 -m py_compile /tmp/apply_dec15_user_updates.py
           python3 /tmp/apply_dec15_user_updates.py
+          cp scripts/verify_feature_contracts_dec15.py scripts/verify_feature_contracts.py
           python3 - <<'PY'
           from pathlib import Path
           Path("test/firdaws_waqf_ibtida_test.dart").write_text("""import 'package:flutter/material.dart';
@@ -387,7 +388,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "54"
+          BUILD_OFFSET: "55"
         run: |
           python3 - <<'PY'
           import os
