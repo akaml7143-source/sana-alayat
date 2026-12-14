@@ -464,6 +464,40 @@ jobs:
           """, encoding="utf-8")
           PY
 
+      - name: Identify quiz answer choices precisely in widget tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("lib/main.dart")
+          text = source.read_text(encoding="utf-8")
+          old = """child: InkWell(
+                                      borderRadius: BorderRadius.circular(13),
+                                      onTap: () => _choose(option),"""
+          new = """child: InkWell(
+                                      key: ValueKey<String>('quiz-answer-$_index-$option'),
+                                      borderRadius: BorderRadius.circular(13),
+                                      onTap: () => _choose(option),"""
+          if text.count(old) != 1:
+              raise SystemExit("Could not identify the quiz answer InkWell exactly once")
+          source.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+          test = Path("test/quick_questions_cards_test.dart")
+          text = test.read_text(encoding="utf-8")
+          old = """      final visibleChoices = tester.widgetList<InkWell>(find.byType(InkWell)).length;
+      expect(visibleChoices, inInclusiveRange(2, 4),"""
+          new = """      final answerChoiceFinder = find.byWidgetPredicate((widget) {
+        if (widget is! InkWell) return false;
+        final key = widget.key;
+        return key is ValueKey<String> && key.value.startsWith('quiz-answer-');
+      });
+      final visibleChoices = answerChoiceFinder.evaluate().length;
+      expect(visibleChoices, inInclusiveRange(2, 4),"""
+          if text.count(old) != 1:
+              raise SystemExit("Could not replace the quiz choice count assertion exactly once")
+          test.write_text(text.replace(old, new, 1), encoding="utf-8")
+          print("QUIZ_CHOICE_SELECTOR_OK: count only answer options, not unrelated InkWell widgets")
+          PY
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
@@ -541,7 +575,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "81"
+          BUILD_OFFSET: "82"
         run: |
           python3 - <<'PY'
           import os
