@@ -326,6 +326,28 @@ jobs:
           PY
           python3 -m py_compile /tmp/apply_dec15_user_updates.py
           python3 /tmp/apply_dec15_user_updates.py
+          # Validate the classroom curriculum data directly; lazy ListView children are not test-scroll targets.
+          python3 - <<'PY'
+          from pathlib import Path
+          Path("test/firdaws_curriculum_test.dart").write_text("""import 'package:flutter_test/flutter_test.dart';
+          import 'package:sana_alayat/main.dart' show FirdawsQuranSchoolPage;
+
+          void main() {
+            test('Firdaws school rows are six sequential curriculum stages', () {
+              final titles = FirdawsQuranSchoolPage.classes.map((item) => item.title).toList();
+              expect(titles, equals([
+                'الصف الأول: التهجّي والحركات وعلامات الوقف',
+                'الصف الثاني: مبادئ التلاوة والاستعاذة والبسملة',
+                'الصف الثالث: أحكام النون الساكنة والتنوين والميم',
+                'الصف الرابع: أحكام المدود وأنواعها',
+                'الصف الخامس: مخارج الحروف وصفاتها',
+                'الصف السادس: الوقف والابتداء',
+              ]));
+              expect(titles, isNot(contains('خريطة مخارج الحروف التفاعلية')));
+            });
+          }
+          """, encoding="utf-8")
+          PY
           cp scripts/verify_feature_contracts_dec15.py scripts/verify_feature_contracts.py
           python3 - <<'PY'
           from pathlib import Path
@@ -419,7 +441,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "72"
+          BUILD_OFFSET: "76"
         run: |
           python3 - <<'PY'
           import os
