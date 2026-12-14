@@ -387,7 +387,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "51"
+          BUILD_OFFSET: "54"
         run: |
           python3 - <<'PY'
           import os
@@ -408,6 +408,11 @@ jobs:
           path.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print(f"App build #{app_build_number}; GitHub Actions run #{workflow_run}.")
           PY
+
+      - name: Clean generated Flutter outputs before dependency resolution
+        run: |
+          flutter clean
+          rm -rf .dart_tool build .flutter-plugins .flutter-plugins-dependencies
 
       - name: Resolve dependencies
         run: flutter pub get
