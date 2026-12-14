@@ -363,7 +363,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "47"
+          BUILD_OFFSET: "48"
         run: |
           python3 - <<'PY'
           import os
