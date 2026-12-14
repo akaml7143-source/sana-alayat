@@ -191,6 +191,19 @@ new_beginner = """  Widget beginner(BuildContext context) => Column(children: [
 source = replace_once(source, old_beginner, new_beginner,
                       "Make the second-grade curriculum introductory and fixed")
 
+# The former all-topics beginner map is obsolete after the grade curriculum split.
+source, removed_example_map = re.subn(
+    r"\n  static const Map<String, String> _tajweedExamples = \{.*?\n  \};\n  static const makharij",
+    "\n  static const makharij",
+    source,
+    count=1,
+    flags=re.DOTALL,
+)
+if removed_example_map != 1:
+    raise SystemExit(
+        "Could not remove the now-unused legacy cross-grade tajweed example map"
+    )
+
 # Add relevant supplementary resources directly at the end of their course page.
 support_anchor = """          body,
           if (classIndex == 1)
@@ -352,7 +365,7 @@ main_test = r'''import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sana_alayat/main.dart'
-    show khatmaEncouragementText, KhatmaPage, KhatmaProgressPage;
+    show khatmaEncouragementText;
 
 void main() {
   test('Khatma card uses the exact requested Arabic encouragement', () {
