@@ -193,7 +193,7 @@ source = replace_once(source, old_beginner, new_beginner,
 
 # The former all-topics beginner map is obsolete after the grade curriculum split.
 source, removed_example_map = re.subn(
-    r"\n  static const Map<String, String> _tajweedExamples = \{.*?\n  \};\n  static const makharij",
+    r"\n  static const Map<String, String> _tajweedExamples = \{.*?\n  \};\s*static const makharij",
     "\n  static const makharij",
     source,
     count=1,
