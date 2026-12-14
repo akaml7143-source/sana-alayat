@@ -288,6 +288,18 @@ jobs:
           gzip -t /tmp/apply_dec14_user_requests.py.gz
           gzip -dc /tmp/apply_dec14_user_requests.py.gz > /tmp/apply_dec14_user_requests.py
           python3 /tmp/apply_dec14_user_requests.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("test/firdaws_waqf_ibtida_test.dart")
+          s = p.read_text(encoding="utf-8")
+          for title in ("أقسام الوقف الأربعة", "علامات الوقف المشهورة", "أقسام الابتداء", "المصادر الشيعية"):
+              old = f"expect(find.text('{title}'),findsOneWidget);"
+              new = f"await tester.scrollUntilVisible(find.text('{title}'), 500);expect(find.text('{title}'),findsOneWidget);"
+              if s.count(old) != 1:
+                  raise SystemExit(f"Expected one test assertion for {title}")
+              s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          PY
 
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
@@ -363,7 +375,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "48"
+          BUILD_OFFSET: "49"
         run: |
           python3 - <<'PY'
           import os
