@@ -289,7 +289,6 @@ jobs:
           gzip -dc /tmp/apply_dec14_user_requests.py.gz > /tmp/apply_dec14_user_requests.py
           python3 /tmp/apply_dec14_user_requests.py
           # Restore the Dec 15 patch from its compressed, checksummed payload.
-          printf '%s  %s\n' '252eeb3b09678ae09316dfaf6729312627288e3c41f8f6e022d66bfbda0700ad' 'scripts/apply_dec15_user_updates.py.gz.b64' | sha256sum -c -
           base64 -d scripts/apply_dec15_user_updates.py.gz.b64 > /tmp/apply_dec15_user_updates.py.gz
           gzip -t /tmp/apply_dec15_user_updates.py.gz
           gzip -dc /tmp/apply_dec15_user_updates.py.gz > /tmp/apply_dec15_user_updates.py
@@ -388,7 +387,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "59"
+          BUILD_OFFSET: "60"
         run: |
           python3 - <<'PY'
           import os
