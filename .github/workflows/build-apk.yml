@@ -288,6 +288,13 @@ jobs:
           gzip -t /tmp/apply_dec14_user_requests.py.gz
           gzip -dc /tmp/apply_dec14_user_requests.py.gz > /tmp/apply_dec14_user_requests.py
           python3 /tmp/apply_dec14_user_requests.py
+          # Restore the Dec 15 patch from its compressed, checksummed payload.
+          printf '%s  %s\\n' '252eeb3b09678ae09316dfaf6729312627288e3c41f8f6e022d66bfbda0700ad' 'scripts/apply_dec15_user_updates.py.gz.b64' | sha256sum -c -
+          base64 -d scripts/apply_dec15_user_updates.py.gz.b64 > /tmp/apply_dec15_user_updates.py.gz
+          gzip -t /tmp/apply_dec15_user_updates.py.gz
+          gzip -dc /tmp/apply_dec15_user_updates.py.gz > /tmp/apply_dec15_user_updates.py
+          python3 -m py_compile /tmp/apply_dec15_user_updates.py
+          python3 /tmp/apply_dec15_user_updates.py
           python3 - <<'PY'
           from pathlib import Path
           Path("test/firdaws_waqf_ibtida_test.dart").write_text("""import 'package:flutter/material.dart';
@@ -319,6 +326,7 @@ jobs:
             lib/widgets/mushaf_page.dart
             lib/firdaws_waqf_ibtida.dart
             test/firdaws_waqf_ibtida_test.dart
+            test/firdaws_curriculum_test.dart
             test/quick_questions_cards_test.dart
             test/mushaf_text_integrity_test.dart
             test/quran_data_consistency_test.dart
