@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 MAIN = Path("lib/main.dart")
 TEST = Path("test/firdaws_curriculum_test.dart")
@@ -28,16 +29,18 @@ if "const String khatmaEncouragementText" not in source:
         "Define the exact Khatma encouragement text",
     )
 
-old_encouragement = """'اقرأ القرآن كل يوم، ولو صفحة واحدة؛ ليطمئن قلبك ويزهر، حتى لا تكون ممن ينطبق عليهم قول الله تعالى:\\n'
-                '﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾\\n'
-                '[الفرقان: 30]\\n'
-                'لا تهجر القرآن، فالقليل الدائم خير من الكثير المنقطع. ❤️',"""
-if source.count(old_encouragement) != 2:
+pattern = re.compile(
+    r"'اقرأ القرآن كل يوم، ولو صفحة واحدة؛ ليطمئن قلبك ويزهر، حتى لا تكون ممن ينطبق عليهم قول الله تعالى:\\n'\s*"
+    r"'﴿وَقَالَ الرَّسُولُ يَا رَبِّ إِنَّ قَوْمِي اتَّخَذُوا هَٰذَا الْقُرْآنَ مَهْجُورًا﴾\\n'\s*"
+    r"'\[الفرقان: 30\]\\n'\s*"
+    r"'لا تهجر القرآن، فالقليل الدائم خير من الكثير المنقطع\. ❤️',"
+)
+source, replaced_messages = pattern.subn("khatmaEncouragementText,", source)
+if replaced_messages != 2:
     raise SystemExit(
         "Expected the original message in both Khatma pages exactly twice; "
-        f"found {source.count(old_encouragement)}"
+        f"found {replaced_messages}"
     )
-source = source.replace(old_encouragement, "khatmaEncouragementText,", 2)
 
 # The heart number scales with the cell and remains smaller on both phones and tablets.
 source = replace_once(
@@ -408,8 +411,8 @@ void main() {
     expect(schoolSource, contains('pageForClass(item.classIndex)'));
     expect(schoolSource, contains('الصف الخامس'));
     expect(schoolSource, contains('المواد المساندة داخل الصف المرتبط بها'));
-    expect(schoolSource, isNot(contains('title: const Text(\\'خريطة مخارج الحروف التفاعلية\\'')));
-    expect(schoolSource, isNot(contains('title: const Text(\\'الدليل الشامل لأحكام التجويد\\'')));
+    expect(schoolSource, isNot(contains("title: const Text('خريطة مخارج الحروف التفاعلية'")));
+    expect(schoolSource, isNot(contains("title: const Text('الدليل الشامل لأحكام التجويد'")));
 
     final gradeBody = source.substring(classPageStart);
     expect(gradeBody, contains('if (classIndex == 1)'));
