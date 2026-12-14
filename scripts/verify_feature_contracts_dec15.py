@@ -148,18 +148,18 @@ for route in (
     "1 => const FirdawsClassPage(classIndex: 0)",
     "2 => const FirdawsClassPage(classIndex: 2)",
     "3 => const FirdawsClassPage(classIndex: 3)",
-    "4 => const MakharijLettersPage()",
+    "4 => const FirdawsClassPage(classIndex: 1)",
     "5 => const FirdawsWaqfIbtidaPage()",
 ):
     require(route in source, "Firdaws row navigation is missing: " + route)
 require("خريطة مخارج الحروف التفاعلية" not in classes_block,
         "Interactive Makharij map must not be one of the six class rows")
-require("الدليل الشامل لأحكام التجويد" in source and "FirdawsTajweedRulesPage()" in source,
+require("الدليل المساند لأحكام التجويد" in source and "FirdawsTajweedRulesPage()" in source,
         "Full Tajweed reference support card is missing")
 require("خريطة مخارج الحروف التفاعلية" in source
         and "const FirdawsInteractiveMapPage()" in source,
         "The interactive Makharij support map was not preserved")
-require("switch (item.classIndex)" in source,
+require("pageForClass(item.classIndex)" in source,
         "Firdaws card routing must use the model's classIndex, not a missing loop variable")
 require(Path("test/firdaws_curriculum_test.dart").is_file(),
         "First-grade curriculum widget test is missing")
