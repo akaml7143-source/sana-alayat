@@ -358,7 +358,7 @@ jobs:
             testWidgets('waqf and ibtida lesson renders its core sections', (tester) async {
               await tester.pumpWidget(const MaterialApp(home: FirdawsWaqfIbtidaPage()));
               await tester.pumpAndSettle();
-              expect(find.text('المفاهيم الأساسية'), findsOneWidget);
+              expect(find.text('أولاً: المفاهيم الأساسية'), findsOneWidget);
               expect(find.text('الوقف'), findsOneWidget);
               expect(find.byType(ExpansionTile), findsWidgets);
             });
@@ -441,7 +441,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "76"
+          BUILD_OFFSET: "77"
         run: |
           python3 - <<'PY'
           import os
