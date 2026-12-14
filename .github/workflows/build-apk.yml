@@ -581,7 +581,7 @@ jobs:
             Widget build(BuildContext context) => InteractiveViewer(
                   transformationController: _transformationController,
                   minScale: 1,
-                  maxScale: 4.0,
+                  maxScale: 5,
                   panEnabled: _allowPan,
                   scaleEnabled: true,
                   constrained: true,
@@ -847,7 +847,7 @@ jobs:
               expect(source, contains('onInteractionEnd: _handleInteractionEnd'));
               expect(source, contains('panEnabled: _allowPan'));
               expect(source, contains('boundaryMargin: const EdgeInsets.all(24)'));
-              expect(source, contains('maxScale: 4.0'));
+              expect(source, contains('maxScale: 5'));
               expect(source, contains('constrained: true'));
               expect(source, isNot(contains('_handleTransformChanged')));
             });
@@ -983,7 +983,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "84"
+          BUILD_OFFSET: "85"
         run: |
           python3 - <<'PY'
           import os
