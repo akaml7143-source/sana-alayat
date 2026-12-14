@@ -484,6 +484,428 @@ jobs:
 
           PY
 
+      - name: Apply December 15 Mushaf reader refinements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          def replace_once(source: str, old: str, new: str, label: str) -> str:
+              count = source.count(old)
+              if count != 1:
+                  raise SystemExit(f"{label}: expected one match, found {count}")
+              return source.replace(old, new, 1)
+          
+          mushaf_path = Path("lib/widgets/mushaf_page.dart")
+          mushaf = mushaf_path.read_text(encoding="utf-8")
+          
+          digits_helper = """String _arabicPageDigits(int value) => value.toString().replaceAllMapped(
+                RegExp(r'[0-9]'),
+                (match) => '٠١٢٣٤٥٦٧٨٩'[int.parse(match[0]!)],
+              );"""
+          
+          juz_helper = """
+           
+          /// Arabic ordinal names for all thirty Quranic parts.
+          String mushafJuzTitle(int juz) {
+            const ordinals = <String>[
+              'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس',
+              'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
+              'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر',
+              'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
+              'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون',
+              'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون',
+              'التاسع والعشرون', 'الثلاثون',
+            ];
+            if (juz < 1 || juz > ordinals.length) {
+              throw RangeError.range(juz, 1, ordinals.length, 'juz');
+            }
+            return 'الجزء ' + ordinals[juz - 1];
+          }
+          """
+          if "String mushafJuzTitle(int juz)" not in mushaf:
+              mushaf = replace_once(mushaf, digits_helper, digits_helper + juz_helper,
+                                    "Insert Arabic juz ordinal helper")
+          
+          mushaf = replace_once(
+              mushaf,
+              """    _transformationController = TransformationController()
+                ..addListener(_handleTransformChanged);""",
+              """    _transformationController = TransformationController();""",
+              "Keep zoom controller stable during pinch gestures",
+          )
+          
+          mushaf = replace_once(
+              mushaf,
+              """  void _handleTransformChanged() {
+              final shouldAllowPan =
+                  _transformationController.value.getMaxScaleOnAxis() > 1.01;
+              if (shouldAllowPan != _allowPan && mounted) {
+                setState(() => _allowPan = shouldAllowPan);
+              }
+            }""",
+              """  // Change pan availability only after a pinch/scale gesture has ended.
+            // Rebuilding InteractiveViewer while its scale recognizer is active can
+            // interrupt the gesture and make the Mushaf page jump or lose its zoom.
+            void _handleInteractionEnd(ScaleEndDetails details) {
+              final shouldAllowPan =
+                  _transformationController.value.getMaxScaleOnAxis() > 1.01;
+              if (shouldAllowPan != _allowPan && mounted) {
+                setState(() => _allowPan = shouldAllowPan);
+              }
+            }""",
+              "Defer pan-state changes until interaction end",
+          )
+          
+          mushaf = replace_once(
+              mushaf,
+              """    _transformationController.removeListener(_handleTransformChanged);
+              _transformationController.dispose();""",
+              """    _transformationController.dispose();""",
+              "Remove obsolete zoom listener",
+          )
+          
+          mushaf = replace_once(
+              mushaf,
+              """  @override
+            Widget build(BuildContext context) => InteractiveViewer(
+                  transformationController: _transformationController,
+                  minScale: 1,
+                  maxScale: 5,
+                  panEnabled: _allowPan,
+                  scaleEnabled: true,
+                  boundaryMargin: const EdgeInsets.all(80),
+                  clipBehavior: Clip.none,
+                  child: widget.child,
+                );""",
+              """  @override
+            Widget build(BuildContext context) => InteractiveViewer(
+                  transformationController: _transformationController,
+                  minScale: 1,
+                  maxScale: 4.0,
+                  panEnabled: _allowPan,
+                  scaleEnabled: true,
+                  constrained: true,
+                  alignment: Alignment.center,
+                  boundaryMargin: const EdgeInsets.all(24),
+                  clipBehavior: Clip.hardEdge,
+                  onInteractionEnd: _handleInteractionEnd,
+                  child: widget.child,
+                );""",
+              "Stabilize Mushaf zoom viewport",
+          )
+          
+          mushaf = replace_once(
+              mushaf,
+              "  String get _juzTitle => 'الجزء ' + _arabicPageDigits(_juz ?? 1);",
+              "  String get _juzTitle => mushafJuzTitle(_juz ?? 1);",
+              "Use precise Arabic ordinal juz title",
+          )
+          
+          old_header = """          SizedBox(
+                      height: 43,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 8),
+                                child: Text(
+                                  _surahTitle.isEmpty ? _juzTitle : 'سورة $_surahTitle  •  $_juzTitle',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontFamily: 'KFGQPCUthmanicHafsV22', fontSize: 13.5, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'الفهرس',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.menu_book_outlined, size: 24),
+                            onPressed: widget.onIndex,
+                          ),
+                          IconButton(
+                            tooltip: 'بحث',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.search_rounded, size: 25),
+                            onPressed: widget.onSearch,
+                          ),
+                          IconButton(
+                            tooltip: 'الرئيسية',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.home_rounded, size: 27),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                          IconButton(
+                            tooltip: 'إضافة علامة للصفحة — اضغط مطولاً لتغيير طريقة التقليب وحجم الخط',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.bookmark_add_outlined, size: 25),
+                            onPressed: widget.onBookmark,
+                            onLongPress: widget.onSettings,
+                          ),
+                        ],
+                      ),
+                    ),"""
+          
+          new_header = """          SizedBox(
+                      height: 43,
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 84,
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'الفهرس',
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  padding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.menu_book_outlined, size: 23),
+                                  onPressed: widget.onIndex,
+                                ),
+                                IconButton(
+                                  tooltip: 'بحث',
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  padding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.search_rounded, size: 24),
+                                  onPressed: widget.onSearch,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                _surahTitle.isEmpty
+                                    ? _juzTitle
+                                    : 'سورة $_surahTitle  •  $_juzTitle',
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Alexandria',
+                                  fontSize: 13.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 84,
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'الرئيسية',
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  padding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.home_rounded, size: 25),
+                                  onPressed: () => Navigator.of(context).maybePop(),
+                                ),
+                                IconButton(
+                                  tooltip: 'إضافة علامة للصفحة — اضغط مطولاً لتغيير طريقة التقليب وحجم الخط',
+                                  constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                                  padding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.bookmark_add_outlined, size: 24),
+                                  onPressed: widget.onBookmark,
+                                  onLongPress: widget.onSettings,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),"""
+          
+          mushaf = replace_once(mushaf, old_header, new_header,
+                                "Center surah and juz title between balanced toolbar groups")
+          
+          mushaf = replace_once(
+              mushaf,
+              """                  Center(child: Text(_arabicPageDigits(widget.page), style: TextStyle(fontFamily: 'KFGQPCUthmanicHafsV22', fontSize: 15, fontWeight: FontWeight.w800, color: palette.ink))),
+                            if (widget.extraControls != null) widget.extraControls!,""",
+              """                  if (widget.extraControls != null) widget.extraControls!,""",
+              "Move unframed page number to footer end",
+          )
+          
+          slider_tail = """                  SliderTheme(
+                              data: SliderTheme.of(context).copyWith(
+                                trackHeight: 2.2,
+                                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                                overlayShape: const RoundSliderOverlayShape(overlayRadius: 13),
+                                showValueIndicator: ShowValueIndicator.onlyForDiscrete,
+                              ),
+                              child: Slider(
+                                value: _sliderPage.clamp(1.0, 604.0).toDouble(),
+                                min: 1,
+                                max: 604,
+                                divisions: 603,
+                                label: 'صفحة ' + _arabicPageDigits(_sliderPage.round()),
+                                onChanged: (value) => setState(() => _sliderPage = value),
+                                onChangeEnd: (value) {
+                                  final target = value.round().clamp(1, 604).toInt();
+                                  _pageController.animateToPage(
+                                    target - 1,
+                                    duration: Duration(
+                                      milliseconds: widget.turnMode == 'flip' ? 420 : 180,
+                                    ),
+                                    curve: Curves.easeOutCubic,
+                                  );
+                                },
+                              ),
+                            ),"""
+          
+          slider_tail_new = slider_tail + """
+                            const SizedBox(height: 2),
+                            Center(
+                              child: Text(
+                                _arabicPageDigits(widget.page),
+                                style: TextStyle(
+                                  fontFamily: 'Alexandria',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: palette.ink,
+                                ),
+                              ),
+                            ),"""
+          
+          mushaf = replace_once(mushaf, slider_tail, slider_tail_new,
+                                "Place plain page number after the footer slider")
+          
+          if "_handleTransformChanged" in mushaf:
+              raise SystemExit("Obsolete mid-gesture zoom listener still remains")
+          mushaf_path.write_text(mushaf, encoding="utf-8")
+          
+          main_source = Path("lib/main.dart").read_text(encoding="utf-8")
+          pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
+          for required in [
+              "const String _appFontFamily = 'Alexandria';",
+              "fontFamily: _appFontFamily",
+              "fontFamily: 'KFGQPCUthmanicHafsV22'",
+          ]:
+              if required not in main_source:
+                  raise SystemExit(f"Required application font contract missing: {required}")
+          if "family: Alexandria" not in pubspec or "family: KFGQPCUthmanicHafsV22" not in pubspec:
+              raise SystemExit("Both Alexandria and KFGQPC font assets must remain declared")
+          
+          test_source = r'''import 'dart:io';
+          
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:sana_alayat/widgets/mushaf_page.dart' show mushafJuzTitle;
+          
+          void main() {
+            test('all thirty Juz use the exact Arabic ordinal names', () {
+              const expected = <String>[
+                'الجزء الأول',
+                'الجزء الثاني',
+                'الجزء الثالث',
+                'الجزء الرابع',
+                'الجزء الخامس',
+                'الجزء السادس',
+                'الجزء السابع',
+                'الجزء الثامن',
+                'الجزء التاسع',
+                'الجزء العاشر',
+                'الجزء الحادي عشر',
+                'الجزء الثاني عشر',
+                'الجزء الثالث عشر',
+                'الجزء الرابع عشر',
+                'الجزء الخامس عشر',
+                'الجزء السادس عشر',
+                'الجزء السابع عشر',
+                'الجزء الثامن عشر',
+                'الجزء التاسع عشر',
+                'الجزء العشرون',
+                'الجزء الحادي والعشرون',
+                'الجزء الثاني والعشرون',
+                'الجزء الثالث والعشرون',
+                'الجزء الرابع والعشرون',
+                'الجزء الخامس والعشرون',
+                'الجزء السادس والعشرون',
+                'الجزء السابع والعشرون',
+                'الجزء الثامن والعشرون',
+                'الجزء التاسع والعشرون',
+                'الجزء الثلاثون',
+              ];
+          
+              expect(
+                List<String>.generate(30, (index) => mushafJuzTitle(index + 1)),
+                expected,
+              );
+              expect(() => mushafJuzTitle(0), throwsA(isA<RangeError>()));
+              expect(() => mushafJuzTitle(31), throwsA(isA<RangeError>()));
+            });
+          
+            test('pinch zoom is not rebuilt until the gesture finishes', () async {
+              final source =
+                  await File('lib/widgets/mushaf_page.dart').readAsString();
+          
+              expect(source, contains('onInteractionEnd: _handleInteractionEnd'));
+              expect(source, contains('panEnabled: _allowPan'));
+              expect(source, contains('boundaryMargin: const EdgeInsets.all(24)'));
+              expect(source, contains('maxScale: 4.0'));
+              expect(source, contains('constrained: true'));
+              expect(source, isNot(contains('_handleTransformChanged')));
+            });
+          
+            test('Mushaf title is centered and uses Alexandria interface font', () async {
+              final source =
+                  await File('lib/widgets/mushaf_page.dart').readAsString();
+          
+              expect(source, contains('textAlign: TextAlign.center'));
+              expect(source, contains("fontFamily: 'Alexandria'"));
+              expect(source, contains('mushafJuzTitle(_juz ?? 1)'));
+            });
+          
+            test('daily verse keeps Mushaf font while app interface uses Alexandria',
+                () async {
+              final mainSource = await File('lib/main.dart').readAsString();
+              final pubspec = await File('pubspec.yaml').readAsString();
+          
+              expect(mainSource, contains("const String _appFontFamily = 'Alexandria';"));
+              expect(mainSource, contains('fontFamily: _appFontFamily'));
+              expect(pubspec, contains('family: Alexandria'));
+              expect(pubspec, contains('family: KFGQPCUthmanicHafsV22'));
+          
+              final dailyStart = mainSource.indexOf('Text(\n                                          ayah,');
+              expect(dailyStart, greaterThanOrEqualTo(0));
+              final dailyStyle = mainSource.substring(
+                dailyStart,
+                (dailyStart + 650).clamp(0, mainSource.length).toInt(),
+              );
+              expect(dailyStyle, contains("fontFamily: 'KFGQPCUthmanicHafsV22'"));
+          
+              final sheetStart = mainSource.indexOf('Text(\n                ayah,');
+              expect(sheetStart, greaterThanOrEqualTo(0));
+              final sheetStyle = mainSource.substring(
+                sheetStart,
+                (sheetStart + 420).clamp(0, mainSource.length).toInt(),
+              );
+              expect(sheetStyle, contains("fontFamily: 'KFGQPCUthmanicHafsV22'"));
+            });
+          
+            test('page number is plain and positioned at the end of the footer',
+                () async {
+              final source =
+                  await File('lib/widgets/mushaf_page.dart').readAsString();
+              final sliderPosition = source.indexOf('child: Slider(');
+              final numberPosition = source.indexOf(
+                'Center(\n                    child: Text(\n                      _arabicPageDigits(widget.page)',
+              );
+          
+              expect(sliderPosition, greaterThanOrEqualTo(0));
+              expect(numberPosition, greaterThan(sliderPosition));
+            });
+          }
+          '''
+          Path("test/mushaf_ui_refinements_test.dart").write_text(test_source, encoding="utf-8")
+          print("DEC15_MUSHAF_REFINEMENTS_APPLIED")
+          
+          PY
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
@@ -621,6 +1043,7 @@ jobs:
           flutter test test/firdaws_waqf_ibtida_test.dart --no-pub
           flutter test test/quick_questions_cards_test.dart --no-pub
           flutter test test/ayah_audio_utils_test.dart --no-pub
+          flutter test test/mushaf_ui_refinements_test.dart --no-pub
 
       - name: Build release APK
         run: |
