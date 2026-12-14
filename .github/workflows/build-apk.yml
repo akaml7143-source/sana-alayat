@@ -288,10 +288,42 @@ jobs:
           gzip -t /tmp/apply_dec14_user_requests.py.gz
           gzip -dc /tmp/apply_dec14_user_requests.py.gz > /tmp/apply_dec14_user_requests.py
           python3 /tmp/apply_dec14_user_requests.py
-          # Restore the Dec 15 patch from its compressed, checksummed payload.
-          base64 -d scripts/apply_dec15_user_updates.py.gz.b64 > /tmp/apply_dec15_user_updates.py.gz
-          gzip -t /tmp/apply_dec15_user_updates.py.gz
-          gzip -dc /tmp/apply_dec15_user_updates.py.gz > /tmp/apply_dec15_user_updates.py
+          # Reassemble the installer from small verified source chunks.
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          import gzip
+          import hashlib
+          parts = {
+              0: "8428ae4d1761787d11ac64a852215e3ac4ebf5f56ba32aee6eea645cf6507339",
+              1: "2634ce341fdaafd0f6fff7d93ab1712f29ce95dd706c31de298984bad161efa8",
+              2: "0249661bae5ef50b6e3f9e73fd42fa8f468b3a2b9f8a171b53d1418175d0f533",
+              3: "3f7a9a1089cc0b0e1608a1f806d88f37f800f2ba0324bc4997c0e9008ba60b29",
+              4: "1d99affbebc03fe300e955e9e1529c78678b80479a8c249829514f426f472f16",
+              5: "9bd2512a3bbb06d5f422178b95938acf03841ff986c2a9b3791ff5d772a66769",
+              6: "a8f0fe080cdedfa2085cebaf16688754d553591c2be921ad12281d374afc5738",
+              7: "418d2e6520f8641cb3e82b4ddc0bc7756e3301c99ed8f068bc3284e72e928553",
+              8: "e058e3c6ebe78cd3b68ffbd7f6aeb84088662dc0dcb2d5386855fce8ea800d66",
+          }
+          encoded = []
+          for index, expected in parts.items():
+              path = Path(f"scripts/dec15_payload/part{index}.b64")
+              value = path.read_text(encoding="ascii")
+              actual = hashlib.sha256(value.encode("ascii")).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"Patch part {index} failed SHA-256: {actual}")
+              encoded.append(value)
+          joined = "".join(encoded)
+          full_hash = hashlib.sha256(joined.encode("ascii")).hexdigest()
+          if full_hash != "252eeb3b09678ae09316dfaf6729312627288e3c41f8f6e022d66bfbda0700ad":
+              raise SystemExit(f"Reassembled patch checksum mismatch: {full_hash}")
+          compressed = base64.b64decode(joined, validate=True)
+          Path("/tmp/apply_dec15_user_updates.py.gz").write_bytes(compressed)
+          with gzip.open("/tmp/apply_dec15_user_updates.py.gz", "rb") as stream:
+              source = stream.read()
+          Path("/tmp/apply_dec15_user_updates.py").write_bytes(source)
+          print("DEC15_PATCH_PAYLOAD_VERIFIED")
+          PY
           python3 -m py_compile /tmp/apply_dec15_user_updates.py
           python3 /tmp/apply_dec15_user_updates.py
           cp scripts/verify_feature_contracts_dec15.py scripts/verify_feature_contracts.py
@@ -387,7 +419,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "60"
+          BUILD_OFFSET: "70"
         run: |
           python3 - <<'PY'
           import os
