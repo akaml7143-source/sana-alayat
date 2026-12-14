@@ -906,6 +906,9 @@ jobs:
           print("DEC15_MUSHAF_REFINEMENTS_APPLIED")
           
           PY
+      - name: Apply December 16 Khatma, radio grouping, and school curriculum refinements
+        run: python3 scripts/patch_dec16_khatma_school.py
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
@@ -922,6 +925,7 @@ jobs:
             lib/firdaws_waqf_ibtida.dart
             test/firdaws_waqf_ibtida_test.dart
             test/firdaws_curriculum_test.dart
+            test/khatma_school_refinements_test.dart
             test/quick_questions_cards_test.dart
             test/ayah_audio_utils_test.dart
             test/mushaf_text_integrity_test.dart
@@ -1039,6 +1043,7 @@ jobs:
           flutter test test/app_font_test.dart --no-pub
           flutter test test/embedded_tafsir_test.dart --no-pub
           flutter test test/firdaws_curriculum_test.dart --no-pub
+          flutter test test/khatma_school_refinements_test.dart --no-pub
           flutter test test/firdaws_tajweed_rules_test.dart --no-pub
           flutter test test/firdaws_waqf_ibtida_test.dart --no-pub
           flutter test test/quick_questions_cards_test.dart --no-pub
