@@ -462,40 +462,38 @@ jobs:
             });
           }
           """, encoding="utf-8")
-          PY
 
-      - name: Identify quiz answer choices precisely in widget tests
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          source = Path("lib/main.dart")
-          text = source.read_text(encoding="utf-8")
-          old = """child: InkWell(
-                                      borderRadius: BorderRadius.circular(13),
-                                      onTap: () => _choose(option),"""
-          new = """child: InkWell(
-                                      key: ValueKey<String>('quiz-answer-$_index-$option'),
-                                      borderRadius: BorderRadius.circular(13),
-                                      onTap: () => _choose(option),"""
-          if text.count(old) != 1:
+          # Give answer choices their own stable keys so the widget test does not
+          # accidentally count unrelated InkWell controls elsewhere on the page.
+          main_path = Path("lib/main.dart")
+          main_source = main_path.read_text(encoding="utf-8")
+          old_widget = """                          child: InkWell(
+                            borderRadius: BorderRadius.circular(13),
+                            onTap: () => _choose(option),"""
+          new_widget = """                          child: InkWell(
+                            key: ValueKey<String>('quiz-answer-$_index-$option'),
+                            borderRadius: BorderRadius.circular(13),
+                            onTap: () => _choose(option),"""
+          if main_source.count(old_widget) != 1:
               raise SystemExit("Could not identify the quiz answer InkWell exactly once")
-          source.write_text(text.replace(old, new, 1), encoding="utf-8")
+          main_path.write_text(main_source.replace(old_widget, new_widget, 1), encoding="utf-8")
 
-          test = Path("test/quick_questions_cards_test.dart")
-          text = test.read_text(encoding="utf-8")
-          old = """      final visibleChoices = tester.widgetList<InkWell>(find.byType(InkWell)).length;
+          quiz_test = Path("test/quick_questions_cards_test.dart")
+          quiz_source = quiz_test.read_text(encoding="utf-8")
+          old_count = """      final visibleChoices = tester.widgetList<InkWell>(find.byType(InkWell)).length;
       expect(visibleChoices, inInclusiveRange(2, 4),"""
-          new = """      final answerChoiceFinder = find.byWidgetPredicate((widget) {
+          new_count = """      final answerChoiceFinder = find.byWidgetPredicate((widget) {
         if (widget is! InkWell) return false;
         final key = widget.key;
         return key is ValueKey<String> && key.value.startsWith('quiz-answer-');
       });
       final visibleChoices = answerChoiceFinder.evaluate().length;
       expect(visibleChoices, inInclusiveRange(2, 4),"""
-          if text.count(old) != 1:
-              raise SystemExit("Could not replace the quiz choice count assertion exactly once")
-          test.write_text(text.replace(old, new, 1), encoding="utf-8")
-          print("QUIZ_CHOICE_SELECTOR_OK: count only answer options, not unrelated InkWell widgets")
+          if quiz_source.count(old_count) != 1:
+              raise SystemExit("Could not identify the broad quiz InkWell count exactly once")
+          quiz_test.write_text(quiz_source.replace(old_count, new_count, 1), encoding="utf-8")
+          print("QUIZ_CHOICE_SELECTOR_OK")
+
           PY
 
       - name: Verify requested radio, tafsir, and ayah-action contracts
@@ -575,7 +573,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "82"
+          BUILD_OFFSET: "83"
         run: |
           python3 - <<'PY'
           import os
