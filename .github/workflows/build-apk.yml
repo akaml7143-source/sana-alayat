@@ -294,7 +294,7 @@ jobs:
           s = p.read_text(encoding="utf-8")
           for title in ("أقسام الوقف الأربعة", "علامات الوقف المشهورة", "أقسام الابتداء", "المصادر الشيعية"):
               old = f"expect(find.text('{title}'),findsOneWidget);"
-              new = f"await tester.scrollUntilVisible(find.text('{title}'), 500);expect(find.text('{title}'),findsOneWidget);"
+              new = f"await tester.scrollUntilVisible(find.text('{title}'), 500, scrollable: find.byType(Scrollable).first);expect(find.text('{title}'),findsOneWidget);"
               if s.count(old) != 1:
                   raise SystemExit(f"Expected one test assertion for {title}")
               s = s.replace(old, new, 1)
@@ -375,7 +375,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "49"
+          BUILD_OFFSET: "50"
         run: |
           python3 - <<'PY'
           import os
