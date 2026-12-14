@@ -365,6 +365,36 @@ jobs:
           }
           """, encoding="utf-8")
           PY
+          # Initialize mock preferences before opening quiz sessions in widget tests.
+          python3 - <<'PY'
+          from pathlib import Path
+          Path("test/quick_questions_cards_test.dart").write_text("""import 'package:flutter/material.dart';
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+          import 'package:sana_alayat/main.dart' show QuickQuestionsPage, QuizSessionPage, prefs;
+
+          void main() {
+            testWidgets('all quiz cards open and create valid question sessions', (tester) async {
+              SharedPreferences.setMockInitialValues({});
+              prefs = await SharedPreferences.getInstance();
+              await tester.pumpWidget(const MaterialApp(home: QuickQuestionsPage()));
+              await tester.pumpAndSettle();
+              for (final title in [
+                'أسئلة أحكام التلاوة والتجويد',
+                'أسئلة الحفظ',
+                'أسئلة عامة عن القرآن',
+              ]) {
+                expect(find.text(title), findsOneWidget);
+                await tester.tap(find.text(title).first);
+                await tester.pumpAndSettle();
+                expect(find.byType(QuizSessionPage), findsOneWidget);
+                await tester.pageBack();
+                await tester.pumpAndSettle();
+              }
+            });
+          }
+          """, encoding="utf-8")
+          PY
 
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
@@ -441,7 +471,7 @@ jobs:
       - name: Set unique Android build number
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          BUILD_OFFSET: "77"
+          BUILD_OFFSET: "78"
         run: |
           python3 - <<'PY'
           import os
