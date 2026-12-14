@@ -20,10 +20,6 @@ station_ids = [
     "cairo_quran",
     "lebanon_quran",
     "iran_radio_quran",
-    "rawda_hussainiya",
-    "alkafeel_radio",
-    "al_furqan_radio",
-    "dar_alquran_audio",
 ]
 for station_id in station_ids:
     require(re.search(r"id:\s*['\"]" + re.escape(station_id) + r"['\"]", source) is not None,
@@ -40,9 +36,12 @@ for forbidden in ("OfficialRadioWebPage", "WebViewWidget", "WebViewController",
 for action in ("معاني الكلمات", "التفسير", "استماع الآية"):
     require(action in source, "Missing long-press action: " + action)
 require("_playSingleAyah(" in source, "Single-ayah playback implementation is missing")
-require("ayah-timings" in source, "Ayah timing source is missing")
-require("quranRadioPlayer.positionStream" in source or ".positionStream" in source,
-        "Single-ayah stop position listener is missing")
+require("clip?ayah=$ayah" in source, "Direct per-ayah audio clip endpoint is missing")
+require("husary_${surahKey}_$ayahKey.mp3" in source, "Per-ayah offline cache path is missing")
+require("Retry-After" in source or "retry-after" in source, "Audio clip queue retry handling is missing")
+require("AudioSource.file(" in source, "Downloaded ayah is not played from a local file")
+require("ayah-timings" not in source, "Old full-surah timing download remains")
+require("quranAyahStopSubscription" not in source, "Obsolete timing-based stop listener remains")
 
 # Offline local tafsir databases and OpenITI books.
 for token in ("LocalArabicTafsirDatabase", "LocalArabicTafsirBookPage",
@@ -102,8 +101,8 @@ require("const FirdawsFirstGradePage()" in source,
         "The first-grade row is not routed to the new spelling lesson")
 require("الصف الأول: التهجّي والحركات وعلامات الوقف" in source,
         "The first school row title was not updated")
-require("الصف الثاني: مخارج الحروف وصفاتها" in source,
-        "The existing second row (Makharij) was not preserved")
+require("الصف الثاني: مبادئ التلاوة والاستعاذة والبسملة" in source,
+        "The second classroom row is missing or mislabelled")
 require("خريطة مخارج الحروف التفاعلية" in source,
         "The interactive Makharij map row was not preserved")
 require(Path("test/firdaws_curriculum_test.dart").is_file(),
@@ -135,29 +134,74 @@ classes_match = re.search(
 require(classes_match is not None, "Firdaws learning rows are missing")
 classes_block = classes_match.group(1)
 class_titles = re.findall(r"_FirdawsClassInfo\([^,]+,\s*'([^']+)'", classes_block)
-require(len(class_titles) == 3, f"Expected three consolidated school rows; found {len(class_titles)}")
+require(len(class_titles) == 6, f"Expected six ordered school rows; found {len(class_titles)}")
 require(class_titles == [
     "الصف الأول: التهجّي والحركات وعلامات الوقف",
-    "الصف الثاني: مخارج الحروف وصفاتها",
-    "الصف الثالث: أحكام التجويد كاملة",
+    "الصف الثاني: مبادئ التلاوة والاستعاذة والبسملة",
+    "الصف الثالث: أحكام النون الساكنة والتنوين والميم",
+    "الصف الرابع: أحكام المدود وأنواعها",
+    "الصف الخامس: مخارج الحروف وصفاتها",
+    "الصف السادس: الوقف والابتداء",
 ], "Firdaws class titles or their order are incorrect")
 for route in (
     "0 => const FirdawsFirstGradePage()",
-    "1 => const MakharijLettersPage()",
-    "2 => const FirdawsTajweedRulesPage()",
+    "1 => const FirdawsClassPage(classIndex: 0)",
+    "2 => const FirdawsClassPage(classIndex: 2)",
+    "3 => const FirdawsClassPage(classIndex: 3)",
+    "4 => const MakharijLettersPage()",
+    "5 => const FirdawsWaqfIbtidaPage()",
 ):
     require(route in source, "Firdaws row navigation is missing: " + route)
+require("خريطة مخارج الحروف التفاعلية" not in classes_block,
+        "Interactive Makharij map must not be one of the six class rows")
+require("الدليل الشامل لأحكام التجويد" in source and "FirdawsTajweedRulesPage()" in source,
+        "Full Tajweed reference support card is missing")
 require("خريطة مخارج الحروف التفاعلية" in source
         and "const FirdawsInteractiveMapPage()" in source,
         "The interactive Makharij support map was not preserved")
 require("switch (item.classIndex)" in source,
         "Firdaws card routing must use the model's classIndex, not a missing loop variable")
-require("classIndex: item.classIndex" in source,
-        "Firdaws fallback route must use the model's classIndex")
 require(Path("test/firdaws_curriculum_test.dart").is_file(),
         "First-grade curriculum widget test is missing")
 require(Path("test/firdaws_tajweed_rules_test.dart").is_file(),
         "Detailed Tajweed rules widget test is missing")
+
+# December 15 refinements: fonts, grouped radios, source-free Waqf lesson and quiz integrity.
+require("const String _appFontFamily = 'Alexandria';" in source,
+        "Alexandria is not the global interface font")
+require("KFGQPCUthmanicHafsV22" in source and "KFGQPCUthmanicHafsV22" in Path("lib/widgets/mushaf_page.dart").read_text(encoding="utf-8"),
+        "KFGQPC V22 is not used for Mushaf text")
+require("fontFamily: 'KFGQPCUthmanicHafsV22', color: Colors.white, fontSize: 13.5 * scale" in source,
+        "Ayat Al-Yawm has not switched to the Mushaf font and smaller text")
+require("flex: 116" in source, "Ayat Al-Yawm card height has not been reduced")
+for removed in ("rawda_hussainiya", "alkafeel_radio", "al_furqan_radio", "dar_alquran_audio",
+                "إذاعة الروضة الحسينية المقدسة", "إذاعة الكفيل", "إذاعة الفرقان",
+                "المكتبة الصوتية لدار القرآن"):
+    require(removed not in source, "A removed radio station remains: " + removed)
+require("for (var index = 0; index < _quranRadioStations.length; index++)" in source,
+        "Remaining stations are not displayed as one grouped card")
+waqf_page = Path("lib/firdaws_waqf_ibtida.dart")
+require(waqf_page.is_file(), "Source-free Waqf/Ibtida page is missing")
+waqf_text = waqf_page.read_text(encoding="utf-8")
+for section in ("الوقف التام", "الوقف الكافي", "الوقف الحسن", "الوقف القبيح",
+                "الابتداء التام", "الابتداء الكافي", "الابتداء الحسن", "الابتداء القبيح",
+                "مـ", "قلى", "صلى", "التعانق", "الوقف الاضطراري", "الوقف الاختياري"):
+    require(section in waqf_text, "Waqf/Ibtida lesson is missing: " + section)
+for displayed_credit in ("المصادر الشيعية", "مركز المعارف", "مجلة مطالعات", "https://"):
+    require(displayed_credit not in waqf_text, "Source credits must not appear in the lesson: " + displayed_credit)
+for topic in ("الوقف التام", "الوقف الكافي", "الوقف الحسن", "الوقف القبيح",
+              "الابتداء التام", "الابتداء الكافي", "الابتداء الحسن", "الابتداء القبيح"):
+    require(topic in source, "Quiz bank is missing Waqf/Ibtida questions: " + topic)
+require("خيارات السؤال غير سليمة" in source and "سؤال مكرر في بنك الاختبار" in source,
+        "Quiz answer/options integrity checks are missing")
+for uncertain in ("g-nur", "g-hawariyyun", "g-jannat-count"):
+    require(uncertain not in source, "Unverified trivia remains in the quiz bank: " + uncertain)
+require(Path("test/firdaws_waqf_ibtida_test.dart").is_file(),
+        "Waqf/Ibtida widget test is missing")
+require(Path("test/quick_questions_cards_test.dart").is_file(),
+        "Quiz coverage test is missing")
+require(Path("test/firdaws_curriculum_test.dart").is_file(),
+        "Six-row classroom test is missing")
 
 print("FEATURE_CONTRACTS_OK")
 print('Firdaws curriculum: 28 letters, 4 movements, sukun, shadda, tanween, and 7 waqf/saktah marks.')
