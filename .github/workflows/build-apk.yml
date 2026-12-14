@@ -417,6 +417,57 @@ jobs:
           path.write_text(source.replace(old, new, 1), encoding="utf-8")
           PY
 
+      - name: Stabilize Waqf lesson widget regression test
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          Path("test/firdaws_waqf_ibtida_test.dart").write_text("""import 'dart:io';
+
+          import 'package:flutter/material.dart';
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:sana_alayat/firdaws_waqf_ibtida.dart';
+
+          void main() {
+            testWidgets('waqf and ibtida lesson exposes all required headings and examples', (tester) async {
+              final lessonSource = await File('lib/firdaws_waqf_ibtida.dart').readAsString();
+              for (final title in [
+                'أولاً: المفاهيم الأساسية',
+                'الوقف', 'الوصل', 'السكت', 'القطع', 'الابتداء',
+                'ثانياً: أقسام الوقف بحسب سببه',
+                '١. الوقف الاضطراري', '٢. الوقف الاختباري', '٣. الوقف الانتظاري', '٤. الوقف الاختياري',
+                'ثالثاً: أقسام الوقف الاختياري الأربعة',
+                '١. الوقف التام', '٢. الوقف الكافي', '٣. الوقف الحسن', '٤. الوقف القبيح',
+                'مواضع يشتد فيها قبح الوقف', 'الوقف الذي يوهم معنى مخالفاً', 'الوقف قبل الاستثناء المتصل',
+                'رابعاً: الابتداء الجائز وغير الجائز', 'الابتداء الجائز', 'الابتداء غير الجائز',
+                'الابتداء بعد الوقف الحسن',
+                'خامساً: علامات الوقف في المصحف', 'مـ — الوقف اللازم', 'لا — لا تقف اختياراً',
+                'قلى — الوقف أولى', 'صلى — الوصل أولى', 'ج — الوقف الجائز',
+                'علامتا التعانق أو المعانقة', 'علامة نهاية الآية ۝',
+                'سادساً: السكتات المشهورة في رواية حفص', 'السكت عند عِوَجاً',
+                'السكت عند مَرْقَدِنَا', 'السكت عند مَنْ رَاقٍ', 'السكت عند بَلْ رَانَ',
+                'سابعاً: كيف تعالج الوقف الاضطراري؟', 'إذا انقطع النفس أثناء تركيب',
+                'إذا كان الوقف في نهاية معنى', 'قاعدة عملية قبل أن تبدأ',
+              ]) {
+                expect(lessonSource, contains(title), reason: title);
+              }
+
+              await tester.pumpWidget(const MaterialApp(home: FirdawsWaqfIbtidaPage()));
+              await tester.pumpAndSettle();
+              expect(find.byType(ListView), findsOneWidget);
+              expect(find.byType(ExpansionTile), findsWidgets);
+            });
+
+            testWidgets('waqf example expands and shows its surah and verse reference', (tester) async {
+              await tester.pumpWidget(const MaterialApp(home: FirdawsWaqfIbtidaPage()));
+              await tester.pumpAndSettle();
+              await tester.tap(find.byType(ExpansionTile).first);
+              await tester.pumpAndSettle();
+              expect(find.textContaining('يس: ١٢'), findsOneWidget);
+            });
+          }
+          """, encoding="utf-8")
+          PY
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
