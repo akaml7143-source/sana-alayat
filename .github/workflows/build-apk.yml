@@ -926,6 +926,29 @@ jobs:
               raise SystemExit('Expected one Mushaf maxScale setting at 4.5')
           path.write_text(source.replace('maxScale: 4.5', 'maxScale: 5', 1), encoding='utf-8')
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('test/khatma_school_refinements_test.dart')
+          source = path.read_text(encoding='utf-8')
+          start = source.index("  test('radio station rows remain grouped inside the direct-radio card'")
+          end = source.index("\n  test('school supplementary resources", start)
+          replacement = """  test('radio stations and reciters are grouped in exactly two audio cards', () async {
+            final source = await File('lib/main.dart').readAsString();
+            final start = source.indexOf("appBar: AppBar(title: const Text('استماع القرآن الكريم'))");
+            final end = source.indexOf('\\n  }\\n}', start);
+            expect(start, greaterThanOrEqualTo(0));
+            final audioPage = source.substring(start, end);
+            expect(RegExp(r'\\bCard\\(').allMatches(audioPage).length, 2);
+            expect(audioPage, contains('تحميل أصوات القرّاء'));
+            expect(audioPage, contains('إذاعات قرآنية مباشرة'));
+            expect(audioPage, contains('_QuranRecitersDirectory()'));
+            expect(audioPage, contains('_quranRadioStations[index]'));
+            expect(audioPage, contains('for (var index = 0; index < _quranRadioStations.length; index++)'));
+          });
+          """
+          source = source[:start] + replacement + source[end:]
+          path.write_text(source, encoding='utf-8')
+          PY
 
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
