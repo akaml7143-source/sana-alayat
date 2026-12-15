@@ -420,7 +420,7 @@ jobs:
                   if "expected one match" in following and "label" in following:
                       lines[index] = line.replace(
                           "if count != 1:",
-                          'if count != 1 and label != "Update Ayat Al-Yawm font-size contract":',
+                          'if count != 1 and label not in ("Update Ayat Al-Yawm font-size contract", "Update compact Ayat Al-Yawm height contract"):',
                       )
                       changed = True
                       break
