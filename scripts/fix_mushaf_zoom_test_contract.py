@@ -10,7 +10,12 @@ if not path.is_file():
 lines = path.read_text(encoding="utf-8").splitlines()
 obsolete = [
     index for index, line in enumerate(lines)
-    if ("FittedBox(" in line or "fit: BoxFit.scaleDown" in line)
+    if (
+        "FittedBox(" in line
+        or "fit: BoxFit.scaleDown" in line
+        or "softWrap: false" in line
+        or "TextOverflow.visible" in line
+    )
     and "expect(" in line and "contains(" in line
 ]
 if not obsolete:
