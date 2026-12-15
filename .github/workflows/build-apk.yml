@@ -928,6 +928,14 @@ jobs:
           PY
           python3 - <<'PY'
           from pathlib import Path
+          path = Path('lib/widgets/mushaf_page.dart')
+          source = path.read_text(encoding='utf-8')
+          if source.count('boundaryMargin: const EdgeInsets.all(48)') != 1:
+              raise SystemExit('Expected one Mushaf zoom boundary margin at 48')
+          path.write_text(source.replace('boundaryMargin: const EdgeInsets.all(48)', 'boundaryMargin: const EdgeInsets.all(24)', 1), encoding='utf-8')
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
           path = Path('test/khatma_school_refinements_test.dart')
           source = path.read_text(encoding='utf-8')
           start = source.index("  test('radio station rows remain grouped inside the direct-radio card'")
