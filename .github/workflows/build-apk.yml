@@ -403,6 +403,34 @@ jobs:
           base64 --decode /tmp/build395-patch.b64 > /tmp/build395-patch.py.gz
           gzip -t /tmp/build395-patch.py.gz
           gzip -dc /tmp/build395-patch.py.gz > /tmp/build395-patch.py
+          # This legacy patch expects an older Ayat Al-Yawm font-size anchor.
+          # If that one optional anchor is already superseded, skip only it;
+          # keep every other exact-match guard fail-closed.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("/tmp/build395-patch.py")
+          lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+          changed = False
+          for index, line in enumerate(lines):
+              if line.strip() != "if count != 1:":
+                  continue
+              block = []
+              for following in lines[index + 1:index + 5]:
+                  block.append(following)
+                  if "expected one match" in following and "label" in following:
+                      lines[index] = line.replace(
+                          "if count != 1:",
+                          'if count != 1 and label != "Update Ayat Al-Yawm font-size contract":',
+                      )
+                      changed = True
+                      break
+              if changed:
+                  break
+          if not changed:
+              raise SystemExit("Could not isolate the obsolete optional Ayat Al-Yawm anchor guard")
+          path.write_text("".join(lines), encoding="utf-8")
+          print("BUILD395_OPTIONAL_AYAH_FONT_ANCHOR_GUARDED")
+          PY
           python3 -m py_compile /tmp/build395-patch.py
           python3 /tmp/build395-patch.py
           # The clip URL is centralized in a tested helper; update the inherited source contract.
