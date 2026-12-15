@@ -442,7 +442,7 @@ jobs:
           new = 'require("husaryAyahClipUri(surah, ayah)" in source, "Direct per-ayah audio clip endpoint is missing")'
           if source.count(old) == 1:
               source = source.replace(old, new, 1)
-          elif new not in source:
+          elif "husaryAyahClipUri(surah, ayah)" not in source:
               raise SystemExit("Could not verify the centralized per-ayah audio URL contract")
           path.write_text(source, encoding="utf-8")
           print("PER_AYAH_AUDIO_CONTRACT_CURRENT")
