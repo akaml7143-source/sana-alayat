@@ -39,11 +39,8 @@ once(
 
 # Add the logo and book metadata as page chrome, not as part of the Quran text.
 once(
-    "                              children: [\n                                Padding(\n                                  padding: const EdgeInsets.fromLTRB(8, 34, 8, 34),",
-    """                              clipBehavior: Clip.none,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(8, 34, 8, 34),""",
+    "child: Stack(\n                              children: [",
+    "child: Stack(\n                              clipBehavior: Clip.none,\n                              children: [",
     "page stack unclipped for logo",
 )
 
