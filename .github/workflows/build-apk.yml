@@ -994,6 +994,28 @@ jobs:
           set -euo pipefail
           python3 scripts/apply_mushaf_reference_design.py
           python3 scripts/test_mushaf_reference_design.py
+          # The reference design moves the page number inside the printed page.
+          # Update the generated contract that still expects the old outer footer.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/verify_feature_contracts.py")
+          source = path.read_text(encoding="utf-8")
+          old_token = "_arabicPageDigits(widget.page)"
+          new_token = "_arabicPageDigits(index + 1)"
+          message = "Arabic page number is missing from the Mushaf footer"
+          if message in source:
+              if old_token in source:
+                  source = source.replace(old_token, new_token)
+              if message in source:
+                  source = source.replace(
+                      message,
+                      "Arabic page number is rendered inside the printed Mushaf page",
+                  )
+              if new_token not in source:
+                  raise SystemExit("Could not align the page-number contract with the in-page design")
+              path.write_text(source, encoding="utf-8")
+              print("IN_PAGE_ARABIC_PAGE_NUMBER_CONTRACT_OK")
+          PY
 
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
