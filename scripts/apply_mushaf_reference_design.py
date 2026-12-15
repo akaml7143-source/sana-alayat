@@ -33,7 +33,7 @@ source = source[:start] + header + source[end:]
 # Mushaf package still paints every verse from its own 604-page text layout.
 once(
     "                                  padding: const EdgeInsets.all(8),",
-    "                                  padding: const EdgeInsets.fromLTRB(8, 34, 8, 34),",
+    "                                  padding: const EdgeInsets.fromLTRB(8, 44, 8, 34),",
     "printed-page text safe area",
 )
 
@@ -166,8 +166,8 @@ overlay = """                                Positioned(
                                   ),
                                 ),
                                 Positioned(
-                                  top: 8,
-                                  right: 8,
+                                  top: 7,
+                                  left: 49,
                                   child: PopupMenuButton<String>(
                                     tooltip: 'القائمة',
                                     icon: const Icon(
@@ -261,6 +261,8 @@ for token in (
 ):
     if token not in source:
         raise SystemExit("Mushaf reference design contract missing: " + token)
+
+Path("scripts/test_mushaf_reference_design.py").write_text("from pathlib import Path\nimport unittest\n\nclass MushafReferenceDesignTest(unittest.TestCase):\n    def test_reference_chrome_is_present_without_changing_quran_data(self):\n        source = Path(\"lib/widgets/mushaf_page.dart\").read_text(encoding=\"utf-8\")\n        for token in (\n            \"Color(0xFF171411)\", \"ap_icon.png\",\n            \"Icons.bookmark_add_outlined\", \"_arabicPageDigits(index + 1)\",\n            \"سورة $_surahTitle\", \"البحث في القرآن\", \"إعدادات المصحف\",\n            \"padding: const EdgeInsets.fromLTRB(8, 44, 8, 34)\",\n        ):\n            self.assertIn(token, source)\n        self.assertIn(\"mushaf.MushafPage(\", source)\n        self.assertIn(\"onAyahLongPress: _ayahLongPressed\", source)\n        self.assertIn(\"onAyahTap: _ayahTapped\", source)\n\nif __name__ == \"__main__\":\n    unittest.main()\n", encoding="utf-8")
 
 print("MUSHAF_REFERENCE_DESIGN_OK")
 print("Applied: dark surround, ivory printed page, centered logo, bookmark,")
