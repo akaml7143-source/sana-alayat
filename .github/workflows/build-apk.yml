@@ -440,9 +440,12 @@ jobs:
           source = path.read_text(encoding="utf-8")
           old = 'require("clip?ayah=$ayah" in source, "Direct per-ayah audio clip endpoint is missing")'
           new = 'require("husaryAyahClipUri(surah, ayah)" in source, "Direct per-ayah audio clip endpoint is missing")'
-          if source.count(old) != 1:
-              raise SystemExit("Could not update the legacy per-ayah audio URL contract exactly once")
-          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          if source.count(old) == 1:
+              source = source.replace(old, new, 1)
+          elif new not in source:
+              raise SystemExit("Could not verify the centralized per-ayah audio URL contract")
+          path.write_text(source, encoding="utf-8")
+          print("PER_AYAH_AUDIO_CONTRACT_CURRENT")
           PY
 
       - name: Stabilize Waqf lesson widget regression test
