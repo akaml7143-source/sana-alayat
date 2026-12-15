@@ -912,7 +912,8 @@ jobs:
       - name: Apply December 17 Mushaf, search, audio, quiz and school refinements
         run: |
           set -euo pipefail
-          base64 --decode scripts/patch_dec17_mushaf_search_audio_quiz_school.xz.b64 > /tmp/patch_dec17.py.xz
+          cat scripts/patch_dec17_parts/part-*.b64 > /tmp/patch_dec17.xz.b64
+          base64 --decode /tmp/patch_dec17.xz.b64 > /tmp/patch_dec17.py.xz
           xz -t /tmp/patch_dec17.py.xz
           xz -dc /tmp/patch_dec17.py.xz > /tmp/patch_dec17.py
           python3 -m py_compile /tmp/patch_dec17.py
