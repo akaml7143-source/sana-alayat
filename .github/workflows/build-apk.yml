@@ -909,6 +909,15 @@ jobs:
       - name: Apply December 16 Khatma, radio grouping, and school curriculum refinements
         run: python3 scripts/patch_dec16_khatma_school.py
 
+      - name: Apply December 17 Mushaf, search, audio, quiz and school refinements
+        run: |
+          set -euo pipefail
+          base64 --decode scripts/patch_dec17_mushaf_search_audio_quiz_school.xz.b64 > /tmp/patch_dec17.py.xz
+          xz -t /tmp/patch_dec17.py.xz
+          xz -dc /tmp/patch_dec17.py.xz > /tmp/patch_dec17.py
+          python3 -m py_compile /tmp/patch_dec17.py
+          python3 /tmp/patch_dec17.py
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
@@ -926,6 +935,11 @@ jobs:
             test/firdaws_waqf_ibtida_test.dart
             test/firdaws_curriculum_test.dart
             test/khatma_school_refinements_test.dart
+            test/search_index_test.dart
+            test/mushaf_zoom_stability_test.dart
+            test/audio_library_structure_test.dart
+            test/quiz_question_bank_test.dart
+            test/firdaws_class_details_test.dart
             test/quick_questions_cards_test.dart
             test/ayah_audio_utils_test.dart
             test/mushaf_text_integrity_test.dart
@@ -1049,6 +1063,11 @@ jobs:
           flutter test test/quick_questions_cards_test.dart --no-pub
           flutter test test/ayah_audio_utils_test.dart --no-pub
           flutter test test/mushaf_ui_refinements_test.dart --no-pub
+          flutter test test/search_index_test.dart --no-pub
+          flutter test test/mushaf_zoom_stability_test.dart --no-pub
+          flutter test test/audio_library_structure_test.dart --no-pub
+          flutter test test/quiz_question_bank_test.dart --no-pub
+          flutter test test/firdaws_class_details_test.dart --no-pub
 
       - name: Build release APK
         run: |
