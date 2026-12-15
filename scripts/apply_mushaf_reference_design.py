@@ -257,7 +257,7 @@ for token in (
     "سورة $_surahTitle",
     "البحث في القرآن",
     "إعدادات المصحف",
-    "padding: const EdgeInsets.fromLTRB(8, 34, 8, 34)",
+    "padding: const EdgeInsets.fromLTRB(8, 44, 8, 34)",
 ):
     if token not in source:
         raise SystemExit("Mushaf reference design contract missing: " + token)
