@@ -958,6 +958,12 @@ jobs:
           path.write_text(source, encoding='utf-8')
           PY
 
+      - name: Apply approved printed Mushaf reference design
+        run: |
+          set -euo pipefail
+          python3 scripts/apply_mushaf_reference_design.py
+          python3 scripts/test_mushaf_reference_design.py
+
       - name: Verify requested radio, tafsir, and ayah-action contracts
         run: python3 scripts/verify_feature_contracts.py
 
