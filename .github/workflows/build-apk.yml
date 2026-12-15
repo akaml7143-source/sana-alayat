@@ -919,17 +919,28 @@ jobs:
               expect(sheetStyle, contains("fontFamily: 'KFGQPCUthmanicHafsV22'"));
             });
           
-            test('page number is plain and positioned at the end of the footer',
+            test('page number is plain and printed inside the Mushaf page',
                 () async {
               final source =
                   await File('lib/widgets/mushaf_page.dart').readAsString();
+              final pageNumberPosition =
+                  source.indexOf('_arabicPageDigits(index + 1)');
               final sliderPosition = source.indexOf('child: Slider(');
-              final numberPosition = source.indexOf(
-                'Center(\n                    child: Text(\n                      _arabicPageDigits(widget.page)',
-              );
+              final numberSection = pageNumberPosition < 0
+                  ? ''
+                  : source.substring(
+                      pageNumberPosition > 900
+                          ? pageNumberPosition - 900
+                          : 0,
+                      pageNumberPosition,
+                    );
           
-              expect(sliderPosition, greaterThanOrEqualTo(0));
-              expect(numberPosition, greaterThan(sliderPosition));
+              expect(pageNumberPosition, greaterThanOrEqualTo(0));
+              expect(numberSection, contains('Positioned('));
+              expect(numberSection, contains('bottom: 3'));
+              expect(numberSection, contains('BorderRadius.circular(18)'));
+              expect(sliderPosition, greaterThan(pageNumberPosition));
+              expect(source, isNot(contains('_arabicPageDigits(widget.page)')));
             });
           }
           '''
