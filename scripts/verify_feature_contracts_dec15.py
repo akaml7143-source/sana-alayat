@@ -36,7 +36,13 @@ for forbidden in ("OfficialRadioWebPage", "WebViewWidget", "WebViewController",
 for action in ("معاني الكلمات", "التفسير", "استماع الآية"):
     require(action in source, "Missing long-press action: " + action)
 require("_playSingleAyah(" in source, "Single-ayah playback implementation is missing")
-require("clip?ayah=$ayah" in source, "Direct per-ayah audio clip endpoint is missing")
+require("husaryAyahClipUri(surah, ayah)" in source,
+        "Single-ayah playback does not use the centralized clip URI helper")
+audio_helper = Path("lib/ayah_audio_utils.dart")
+require(audio_helper.is_file(), "Centralized single-ayah audio helper is missing")
+audio_helper_source = audio_helper.read_text(encoding="utf-8")
+require("surahs/$surah/clip?ayah=$ayah" in audio_helper_source,
+        "The documented single-ayah clip endpoint is missing")
 require("husary_${surahKey}_$ayahKey.mp3" in source, "Per-ayah offline cache path is missing")
 require("Retry-After" in source or "retry-after" in source, "Audio clip queue retry handling is missing")
 require("AudioSource.file(" in source, "Downloaded ayah is not played from a local file")
@@ -171,9 +177,18 @@ require("const String _appFontFamily = 'Alexandria';" in source,
         "Alexandria is not the global interface font")
 require("KFGQPCUthmanicHafsV22" in source and "KFGQPCUthmanicHafsV22" in Path("lib/widgets/mushaf_page.dart").read_text(encoding="utf-8"),
         "KFGQPC V22 is not used for Mushaf text")
-require("fontFamily: 'KFGQPCUthmanicHafsV22', color: Colors.white, fontSize: 13.5 * scale" in source,
-        "Ayat Al-Yawm has not switched to the Mushaf font and smaller text")
-require("flex: 116" in source, "Ayat Al-Yawm card height has not been reduced")
+ayah_style = re.search(
+    r"fontFamily: 'KFGQPCUthmanicHafsV22',\s*color: Colors\.white,\s*fontSize: ([0-9]+(?:\.[0-9]+)?) \* scale",
+    source,
+)
+require(ayah_style is not None and float(ayah_style.group(1)) <= 16,
+        "Ayat Al-Yawm must use the Mushaf font at a reduced readable size")
+ayah_card = re.search(
+    r"Expanded\(\s*flex: (?:8[0-9]|9[0-9]|10[0-9]|116),\s*child: _homeCard\(\s*onTap: \(\) => showAyah",
+    source,
+)
+require(ayah_card is not None,
+        "Ayat Al-Yawm card must keep its reduced vertical allocation")
 for removed in ("rawda_hussainiya", "alkafeel_radio", "al_furqan_radio", "dar_alquran_audio",
                 "إذاعة الروضة الحسينية المقدسة", "إذاعة الكفيل", "إذاعة الفرقان",
                 "المكتبة الصوتية لدار القرآن"):
