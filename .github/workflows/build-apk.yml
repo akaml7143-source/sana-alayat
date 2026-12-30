@@ -49,6 +49,9 @@ jobs:
           mkdir -p /tmp/plain-madinah
           unzip -q /tmp/plain_madinah_bundle.zip -d /tmp/plain-madinah
           cp /tmp/plain-madinah/scripts/*.py scripts/
+          # The archive includes an older APK verifier that still requires tafsir assets.
+          # Restore the reviewed verifier after archive scripts so removed tafsir is not required.
+          cp /tmp/sana-build-scripts/verify_clean_apk.py scripts/verify_clean_apk.py
           mkdir -p templates
           cp /tmp/plain-madinah/templates/*.dart templates/
           cp /tmp/plain-madinah/DATA_SOURCES.md DATA_SOURCES.md
