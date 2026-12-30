@@ -88,48 +88,81 @@ new_builder = """      builder: (sheetContext) => SafeArea(
 main = main[:builder_start] + new_builder + main[builder_end + len("\n      },"):]
 main = main.replace("import 'package:sqflite/sqflite.dart';\n", "")
 main = main.replace("سؤال بلا نص أو تفسير:", "سؤال بلا نص أو شرح:")
-# Keep the quiz interaction regression stable across template revisions.
-# The page itself is scrollable; the test must reveal a choice before tapping and
-# reveal the progression action after feedback appears. Make this patch idempotent.
+# Replace template quiz tests with one stable interaction test. The test scrolls
+# the chosen answer and the progression action into view before tapping.
 quiz_test_path = root / "test/quick_questions_cards_test.dart"
 if not quiz_test_path.is_file():
     raise SystemExit("The quiz responsive-layout regression test is missing")
-quiz_test = quiz_test_path.read_text(encoding="utf-8")
+quiz_test_source = r'''import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sana_alayat/main.dart'
+    show QuickQuestionsPage, QuizSessionPage, prefs;
 
-tap_line = "      await tester.tap(answerChoiceFinder.first);\\n"
-visible_tap = (
-    "      await tester.ensureVisible(answerChoiceFinder.first);\\n"
-    "      await tester.pumpAndSettle();\\n"
-    + tap_line
-)
-if "await tester.ensureVisible(answerChoiceFinder.first);" not in quiz_test:
-    if quiz_test.count(tap_line) != 1:
-        raise SystemExit("Could not safely locate the quiz answer tap")
-    quiz_test = quiz_test.replace(tap_line, visible_tap, 1)
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-next_finder = "      final nextButton = find.text('السؤال التالي');\\n"
-next_expect = "      expect(find.text('السؤال التالي'), findsOneWidget,"
-if next_finder not in quiz_test:
-    if quiz_test.count(next_expect) != 1:
-        raise SystemExit("Could not safely locate the quiz progression assertion")
-    quiz_test = quiz_test.replace(
-        next_expect,
-        next_finder + "      expect(nextButton, findsOneWidget,",
-        1,
-    )
+  testWidgets('quiz cards open 15-question sessions and allow progression',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
 
-visibility_line = "      await tester.ensureVisible(nextButton);"
-if visibility_line not in quiz_test:
-    reason_line = "          reason: 'Selecting an answer must produce feedback and enable progression');"
-    if quiz_test.count(reason_line) != 1:
-        raise SystemExit("Could not safely locate the quiz progression reason")
-    quiz_test = quiz_test.replace(
-        reason_line,
-        reason_line + "\\n      await tester.ensureVisible(nextButton);\\n      await tester.pumpAndSettle();",
-        1,
-    )
+    await tester.pumpWidget(const MaterialApp(home: QuickQuestionsPage()));
+    await tester.pumpAndSettle();
 
-quiz_test_path.write_text(quiz_test, encoding="utf-8")
+    const titles = <String>[
+      'أسئلة أحكام التلاوة والتجويد',
+      'أسئلة الحفظ',
+      'أسئلة عامة عن القرآن',
+    ];
+
+    for (final title in titles) {
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.text(title).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QuizSessionPage), findsOneWidget);
+      expect(find.textContaining(' / ١٥'), findsOneWidget);
+
+      final answers = find.byWidgetPredicate((widget) {
+        if (widget is! InkWell) return false;
+        final key = widget.key;
+        return key is ValueKey<String> &&
+            key.value.startsWith('quiz-answer-');
+      });
+      expect(answers.evaluate().length, inInclusiveRange(2, 4));
+
+      final firstAnswer = answers.first;
+      await tester.ensureVisible(firstAnswer);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getRect(firstAnswer).center);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('إجابة صحيحة'), findsOneWidget,
+          reason: 'Choosing an answer must display immediate feedback');
+
+      final next = find.text('السؤال التالي');
+      expect(next, findsOneWidget,
+          reason: 'Feedback must enable moving to the next question');
+      await tester.ensureVisible(next);
+      await tester.pumpAndSettle();
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('السؤال ٢ / ١٥'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+}
+'''
+quiz_test_path.write_text(quiz_test_source, encoding="utf-8")
+
 main_path.write_text(main, encoding="utf-8")
 
 # Move non-essential audio-service setup out of the critical app-launch path.
