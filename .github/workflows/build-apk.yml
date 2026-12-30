@@ -1237,11 +1237,17 @@ jobs:
 
       - name: Verify application starts on Android without network
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
-          target: google_apis
+          target: google_atd
           arch: x86_64
           profile: pixel_2
+          cores: 4
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-boot-timeout: 600
           disable-animations: true
           script: |
             set -euo pipefail
