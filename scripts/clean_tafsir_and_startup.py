@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Remove every embedded tafsir component and install the offline recitation engine."""
+from pathlib import Path
+import re
+import shutil
+
+root = Path.cwd()
+main_path = root / "lib/main.dart"
+main = main_path.read_text(encoding="utf-8")
+
+# Remove the complete tafsir and inline-word-meaning module.
+start_marker = "// ---------- التفسير ومعاني الكلمات ----------"
+end_marker = "// ---------- المصحف ----------"
+start = main.find(start_marker)
+end = main.find(end_marker, start + 1) if start >= 0 else -1
+if start >= 0:
+    if end < 0:
+        raise SystemExit("Could not find the end of the tafsir module")
+    main = main[:start] + main[end:]
+
+# Remove the old inline meanings / tafsir actions from the ayah long-press sheet.
+select_start = main.find("  Future<void> select(int s, int v) async {")
+if select_start < 0:
+    raise SystemExit("Could not find the ayah action sheet")
+builder_start = main.find("      builder: (sheetContext) {", select_start)
+builder_end = main.find("\n      },\n    );", builder_start) if builder_start >= 0 else -1
+if builder_start < 0 or builder_end < 0:
+    raise SystemExit("Could not isolate the ayah action sheet builder")
+new_builder = """      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            4,
+            16,
+            16 + MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.copy),
+                title: const Text('نسخ الآية'),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.share),
+                title: const Text('مشاركة'),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  await SharePlus.instance.share(ShareParams(text: text));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.headphones_rounded),
+                title: const Text('استماع الآية'),
+                subtitle: const Text('محمود خليل الحصري • حفص عن عاصم'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  unawaited(_playSingleAyah(s, v));
+                },
+              ),
+            ],
+          ),
+        ),
+      ),"""
+main = main[:builder_start] + new_builder + main[builder_end + len("\n      },"):]
+main = main.replace("import 'package:sqflite/sqflite.dart';\n", "")
+main = main.replace("سؤال بلا نص أو تفسير:", "سؤال بلا نص أو شرح:")
+main_path.write_text(main, encoding="utf-8")
+
+# Move non-essential audio-service setup out of the critical app-launch path.
+main = main_path.read_text(encoding="utf-8")
+old_main = """Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.sanaalayat.quran_radio.audio',
+    androidNotificationChannelName: 'إذاعات القرآن الكريم',
+    androidNotificationOngoing: true,
+  );
+  prefs = await SharedPreferences.getInstance();
+  await QuranUsageStats.instance.initialize(prefs, quranRadioPlayer);
+  mode.value = prefs.getString('mode') ??
+      ((prefs.getBool('night') ?? false) ? 'dark' : 'light');
+  done.value = (prefs.getStringList('done') ?? const <String>[])
+      .map(int.tryParse)
+      .whereType<int>()
+      .where((page) => page >= 1 && page <= totalPages)
+      .toSet();
+  runApp(const App());
+}"""
+new_main = """Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Preferences required by the existing UI are loaded before the first frame.
+  prefs = await SharedPreferences.getInstance();
+  mode.value = prefs.getString('mode') ??
+      ((prefs.getBool('night') ?? false) ? 'dark' : 'light');
+  done.value = (prefs.getStringList('done') ?? const <String>[])
+      .map(int.tryParse)
+      .whereType<int>()
+      .where((page) => page >= 1 && page <= totalPages)
+      .toSet();
+
+  // Never let optional radio services prevent the Quran reader from opening.
+  runApp(const App());
+  unawaited(_initializeUsageStatsSafely());
+  unawaited(_ensureAudioBackground());
+}
+
+Future<void> _initializeUsageStatsSafely() async {
+  try {
+    await QuranUsageStats.instance.initialize(prefs, quranRadioPlayer);
+  } catch (error, stack) {
+    debugPrint('Usage statistics initialization skipped: $error\\n$stack');
+  }
+}
+
+Future<void>? _audioBackgroundInitialization;
+
+Future<void> _ensureAudioBackground() {
+  return _audioBackgroundInitialization ??= JustAudioBackground.init(
+    androidNotificationChannelId: 'com.sanaalayat.quran_radio.audio',
+    androidNotificationChannelName: 'إذاعات القرآن الكريم',
+    androidNotificationOngoing: true,
+  ).catchError((Object error) {
+    // Radio controls may be unavailable, but reading must remain usable.
+    debugPrint('Background radio service initialization skipped: $error');
+  });
+}"""
+if old_main not in main:
+    raise SystemExit("Startup sequence did not match the expected reviewed version")
+main = main.replace(old_main, new_main, 1)
+
+# Initialize the background audio service only when the user opens a stream.
+play_anchor = "  Future<void> _playStation(_QuranRadioStation station) async {"
+if play_anchor in main:
+    main = main.replace(
+        play_anchor,
+        play_anchor + "\n    await _ensureAudioBackground();",
+        1,
+    )
+else:
+    raise SystemExit("Could not locate the Quran radio play method")
+main_path.write_text(main, encoding="utf-8")
+
+# Remove obsolete package dependencies and all tafsir asset declarations.
+pubspec_path = root / "pubspec.yaml"
+pubspec = pubspec_path.read_text(encoding="utf-8")
+lines = pubspec.splitlines()
+lines = [
+    line for line in lines
+    if not re.match(r"^\s*(quran_tarteel|sqflite)\s*:", line)
+    and "assets/tafsir/" not in line
+]
+pubspec = "\n".join(lines) + "\n"
+if not re.search(r"^\s{2}recite_quran\s*:", pubspec, re.M):
+    pubspec = pubspec.replace("  quran: 1.4.1\n", "  quran: 1.4.1\n  recite_quran: ^1.0.5\n  permission_handler: ^13.0.1\n", 1)
+if "recite_quran:" not in pubspec or "permission_handler:" not in pubspec:
+    raise SystemExit("Could not install the offline recitation dependencies")
+model_asset = "    - assets/model/zipformer_p_arabic_v3.int8.onnx"
+if model_asset not in pubspec:
+    assets_anchor = "  assets:\n"
+    if assets_anchor not in pubspec:
+        raise SystemExit("Could not locate Flutter assets section")
+    pubspec = pubspec.replace(assets_anchor, assets_anchor + model_asset + "\n", 1)
+pubspec_path.write_text(pubspec, encoding="utf-8")
+
+# Purge copied books, indexes, SQLite databases and licence files from the app tree.
+for path in list(root.rglob("*")):
+    if path.is_dir() and path.name.lower() == "tafsir":
+        shutil.rmtree(path, ignore_errors=False)
+
+# Tafsir-only widget tests are no longer relevant and must not compile against removed pages.
+for test_path in (root / "test").glob("*.dart"):
+    text = test_path.read_text(encoding="utf-8")
+    if re.search(r"TafsirReaderPage|EmbeddedShiaTafsir|LocalArabicTafsir|tafsir_page_test|embedded_tafsir", text, re.I):
+        test_path.unlink()
+
+# Keep project documentation focused on the remaining Quran renderer and offline tracker.
+data_sources = root / "DATA_SOURCES.md"
+if data_sources.exists():
+    text = data_sources.read_text(encoding="utf-8")
+    first = text.find("## التفاسير ومعاني الكلمات")
+    last = text.find("## الوقف والابتداء", first + 1) if first >= 0 else -1
+    if first >= 0 and last >= 0:
+        text = text[:first] + text[last:]
+    text += (
+        "\n\n## متابعة التلاوة دون اتصال\n"
+        "- يستخدم التطبيق محرك recite_quran المحلي، دون مفتاح API أو تسجيل دخول.\n"
+        "- نموذج Zipformer العربي مضمّن في حزمة Android ويُستخرج إلى مساحة التطبيق عند أول تهيئة.\n"
+        "- تُحلّل المقاطع الصوتية على الجهاز؛ لا يُرفع صوت المستخدم إلى خادم.\n"
+        "- التقييم الآلي مساعد تدريبي وقد يخطئ، ولا يغني عن العرض على معلّم متقن.\n"
+    )
+    data_sources.write_text(text, encoding="utf-8")
+
+# A clean source tree must contain no tafsir UI, database package, or remote SDK identifiers.
+for forbidden in ("quran_tarteel", "QURANLAB_KEY", "assets/tafsir/", "TafsirReaderPage", "EmbeddedShiaTafsir"):
+    for check_path in [main_path, pubspec_path, root / "lib/recitation_tracking_page.dart"]:
+        if check_path.exists() and forbidden in check_path.read_text(encoding="utf-8"):
+            raise SystemExit(f"Residual removed-feature reference in {check_path}: {forbidden}")
+if (root / "assets/tafsir").exists():
+    raise SystemExit("Tafsir assets directory remains after cleanup")
+
+print("TAFSIR_PURGE_AND_STARTUP_HARDENING_OK")
