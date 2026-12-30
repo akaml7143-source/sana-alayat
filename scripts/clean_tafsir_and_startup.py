@@ -87,7 +87,6 @@ new_builder = """      builder: (sheetContext) => SafeArea(
       ),"""
 main = main[:builder_start] + new_builder + main[builder_end + len("\n      },"):]
 main = main.replace("import 'package:sqflite/sqflite.dart';\n", "")
-main = main.replace("import 'dart:math' show min, Random;", "import 'dart:math' show Random;")
 main = main.replace("سؤال بلا نص أو تفسير:", "سؤال بلا نص أو شرح:")
 main_path.write_text(main, encoding="utf-8")
 
