@@ -131,6 +131,8 @@ new_main = """Future<void> main() async {
 
 Future<void> _initializeUsageStatsSafely() async {
   try {
+    // Reuse the same initialization future so stats never race radio setup.
+    await _ensureAudioBackground();
     await QuranUsageStats.instance.initialize(prefs, quranRadioPlayer);
   } catch (error, stack) {
     debugPrint('Usage statistics initialization skipped: $error\\n$stack');
