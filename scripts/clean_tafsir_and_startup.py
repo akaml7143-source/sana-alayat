@@ -177,8 +177,19 @@ lines = [
 pubspec = "\n".join(lines) + "\n"
 if not re.search(r"^\s{2}recite_quran\s*:", pubspec, re.M):
     pubspec = pubspec.replace("  quran: 1.4.1\n", "  quran: 1.4.1\n  recite_quran: ^1.0.5\n  permission_handler: ^13.0.1\n", 1)
-if "recite_quran:" not in pubspec or "permission_handler:" not in pubspec:
-    raise SystemExit("Could not install the offline recitation dependencies")
+# Keep the permission plugin on the compatible Android 36 line.
+# permission_handler 13.x pulls a platform plugin with a compileSdk 37
+# requirement that is not supported by this Flutter/Android toolchain.
+pubspec, permission_count = re.subn(
+    r"(?m)^  permission_handler\s*:\s*.*$",
+    "  permission_handler: ^12.0.3",
+    pubspec,
+    count=1,
+)
+if permission_count != 1:
+    raise SystemExit("Could not pin the microphone permission plugin to 12.0.3")
+if "recite_quran:" not in pubspec or "permission_handler: ^12.0.3" not in pubspec:
+    raise SystemExit("Offline recitation dependencies are not pinned correctly")
 model_asset = "    - assets/model/zipformer_p_arabic_v3.int8.onnx"
 if model_asset not in pubspec:
     assets_anchor = "  assets:\n"
