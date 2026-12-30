@@ -166,74 +166,159 @@ if play_anchor in main:
 else:
     raise SystemExit("Could not locate the Quran radio play method")
 
-# Keep the quiz page usable on compact phones and landscape screens.
-# The old Expanded + fixed choice column overflowed when question text was long.
-quiz_column = """              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: ["""
-quiz_scroll_column = """              : SingleChildScrollView(
-                  child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: ["""
-if main.count(quiz_column) != 1:
-    raise SystemExit("Could not isolate the quiz question layout")
-main = main.replace(quiz_column, quiz_scroll_column, 1)
+# Render the complete quiz session in a single scrollable list.
+# This removes vertical Flex overflow on short screens and in landscape mode.
+quiz_class = main.find("class QuizSessionPage")
+quiz_build = main.find("  @override\n  Widget build(BuildContext context) {", quiz_class)
+quiz_color = main.find("  Color _optionColor", quiz_build)
+if quiz_class < 0 or quiz_build < 0 or quiz_color < 0:
+    raise SystemExit("Could not isolate the quiz session build method")
 
-old_prompt = """                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Card(
-                          margin: EdgeInsets.zero,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              question.prompt,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 19, height: 1.8, fontFamily: _appFontFamily),
+new_quiz_build = r"""  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final question = _questions[_index];
+    return Scaffold(
+      appBar: AppBar(title: Text(_title)),
+      body: SafeArea(
+        child: _finished
+            ? Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.emoji_events_outlined, size: 62, color: gold),
+                      const SizedBox(height: 12),
+                      const Text('انتهى الاختبار', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text('درجتك: {{arabicDigits(_score)}} من {{arabicDigits(_questions.length)}}', style: const TextStyle(fontSize: 20)),
+                      const SizedBox(height: 8),
+                      Text('مجموع نقاطك: {{arabicDigits(_totalPoints)}}'),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: _newQuiz,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('أسئلة جديدة'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('العودة إلى أقسام الاختبار'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          question.category,
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: teal),
+                        ),
+                      ),
+                      Text('السؤال {{arabicDigits(_index + 1)}} / {{arabicDigits(_questions.length)}}'),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: LinearProgressIndicator(
+                      value: (_index + (_answered ? 1 : 0)) / _questions.length,
+                      minHeight: 7,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'النقاط الصحيحة: {{arabicDigits(_score)}}   •   مجموع نقاطك: {{arabicDigits(_totalPoints)}}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        question.prompt,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          height: 1.8,
+                          fontFamily: _appFontFamily,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final option in question.options)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Material(
+                        color: _optionColor(option, colors),
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          key: ValueKey<String>('quiz-answer-$_index-$option'),
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () => _choose(option),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: _answered && option == question.answer
+                                    ? teal
+                                    : colors.outlineVariant,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    option,
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                if (_answered && option == question.answer)
+                                  const Icon(Icons.check_circle, color: teal),
+                                if (_answered && option == _selected && option != question.answer)
+                                  const Icon(Icons.info_outline_rounded, color: Color(0xFF567783)),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                    ),"""
-new_prompt = """                    Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          question.prompt,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 19, height: 1.8, fontFamily: _appFontFamily),
-                        ),
+                    ),
+                  if (_answered) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      _selected == question.answer
+                          ? 'إجابة صحيحة، لك نقطة واحدة.'
+                          : 'الإجابة الصحيحة: {{question.answer}}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: _selected == question.answer ? teal : const Color(0xFF567783),
                       ),
-                    ),"""
-if main.count(old_prompt) != 1:
-    raise SystemExit("Could not isolate the quiz prompt card")
-main = main.replace(old_prompt, new_prompt, 1)
+                    ),
+                    const SizedBox(height: 4),
+                    Text(question.explanation, style: const TextStyle(fontSize: 12, height: 1.5)),
+                    const SizedBox(height: 7),
+                    FilledButton(
+                      onPressed: _next,
+                      child: Text(_index == _questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'),
+                    ),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
 
-old_close = """                    ],
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-}"""
-new_close = """                    ],
-                  ],
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
-}"""
-quiz_start = main.find("class QuizSessionPage")
-quiz_end = main.find("// ---------- الإعدادات الموحدة ----------", quiz_start)
-if quiz_start < 0 or quiz_end < 0:
-    raise SystemExit("Could not locate the end of the quiz page")
-quiz_source = main[quiz_start:quiz_end]
-if quiz_source.count(old_close) != 1:
-    raise SystemExit("Could not isolate quiz scroll view closing widgets")
-main = main[:quiz_start] + quiz_source.replace(old_close, new_close, 1) + main[quiz_end:]
+"""
+new_quiz_build = new_quiz_build.replace("{{", ").replace(}", "}")
+main = main.substring(0, quiz_build) + new_quiz_build + "\n" + main.substring(quiz_color)
 
 main_path.write_text(main, encoding="utf-8")
 
