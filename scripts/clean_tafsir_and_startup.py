@@ -110,7 +110,7 @@ if quiz_test.count(old_next) != 1:
 quiz_test = quiz_test.replace(old_next, new_next, 1)
 old_next_scroll = "      final nextButton = find.text('السؤال التالي');\n"
 new_next_scroll = (
-    "      await tester.drag(find.byType(ListView).first, const Offset(0, -900));\n"
+    "      await tester.drag(find.byType(ListView).last, const Offset(0, -900));\n"
     "      await tester.pumpAndSettle();\n"
     "      final nextButton = find.text('السؤال التالي');\n"
 )
