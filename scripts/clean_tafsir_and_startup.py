@@ -94,17 +94,17 @@ quiz_test_path = root / "test/quick_questions_cards_test.dart"
 if not quiz_test_path.is_file():
     raise SystemExit("The quiz responsive-layout regression test is missing")
 quiz_test = quiz_test_path.read_text(encoding="utf-8")
-old_tap = "      await tester.tap(answerChoiceFinder.first);\\n"
+old_tap = "      await tester.tap(answerChoiceFinder.first);\n"
 new_tap = (
-    "      await tester.ensureVisible(answerChoiceFinder.first);\\n"
-    "      await tester.pumpAndSettle();\\n"
-    "      await tester.tap(answerChoiceFinder.first);\\n"
+    "      await tester.ensureVisible(answerChoiceFinder.first);\n"
+    "      await tester.pumpAndSettle();\n"
+    "      await tester.tap(answerChoiceFinder.first);\n"
 )
 if quiz_test.count(old_tap) != 1:
     raise SystemExit("Could not locate the quiz answer tap in the regression test")
 quiz_test = quiz_test.replace(old_tap, new_tap, 1)
 old_next = "      expect(find.text('السؤال التالي'), findsOneWidget,"
-new_next = "      final nextButton = find.text('السؤال التالي');\\n      expect(nextButton, findsOneWidget,"
+new_next = "      final nextButton = find.text('السؤال التالي');\n      expect(nextButton, findsOneWidget,"
 if quiz_test.count(old_next) != 1:
     raise SystemExit("Could not locate the quiz progression assertion")
 quiz_test = quiz_test.replace(old_next, new_next, 1)
@@ -113,7 +113,7 @@ if quiz_test.count(test_anchor) != 1:
     raise SystemExit("Could not locate the quiz progression reason")
 quiz_test = quiz_test.replace(
     test_anchor,
-    test_anchor + "\\n      await tester.ensureVisible(nextButton);\\n      await tester.pumpAndSettle();",
+    test_anchor + "\n      await tester.ensureVisible(nextButton);\n      await tester.pumpAndSettle();",
     1,
 )
 quiz_test_path.write_text(quiz_test, encoding="utf-8")
