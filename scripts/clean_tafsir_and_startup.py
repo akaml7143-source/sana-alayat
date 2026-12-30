@@ -165,6 +165,76 @@ if play_anchor in main:
     )
 else:
     raise SystemExit("Could not locate the Quran radio play method")
+
+# Keep the quiz page usable on compact phones and landscape screens.
+# The old Expanded + fixed choice column overflowed when question text was long.
+quiz_column = """              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: ["""
+quiz_scroll_column = """              : SingleChildScrollView(
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: ["""
+if main.count(quiz_column) != 1:
+    raise SystemExit("Could not isolate the quiz question layout")
+main = main.replace(quiz_column, quiz_scroll_column, 1)
+
+old_prompt = """                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              question.prompt,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 19, height: 1.8, fontFamily: _appFontFamily),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),"""
+new_prompt = """                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          question.prompt,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 19, height: 1.8, fontFamily: _appFontFamily),
+                        ),
+                      ),
+                    ),"""
+if main.count(old_prompt) != 1:
+    raise SystemExit("Could not isolate the quiz prompt card")
+main = main.replace(old_prompt, new_prompt, 1)
+
+old_close = """                    ],
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}"""
+new_close = """                    ],
+                  ],
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}"""
+quiz_start = main.find("class QuizSessionPage")
+quiz_end = main.find("// ---------- الإعدادات الموحدة ----------", quiz_start)
+if quiz_start < 0 or quiz_end < 0:
+    raise SystemExit("Could not locate the end of the quiz page")
+quiz_source = main[quiz_start:quiz_end]
+if quiz_source.count(old_close) != 1:
+    raise SystemExit("Could not isolate quiz scroll view closing widgets")
+main = main[:quiz_start] + quiz_source.replace(old_close, new_close, 1) + main[quiz_end:]
+
 main_path.write_text(main, encoding="utf-8")
 
 # Remove obsolete package dependencies and all tafsir asset declarations.
