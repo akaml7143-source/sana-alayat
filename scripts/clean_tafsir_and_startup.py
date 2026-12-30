@@ -108,6 +108,15 @@ new_next = "      final nextButton = find.text('السؤال التالي');\n  
 if quiz_test.count(old_next) != 1:
     raise SystemExit("Could not locate the quiz progression assertion")
 quiz_test = quiz_test.replace(old_next, new_next, 1)
+old_next_scroll = "      final nextButton = find.text('السؤال التالي');\\n"
+new_next_scroll = (
+    "      await tester.drag(find.byType(ListView).first, const Offset(0, -900));\\n"
+    "      await tester.pumpAndSettle();\\n"
+    "      final nextButton = find.text('السؤال التالي');\\n"
+)
+if quiz_test.count(old_next_scroll) != 1:
+    raise SystemExit("Could not locate the quiz progression finder")
+quiz_test = quiz_test.replace(old_next_scroll, new_next_scroll, 1)
 test_anchor = "          reason: 'Selecting an answer must produce feedback and enable progression');"
 if quiz_test.count(test_anchor) != 1:
     raise SystemExit("Could not locate the quiz progression reason")
