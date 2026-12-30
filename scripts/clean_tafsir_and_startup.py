@@ -317,8 +317,8 @@ new_quiz_build = r"""  @override
   }
 
 """
-new_quiz_build = new_quiz_build.replace("{{", ").replace(}", "}")
-main = main.substring(0, quiz_build) + new_quiz_build + "\n" + main.substring(quiz_color)
+new_quiz_build = new_quiz_build.replace("{{", "$" + "{").replace("}}", "}")
+main = main[:quiz_build] + new_quiz_build + "\n" + main[quiz_color:]
 
 main_path.write_text(main, encoding="utf-8")
 
