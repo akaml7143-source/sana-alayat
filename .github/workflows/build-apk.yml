@@ -1277,9 +1277,8 @@ jobs:
       - name: Build x86_64 debug APK for Android launch smoke test
         run: flutter build apk --debug --target-platform android-x64
 
-      - name: Android offline launch smoke test (emulator infrastructure is non-blocking)
+      - name: Verify application launches with internet disabled on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
         with:
           api-level: 35
           target: google_atd
@@ -1292,22 +1291,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set -euo pipefail
             adb logcat -c
             adb shell svc wifi disable || true
             adb shell svc data disable || true
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell monkey -p com.kamel.sana.sana_alayat 1
             sleep 12
-            app_pid="$(adb shell pidof com.kamel.sana.sana_alayat | tr -d '\\r')"
-            if [ -z "$app_pid" ]; then
-              echo "The app process did not remain alive after launch."
-              adb logcat -d -t 2500
-              exit 1
-            fi
-            if adb logcat -d -t 2500 | grep -E "FATAL EXCEPTION|Fatal signal|Unable to start activity"; then
-              echo "Android reported a fatal launch error."
-              exit 1
-            fi
-            echo "ANDROID_OFFLINE_LAUNCH_SMOKE_OK pid=$app_pid"
-
+            if ! adb shell pidof com.kamel.sana.sana_alayat | grep -Eq '[0-9]'; then echo "App process did not remain alive after offline launch"; adb logcat -d -t 2500; exit 1; fi
+            if adb logcat -d -t 2500 | grep -Eq "FATAL EXCEPTION|Fatal signal|Unable to start activity"; then echo "Android reported a fatal application launch error"; exit 1; fi
+            echo "ANDROID_OFFLINE_LAUNCH_SMOKE_OK"
