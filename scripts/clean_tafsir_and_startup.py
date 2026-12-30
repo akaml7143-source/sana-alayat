@@ -379,15 +379,23 @@ new_quiz_build = r"""  @override
                     ),
                     const SizedBox(height: 4),
                     Text(question.explanation, style: const TextStyle(fontSize: 12, height: 1.5)),
-                    const SizedBox(height: 7),
-                    FilledButton(
-                      onPressed: _next,
-                      child: Text(_index == _questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'),
-                    ),
+                    const SizedBox(height: 10),
                   ],
                 ],
               ),
       ),
+      bottomNavigationBar: _answered && !_finished
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton(
+                  onPressed: _next,
+                  child: Text(_index == _questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'),
+                ),
+              ),
+            )
+          : null,
     );
   }
 
