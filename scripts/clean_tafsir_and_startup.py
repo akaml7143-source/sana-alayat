@@ -170,8 +170,8 @@ else:
 # This removes vertical Flex overflow on short screens and in landscape mode.
 quiz_class = main.find("class QuizSessionPage")
 quiz_build = main.find("  @override\n  Widget build(BuildContext context) {", quiz_class)
-quiz_color = main.find("  Color _optionColor", quiz_build)
-if quiz_class < 0 or quiz_build < 0 or quiz_color < 0:
+quiz_end = main.find("// ---------- الإعدادات الموحدة ----------", quiz_build)
+if quiz_class < 0 or quiz_build < 0 or quiz_end < 0:
     raise SystemExit("Could not isolate the quiz session build method")
 
 new_quiz_build = r"""  @override
@@ -318,7 +318,7 @@ new_quiz_build = r"""  @override
 
 """
 new_quiz_build = new_quiz_build.replace("{{", "$" + "{").replace("}}", "}")
-main = main[:quiz_build] + new_quiz_build + "\n" + main[quiz_color:]
+main = main[:quiz_build] + new_quiz_build + "\n}\n\n" + main[quiz_end:]
 
 main_path.write_text(main, encoding="utf-8")
 
