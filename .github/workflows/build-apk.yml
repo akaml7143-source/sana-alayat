@@ -1077,6 +1077,9 @@ jobs:
       - name: Remove tafsir, databases, and protect application startup
         run: python3 scripts/clean_tafsir_and_startup.py
 
+      - name: Remove Mushaf top logo and expose offline recitation controls
+        run: python3 scripts/apply_mushaf_offline_recitation_button.py
+
       - name: Save final patched source snapshot
         uses: actions/upload-artifact@v4
         with:
