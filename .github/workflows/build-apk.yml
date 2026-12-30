@@ -1146,7 +1146,7 @@ jobs:
           path = Path("android/app/build.gradle.kts")
           source = path.read_text(encoding="utf-8")
           updated, count = re.subn(
-              r"(?m)^\\s*compileSdk\\s*=\\s*(?:flutter\\.compileSdkVersion|[0-9]+)\\s*$",
+              r"(?m)^\s*compileSdk\s*=\s*(?:flutter\.compileSdkVersion|[0-9]+)\s*$",
               "    compileSdk = 37",
               source,
               count=1,
