@@ -31,10 +31,36 @@ pubspec = package_root / "pubspec.yaml"
 renderer = package_root / "lib/src/mushaf_page.dart"
 package_font = package_root / "assets/mushaf/uthmanic_hafs.ttf"
 quran_data = package_root / "assets/mushaf/hafs.tsv"
+package_meta = pubspec.read_text(encoding="utf-8") if pubspec.is_file() else ""
+
+# The hosted package cache is persisted between CI builds. The first run
+# removes the legacy font and patches the renderer; later runs must accept
+# that fully-verified state instead of reporting a missing package font.
+if not package_font.is_file():
+    cached_renderer = renderer.read_text(encoding="utf-8") if renderer.is_file() else ""
+    fonts_removed = (
+        "MushafHafs" not in package_meta
+        and "uthmanic_hafs.ttf" not in package_meta
+    )
+    already_patched = (
+        "const String mushafFontFamily = 'KFGQPCUthmanicHafsV22';" in cached_renderer
+        and "const String? _fontPackage = null;" in cached_renderer
+        and "onAyahLongPress" in cached_renderer
+        and "hiddenAyahs" in cached_renderer
+        and "_onLongPress" in cached_renderer
+        and "if (!hidden.contains(t.token.ayahId))" in cached_renderer
+        and fonts_removed
+        and quran_data.is_file()
+        and "version: 1.4.1" in package_meta
+    )
+    if already_patched:
+        print("MUSHAF_TEXT_CACHE_ALREADY_PATCHED: V22 renderer and required interaction hooks verified.")
+        raise SystemExit(0)
+    raise SystemExit(f"Expected untouched or fully-patched mushaf_text 1.4.1 package; legacy font missing at {package_font}")
+
 for path in (pubspec, renderer, package_font, quran_data):
     if not path.is_file():
         raise SystemExit(f"Expected mushaf_text 1.4.1 file is missing: {path}")
-package_meta = pubspec.read_text(encoding="utf-8")
 if not re.search(r"(?m)^version:\s*1\.4\.1\s*$", package_meta):
     raise SystemExit("mushaf_text version differs from reviewed 1.4.1 source")
 
