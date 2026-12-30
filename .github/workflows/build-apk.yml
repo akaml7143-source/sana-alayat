@@ -1041,10 +1041,18 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64
+          import hashlib
           import io
           import tarfile
           from pathlib import Path
-          payload = base64.b64decode(Path("source/recitation_tracking_bundle.tar.gz.b64").read_text().strip(), validate=True)
+          parts = sorted(Path("source/recitation_tracking_parts").glob("part-*.b64"))
+          if [p.name for p in parts] != [f"part-{i:02d}.b64" for i in range(5)]:
+              raise SystemExit("Recitation source bundle parts are incomplete or out of order")
+          encoded = "".join(p.read_text(encoding="ascii").strip() for p in parts)
+          digest = hashlib.sha256(encoded.encode("ascii")).hexdigest()
+          if digest != "08fb9b59caf7a027a27cee2ae1966058d130011b90f839a7b73c508cd332a9e0":
+              raise SystemExit(f"Recitation bundle SHA-256 mismatch: {digest}")
+          payload = base64.b64decode(encoded, validate=True)
           expected = {
               "apply_recitation_tracking.py",
               "configure_recitation_android.py",
