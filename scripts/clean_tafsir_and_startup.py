@@ -14,6 +14,16 @@ if not offline_page.is_file():
     raise SystemExit("Offline recitation page source is missing")
 shutil.copy2(offline_page, app_page)
 
+# Flutter analyze recursively scans every Dart file in the package, including
+# tooling/source folders. Remove temporary copies after installing the app copy.
+offline_page.unlink()
+for temporary_dart in (
+    root / "scripts/recitation_tracking_page.dart",
+    root / "scripts/recitation_tracking_page_test.dart",
+):
+    if temporary_dart.exists():
+        temporary_dart.unlink()
+
 main_path = root / "lib/main.dart"
 main = main_path.read_text(encoding="utf-8")
 
