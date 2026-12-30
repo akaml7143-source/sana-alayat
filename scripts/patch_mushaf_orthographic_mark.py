@@ -25,11 +25,18 @@ for index, line in enumerate(lines):
     fields = line.split('\t')
     if len(fields) != 8 or fields[1] != '17' or fields[2] != '7':
         continue
-    if fields[7].count(old) != 1:
+    old_count = fields[7].count(old)
+    new_count = fields[7].count(new)
+    if old_count == 1 and new_count == 0:
+        fields[7] = fields[7].replace(old, new, 1)
+        lines[index] = '\t'.join(fields)
+        matches += 1
+    elif old_count == 0 and new_count == 1:
+        # Pub cache can retain a correctly patched TSV between builds.
+        # Accept this idempotent state rather than treating it as corruption.
+        matches += 1
+    else:
         raise SystemExit('Unexpected Isra 17:7 orthography; refusing to patch blindly')
-    fields[7] = fields[7].replace(old, new, 1)
-    lines[index] = '\t'.join(fields)
-    matches += 1
 if matches != 1:
     raise SystemExit(f'Expected one Isra 17:7 record, found {matches}')
 tsv.write_text('\n'.join(lines) + '\n', encoding='utf-8')
