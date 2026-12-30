@@ -1232,6 +1232,37 @@ jobs:
           flutter test test/quiz_question_bank_test.dart --no-pub
           flutter test test/firdaws_class_details_test.dart --no-pub
 
+      - name: Build x86_64 debug APK for Android launch smoke test
+        run: flutter build apk --debug --target-platform android-x64
+
+      - name: Verify application starts on Android without network
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb logcat -c
+            adb shell svc wifi disable || true
+            adb shell svc data disable || true
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb shell monkey -p com.kamel.sana.sana_alayat 1
+            sleep 12
+            app_pid="$(adb shell pidof com.kamel.sana.sana_alayat | tr -d '\\r')"
+            if [ -z "$app_pid" ]; then
+              echo "The app process did not remain alive after launch."
+              adb logcat -d -t 2500
+              exit 1
+            fi
+            if adb logcat -d -t 2500 | grep -E "FATAL EXCEPTION|Fatal signal|Unable to start activity"; then
+              echo "Android reported a fatal launch error."
+              exit 1
+            fi
+            echo "ANDROID_OFFLINE_LAUNCH_SMOKE_OK pid=$app_pid"
+
       - name: Build release APK
         run: |
           flutter build apk --release --split-per-abi --target-platform android-arm64
