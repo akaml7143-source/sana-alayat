@@ -88,45 +88,48 @@ new_builder = """      builder: (sheetContext) => SafeArea(
 main = main[:builder_start] + new_builder + main[builder_end + len("\n      },"):]
 main = main.replace("import 'package:sqflite/sqflite.dart';\n", "")
 main = main.replace("سؤال بلا نص أو تفسير:", "سؤال بلا نص أو شرح:")
-# Keep the widget regression test aligned with a scrollable question list:
-# reveal the tapped answer first, then reveal the resulting progression action.
+# Keep the quiz interaction regression stable across template revisions.
+# The page itself is scrollable; the test must reveal a choice before tapping and
+# reveal the progression action after feedback appears. Make this patch idempotent.
 quiz_test_path = root / "test/quick_questions_cards_test.dart"
 if not quiz_test_path.is_file():
     raise SystemExit("The quiz responsive-layout regression test is missing")
 quiz_test = quiz_test_path.read_text(encoding="utf-8")
-old_tap = "      await tester.tap(answerChoiceFinder.first);\n"
-new_tap = (
-    "      await tester.ensureVisible(answerChoiceFinder.first);\n"
-    "      await tester.pumpAndSettle();\n"
-    "      await tester.tap(answerChoiceFinder.first);\n"
-)
-if quiz_test.count(old_tap) != 1:
-    raise SystemExit("Could not locate the quiz answer tap in the regression test")
-quiz_test = quiz_test.replace(old_tap, new_tap, 1)
-old_next = "      expect(find.text('السؤال التالي'), findsOneWidget,"
-new_next = "      final nextButton = find.text('السؤال التالي');\n      expect(nextButton, findsOneWidget,"
-if quiz_test.count(old_next) != 1:
-    raise SystemExit("Could not locate the quiz progression assertion")
-quiz_test = quiz_test.replace(old_next, new_next, 1)
-old_next_scroll = "      final nextButton = find.text('السؤال التالي');\n"
-new_next_scroll = (
-    "      await tester.drag(find.byType(ListView).last, const Offset(0, -900));\n"
-    "      await tester.pumpAndSettle();\n"
-    "      final nextButton = find.text('السؤال التالي');\n"
-)
-if quiz_test.count(old_next_scroll) != 1:
-    raise SystemExit("Could not locate the quiz progression finder")
-quiz_test = quiz_test.replace(old_next_scroll, new_next_scroll, 1)
-test_anchor = "          reason: 'Selecting an answer must produce feedback and enable progression');"
-if quiz_test.count(test_anchor) != 1:
-    raise SystemExit("Could not locate the quiz progression reason")
-quiz_test = quiz_test.replace(
-    test_anchor,
-    test_anchor + "\n      await tester.ensureVisible(nextButton);\n      await tester.pumpAndSettle();",
-    1,
-)
-quiz_test_path.write_text(quiz_test, encoding="utf-8")
 
+tap_line = "      await tester.tap(answerChoiceFinder.first);\\n"
+visible_tap = (
+    "      await tester.ensureVisible(answerChoiceFinder.first);\\n"
+    "      await tester.pumpAndSettle();\\n"
+    + tap_line
+)
+if "await tester.ensureVisible(answerChoiceFinder.first);" not in quiz_test:
+    if quiz_test.count(tap_line) != 1:
+        raise SystemExit("Could not safely locate the quiz answer tap")
+    quiz_test = quiz_test.replace(tap_line, visible_tap, 1)
+
+next_finder = "      final nextButton = find.text('السؤال التالي');\\n"
+next_expect = "      expect(find.text('السؤال التالي'), findsOneWidget,"
+if next_finder not in quiz_test:
+    if quiz_test.count(next_expect) != 1:
+        raise SystemExit("Could not safely locate the quiz progression assertion")
+    quiz_test = quiz_test.replace(
+        next_expect,
+        next_finder + "      expect(nextButton, findsOneWidget,",
+        1,
+    )
+
+visibility_line = "      await tester.ensureVisible(nextButton);"
+if visibility_line not in quiz_test:
+    reason_line = "          reason: 'Selecting an answer must produce feedback and enable progression');"
+    if quiz_test.count(reason_line) != 1:
+        raise SystemExit("Could not safely locate the quiz progression reason")
+    quiz_test = quiz_test.replace(
+        reason_line,
+        reason_line + "\\n      await tester.ensureVisible(nextButton);\\n      await tester.pumpAndSettle();",
+        1,
+    )
+
+quiz_test_path.write_text(quiz_test, encoding="utf-8")
 main_path.write_text(main, encoding="utf-8")
 
 # Move non-essential audio-service setup out of the critical app-launch path.
