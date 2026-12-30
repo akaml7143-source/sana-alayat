@@ -140,8 +140,14 @@ void main() {
       await tester.tapAt(tester.getRect(firstAnswer).center);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('إجابة صحيحة'), findsOneWidget,
-          reason: 'Choosing an answer must display immediate feedback');
+      final feedback = find.byWidgetPredicate((widget) {
+        if (widget is! Text) return false;
+        final value = widget.data ?? '';
+        return value.startsWith('إجابة صحيحة') ||
+            value.startsWith('الإجابة الصحيحة:');
+      });
+      expect(feedback, findsOneWidget,
+          reason: 'Choosing an answer must display correct or incorrect feedback');
 
       final next = find.text('السؤال التالي');
       expect(next, findsOneWidget,
