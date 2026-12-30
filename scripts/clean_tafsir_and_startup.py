@@ -108,11 +108,11 @@ new_next = "      final nextButton = find.text('السؤال التالي');\n  
 if quiz_test.count(old_next) != 1:
     raise SystemExit("Could not locate the quiz progression assertion")
 quiz_test = quiz_test.replace(old_next, new_next, 1)
-old_next_scroll = "      final nextButton = find.text('السؤال التالي');\\n"
+old_next_scroll = "      final nextButton = find.text('السؤال التالي');\n"
 new_next_scroll = (
-    "      await tester.drag(find.byType(ListView).first, const Offset(0, -900));\\n"
-    "      await tester.pumpAndSettle();\\n"
-    "      final nextButton = find.text('السؤال التالي');\\n"
+    "      await tester.drag(find.byType(ListView).first, const Offset(0, -900));\n"
+    "      await tester.pumpAndSettle();\n"
+    "      final nextButton = find.text('السؤال التالي');\n"
 )
 if quiz_test.count(old_next_scroll) != 1:
     raise SystemExit("Could not locate the quiz progression finder")
