@@ -51,8 +51,6 @@ class _RecitationTrackingPageState extends State<RecitationTrackingPage> {
   final ScrollController _scrollController = ScrollController();
   final Map<String, _WordStatus> _statuses = {};
   final Map<String, String> _notes = {};
-
-  offline.QuranRepository? _repository;
   offline.ReciteQuran? _tracker;
   StreamSubscription<offline.WordMatchedEvent>? _wordSubscription;
 
@@ -191,8 +189,6 @@ class _RecitationTrackingPageState extends State<RecitationTrackingPage> {
         tracker.dispose();
         return;
       }
-
-      _repository = repository;
       _tracker = tracker;
       _keysBySurahAndGlobalWord
         ..clear()
