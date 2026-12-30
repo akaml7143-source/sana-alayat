@@ -1071,6 +1071,9 @@ jobs:
       - name: Apply word-level Quran recitation tracking and Tajweed feedback
         run: python3 scripts/apply_recitation_tracking.py
 
+      - name: Remove tafsir, databases, and protect application startup
+        run: python3 scripts/clean_tafsir_and_startup.py
+
       - name: Save final patched source snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -1097,13 +1100,8 @@ jobs:
             test/quran_data_consistency_test.dart
             test/reader_interactions_test.dart
             test/recitation_tracking_page_test.dart
-            test/tafsir_page_test.dart
-            test/embedded_tafsir_test.dart
             DATA_SOURCES.md
             pubspec.yaml
-            assets/tafsir/sqlite/SOURCES_AND_LICENSES.txt
-            assets/tafsir/openiti/SOURCES_AND_LICENSES.txt
-            scripts/finalize_tafsir_licenses.py
           if-no-files-found: error
           retention-days: 2
 
@@ -1183,6 +1181,17 @@ jobs:
           flutter clean
           rm -rf .dart_tool build .flutter-plugins .flutter-plugins-dependencies
 
+      - name: Bundle and verify the offline Arabic recitation model
+        run: |
+          set -euo pipefail
+          mkdir -p assets/model
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/Recite-Quran/Natlu/releases/download/models-latest/zipformer_p_arabic_v3.int8.onnx \
+            -o assets/model/zipformer_p_arabic_v3.int8.onnx
+          echo "6a5ddafa9c5e5c01260d30264031b341785bdc152e9ef1d569b41c8c278508eb  assets/model/zipformer_p_arabic_v3.int8.onnx" | sha256sum -c -
+          test "$(stat -c%s assets/model/zipformer_p_arabic_v3.int8.onnx)" -eq 72705392
+          echo "OFFLINE_RECITATION_MODEL_VERIFIED"
+
       - name: Resolve dependencies
         run: flutter pub get
 
@@ -1209,9 +1218,7 @@ jobs:
           flutter test test/quran_data_consistency_test.dart --no-pub
           flutter test test/reader_interactions_test.dart --no-pub
           flutter test test/recitation_tracking_page_test.dart --no-pub
-          flutter test test/tafsir_page_test.dart --no-pub
           flutter test test/app_font_test.dart --no-pub
-          flutter test test/embedded_tafsir_test.dart --no-pub
           flutter test test/firdaws_curriculum_test.dart --no-pub
           flutter test test/khatma_school_refinements_test.dart --no-pub
           flutter test test/firdaws_tajweed_rules_test.dart --no-pub
