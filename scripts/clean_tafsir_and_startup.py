@@ -88,6 +88,36 @@ new_builder = """      builder: (sheetContext) => SafeArea(
 main = main[:builder_start] + new_builder + main[builder_end + len("\n      },"):]
 main = main.replace("import 'package:sqflite/sqflite.dart';\n", "")
 main = main.replace("سؤال بلا نص أو تفسير:", "سؤال بلا نص أو شرح:")
+# Keep the widget regression test aligned with a scrollable question list:
+# reveal the tapped answer first, then reveal the resulting progression action.
+quiz_test_path = root / "test/quick_questions_cards_test.dart"
+if not quiz_test_path.is_file():
+    raise SystemExit("The quiz responsive-layout regression test is missing")
+quiz_test = quiz_test_path.read_text(encoding="utf-8")
+old_tap = "      await tester.tap(answerChoiceFinder.first);\\n"
+new_tap = (
+    "      await tester.ensureVisible(answerChoiceFinder.first);\\n"
+    "      await tester.pumpAndSettle();\\n"
+    "      await tester.tap(answerChoiceFinder.first);\\n"
+)
+if quiz_test.count(old_tap) != 1:
+    raise SystemExit("Could not locate the quiz answer tap in the regression test")
+quiz_test = quiz_test.replace(old_tap, new_tap, 1)
+old_next = "      expect(find.text('السؤال التالي'), findsOneWidget,"
+new_next = "      final nextButton = find.text('السؤال التالي');\\n      expect(nextButton, findsOneWidget,"
+if quiz_test.count(old_next) != 1:
+    raise SystemExit("Could not locate the quiz progression assertion")
+quiz_test = quiz_test.replace(old_next, new_next, 1)
+test_anchor = "          reason: 'Selecting an answer must produce feedback and enable progression');"
+if quiz_test.count(test_anchor) != 1:
+    raise SystemExit("Could not locate the quiz progression reason")
+quiz_test = quiz_test.replace(
+    test_anchor,
+    test_anchor + "\\n      await tester.ensureVisible(nextButton);\\n      await tester.pumpAndSettle();",
+    1,
+)
+quiz_test_path.write_text(quiz_test, encoding="utf-8")
+
 main_path.write_text(main, encoding="utf-8")
 
 # Move non-essential audio-service setup out of the critical app-launch path.
