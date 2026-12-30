@@ -1135,28 +1135,6 @@ jobs:
       - name: Configure Android background radio playback
         run: python3 scripts/configure_android_audio.py
 
-      - name: Configure Android SDK 37 required by microphone permission plugin
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-37"
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("android/app/build.gradle.kts")
-          source = path.read_text(encoding="utf-8")
-          updated, count = re.subn(
-              r"(?m)^\s*compileSdk\s*=\s*(?:flutter\.compileSdkVersion|[0-9]+)\s*$",
-              "    compileSdk = 37",
-              source,
-              count=1,
-          )
-          if count != 1:
-              raise SystemExit("Could not set Android compileSdk to 37")
-          path.write_text(updated, encoding="utf-8")
-          print("ANDROID_COMPILE_SDK_37_CONFIGURED")
-          PY
-
       - name: Disable broken Android lint vital task in WebView dependency
         run: |
           python3 - <<'PY'
