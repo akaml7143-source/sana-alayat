@@ -5,6 +5,15 @@ import re
 import shutil
 
 root = Path.cwd()
+
+# The build archive restores the previous network-key tracker. Replace it with
+# the reviewed fully local page before dependency checks or Flutter analysis.
+offline_page = root / "source/recitation_tracking_page_offline.dart"
+app_page = root / "lib/recitation_tracking_page.dart"
+if not offline_page.is_file():
+    raise SystemExit("Offline recitation page source is missing")
+shutil.copy2(offline_page, app_page)
+
 main_path = root / "lib/main.dart"
 main = main_path.read_text(encoding="utf-8")
 
