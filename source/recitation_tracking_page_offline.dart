@@ -309,7 +309,7 @@ class _RecitationTrackingPageState extends State<RecitationTrackingPage> {
     final status = isError ? _WordStatus.error : _WordStatus.correct;
     final note = isError
         ? (hasTajweedIssue
-            ? 'رصد المحرك ملاحظة في أداء الحروف أو أحكام التجويد. أعد الاستماع إلى الكلمة واعرضها على معلّم متقن.'
+            ? 'رصد المحرك ملاحظة في مطابقة اللفظ أو بعض أحكام المدّ والغنّة والشدة. أعد الكلمة واعرضها على معلّم متقن.'
             : 'لم تتطابق القراءة مع الكلمة المرجعية بدرجة كافية. أعد قراءتها بهدوء.')
         : null;
 
@@ -437,7 +437,7 @@ class _RecitationTrackingPageState extends State<RecitationTrackingPage> {
               alignment: WrapAlignment.center,
               children: [
                 _legend('مطابقة', const Color(0xFF17834B)),
-                _legend('خطأ لفظ / حركة / تجويد', const Color(0xFFD32F2F)),
+                _legend('خطأ لفظي / تنبيه تجويد', const Color(0xFFD32F2F)),
               ],
             ),
             const SizedBox(height: 8),
@@ -471,7 +471,7 @@ class _RecitationTrackingPageState extends State<RecitationTrackingPage> {
             ],
             const SizedBox(height: 4),
             const Text(
-              'النموذج الصوتي مضمّن ويعمل دون اتصال. التقييم الآلي مساعد للتدريب وقد يخطئ، ولا يغني عن معلّم متقن.',
+              'النموذج الصوتي مضمّن ويعمل دون اتصال. يرصد مطابقة اللفظ وبعض أحكام المدّ والغنّة والشدة، ولا يشخّص جميع الحركات والقلقلة تشخيصاً كاملاً. التقييم مساعد تدريبي وقد يخطئ، ولا يغني عن معلّم متقن.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, height: 1.5),
             ),
